@@ -145,6 +145,10 @@ jobs:
         run: npm run api-reference:check
         working-directory: backend
 
+      - name: Licensing candidate scope and dependency drift
+        run: npm run -s license:drift
+        working-directory: backend
+
       - name: Licensing guide contract and TypeScript examples
         run: npm run licensing-guide:check
         working-directory: backend
@@ -159,13 +163,41 @@ jobs:
       - name: Licensing SDK interoperability (all five runtimes)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libsodium-dev
+          sudo apt-get install -y libsodium-dev openssl php-curl
           python3 -m venv "$RUNNER_TEMP/licensing-python"
           source "$RUNNER_TEMP/licensing-python/bin/activate"
           python3 -m pip install '../sdk/python[licensing]'
           bash ../sdk/licensing/prepare.sh
           npm run licensing-sdk:check
+          mkdir -p .local/bin
+          ln -s "$RUNNER_TEMP/licensing-python" .venv
+          ln -s "$(command -v php)" .local/bin/php
+          ln -s "$(command -v java)" .local/bin/java
+          ln -s "$(command -v dotnet)" .local/bin/dotnet
+          WMPC_SANDBOX_TESTS=1 WMPC_SANDBOX_JAVA_TESTS=1 WMPC_SANDBOX_DOTNET_TESTS=1 \
+            node_modules/.bin/vitest run tests/licenseSandbox.test.ts tests/licenseApplications.test.mjs tests/applicationGovernance.test.ts tests/registryAudit.test.ts tests/licenseReleaseReview.test.mjs tests/licenseOwnerReview.test.mjs tests/licenseEvidence.test.ts tests/licenseEnterprise.test.ts --maxWorkers=1
         working-directory: backend
+
+      - name: Build and test local SDK release candidates
+        run: |
+          source "$RUNNER_TEMP/licensing-python/bin/activate"
+          python3 -m pip install 'setuptools>=68,<81' 'wheel>=0.45,<0.46'
+          python3 -m unittest discover -s sdk/release
+          python3 sdk/release/release.py build "$RUNNER_TEMP/sdk-candidates"
+          pin=$(sha256sum "$RUNNER_TEMP/sdk-candidates/manifest.json" | cut -d ' ' -f1)
+          python3 sdk/release/release.py verify --require-native "$RUNNER_TEMP/sdk-candidates" "$pin"
+      - name: Local licensing HTTPS matrix
+        working-directory: backend
+        run: npm run -s license:conformance | tee "$RUNNER_TEMP/installation-v1.json"
+        shell: bash
+      - name: Retain redacted local SDK results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installation-v1-local
+          path: ${{ runner.temp }}/installation-v1.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
       - name: Event catalog drift check

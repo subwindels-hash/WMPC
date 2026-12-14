@@ -58,7 +58,7 @@ describe.skipIf(process.env.WMPC_LICENSE_DB_TESTS !== '1')('managed issuance on 
           subtotal: 98, total_amount: 98,
           items: { create: { tenant_id, product_id: dp.product_id, product_name: 'License test', quantity: 2, unit_price: 49, total_price: 98 } },
         }, include: { items: true } });
-        const selection = { productId: dp.product_id, licenseRevisionId: plan.id, acceptedTermsDigest: termsDigest(terms) };
+        const selection = { licenseAcceptance: 'PERSONAL_V1' as const, quantity: 2, productId: dp.product_id, licenseRevisionId: plan.id, acceptedTermsDigest: termsDigest(terms) };
         vi.stubEnv('LICENSE_SALES_ALLOWLIST','');
         await expect(bindLicenseLines(tx, order, [selection])).rejects.toMatchObject({code:'LICENSE_SALES_PAUSED'});
         vi.stubEnv('LICENSE_SALES_ALLOWLIST',`${tenant_id}:${dp.product_id}:${payment_method}`);

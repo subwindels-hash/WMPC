@@ -1,5 +1,73 @@
 # Managed licensing · implementation checkpoints
 
+## D7.31 · Cold-start recovery
+
+[D7.31 Cold-start recovery](acceptance.md#d731--cold-start-recovery) · Stop the coordinator, witness and independent anchor, then reconstruct and verify their records before continuing. The nineteenth local check includes both pending and confirmed records, incompatible states, explicit recovery verification and the original financial and access checkpoints.
+
+## D7.30 · Coordinated rollback protection
+
+[D7.30 Coordinated rollback protection](acceptance.md#d730--coordinated-rollback-protection) · Restore matching but outdated copies of both recovery histories and check them against an independent process. The eighteenth local check rejects three obsolete pairs and interrupts two anchor confirmations. The independent process must retain its reference throughout the exercise.
+
+## D7.29 · Durable witness recovery
+
+[D7.29 Durable witness recovery](acceptance.md#d729--durable-witness-recovery) · Stop both the coordinator and witness at three decision points. Check their separate records before allowing recovery to continue. The seventeenth local check rejects eight witness faults, repeats the journal rollback checks and reconciles the promoted database. Both child processes can exit; the harness, temporary keys and local storage must survive.
+
+## D7.28 · Journal rollback protection
+
+[D7.28 Journal rollback protection](acceptance.md#d728--journal-rollback-protection) · Compare the journal with a separate witness so a valid but outdated decision cannot authorize promotion. The sixteenth local check interrupts two confirmations, rejects eight unsafe cases and verifies the financial checkpoint and billing revocation. The witness process must survive.
+
+## D7.27 · Recovery coordinator loss
+
+[D7.27 Recovery coordinator loss](acceptance.md#d727--recovery-coordinator-loss) · Restart the coordinator during takeover and after promotion, then verify that PostgreSQL resumed replay only once. The fifteenth local check verifies recorded ownership and resolves a lost acknowledgment against the live database. The test harness and local storage must survive.
+
+## D7.26 · Concurrent recovery
+
+[D7.26 Concurrent recovery](acceptance.md#d726--concurrent-recovery) · Race two recovery supervisors, terminate the first owner and verify that only the successor can promote its database. The fourteenth local check compares billing revocation and wallet history on both paused targets and checks effective access after takeover. The launcher must survive.
+
+## D7.25 · Checkpoint crash recovery
+
+[D7.25 Checkpoint crash recovery](acceptance.md#d725--checkpoint-crash-recovery) · Interrupt four stages of a custody update and verify that only a confirmed retry can reopen the service. The thirteenth local check verifies a single committed audit transition and reconciles the database after retries. The supervisor remains alive.
+
+## D7.24 · Key-service recovery
+
+[D7.24 Key-service recovery](acceptance.md#d724--key-service-recovery) · Restart the temporary key service twice, reject unsafe records and check revocations and audit continuity. The twelfth local check survives key-service loss at two completed checkpoints. The supervisor and its in-memory wrapping key must survive.
+
+## D7.23 · Recovery after worker loss
+
+[D7.23 Recovery after worker loss](acceptance.md#d723--recovery-after-worker-loss) · Restore encrypted PostgreSQL media after the backup process exits, interrupt a restore worker and retry with a fresh grant. The eleventh local check exercises a separate, temporary key service. The supervisor and key service must survive; no off-host recovery or production key custody is implied.
+
+## D7.22 · Encrypted recovery
+
+[D7.22 Encrypted recovery](acceptance.md#d722--encrypted-recovery) · Rehearse a PostgreSQL restore across two temporary key versions and verify that invalid keys and modified backups are rejected. This tenth local check uses an in-memory keyring. It does not prove recovery after a process restart or establish production key custody.
+
+## D7.21 · Backup integrity
+
+[D7.21 Backup integrity](acceptance.md#d721--backup-integrity) · Test missing WAL, a corrupted backup, an early restore point and a mismatched checkpoint before promoting a verified spare. This ninth local check uses two separate copies on one host. It does not establish independent off-site recovery.
+
+## D7.20 · Point-in-time recovery
+
+[D7.20 Point-in-time recovery](acceptance.md#d720--point-in-time-recovery) · Restore post-backup transactions from archived PostgreSQL WAL, interrupt the first attempt and verify the retry. The eighth local check compares the exact target, rejects a later marker, and checks the handover, partial refund and revoked billing role. The local time budget is not an operational commitment.
+
+## D7.19 · Enterprise database restore
+
+[D7.19 Enterprise database restore](acceptance.md#d719--enterprise-database-restore) · Run a disposable PostgreSQL cold restore and download the checked results from Release readiness. The drill verifies three tenants, a change of operator, delegated seats and a partial refund. The seventh local check does not clear the freeze or the five pending decisions.
+
+## D7.18 · Enterprise recovery simulations
+
+[D7.18 Enterprise recovery](acceptance.md#d718--enterprise-recovery) · Rehearse six controls in the Acceptance desk or run the offline fault matrix. Synthetic checks are separate from staging evidence.
+
+## D7.17 · Independent review dashboard
+
+[D7.17 Acceptance desk](acceptance.md#d717--acceptance-desk) · Use `/#acceptance` for candidate drift, local evidence and SDK bundle checks, and redacted reviewer downloads. No file upload or production authorization.
+
+## D7.16 · Release hardening
+
+[D7.16 independent acceptance](acceptance.md) · Candidate drift checks, pinned rollback evidence and native package requirements. No staging or production authorization.
+
+## D7.15 · Owner review preparation
+
+The [review packet](owner-review.md) and `license:owner-review` reconcile six pending waves with the freeze ticket, 69 licensing paths, 81 operations and migrations 159–197. Corrected the documentation for wallet support (188) and webhooks (189). The offline evidence checker now requires the full 60-second burst. No migration, scope exception, owner decision or rollout was made.
+
 **Development only.** See [design](README.md), [proposed API](api.md) and [limited scope exception](../ops/owner-tickets/FF-2026-12-13-licensing.md). No product has been migrated or enrolled. The existing `license_enabled` switch is not an enrollment switch. Keep `managed_licensing` false outside test fixtures: customer delivery, recovery and reversal handling are not ready.
 
 ## Implemented
@@ -329,7 +397,7 @@ The five generic generated clients now describe installation-only versus dual au
 
 `InstallationClient` is hand-written for TypeScript, PHP/WordPress, Python, Java and .NET. The [integration notes](../../sdk/licensing/README.md) cover platform key storage, owner approval, independent rights, retry limits, package verification and compatibility. Examples are projected into `/developer/licensing/v1#sdk`. The clients use the existing installation endpoints and fixed download paths. They do not add an owner-login flow, store a private key, execute a package or issue offline rights.
 
-After `bash sdk/licensing/prepare.sh`, `npm run licensing-sdk:check` in `backend` runs five clients against the same 40 cases, including mismatched identities, identical activation retries with fresh signatures, denial versus outage, scope mismatches, untrusted manifests, and damaged packages. The verifier and Zod schemas are real; the HTTP exchanges and nonce store are simulated. Local interoperability used Node 22, PHP 8.3 WebAssembly with sodium_compat, Python 3.11 with cryptography, Java 17 with Eclipse compiler and Gson, and Roslyn on CoreCLR 10 with libsodium. CI targets native PHP and .NET 8; the local check does not certify those environments. Compilation exposed a pre-existing C# keyword collision for `{ref}` parameters, now escaped as `@ref` by the generator. Native cURL, a real WordPress host and live TLS are separate acceptance checks. No migration, API inventory or rollout change.
+After `bash sdk/licensing/prepare.sh`, `npm run licensing-sdk:check` in `backend` runs five clients against the same cases (40 initially, 46 with linked recovery), including mismatched identities, identical activation retries with fresh signatures, denial versus outage, scope mismatches, untrusted manifests, and damaged packages. The verifier and Zod schemas are real; the HTTP exchanges and nonce store are simulated. Local interoperability used Node 22, PHP 8.3 WebAssembly with sodium_compat, Python 3.11 with cryptography, Java 17 with Eclipse compiler and Gson, and Roslyn on CoreCLR 10 with libsodium. CI targets native PHP and .NET 8; the local check does not certify those environments. Compilation exposed a pre-existing C# keyword collision for `{ref}` parameters, now escaped as `@ref` by the generator. Native cURL, a real WordPress host and live TLS are separate acceptance checks. No migration, API inventory or rollout change.
 
 ### Wave D — external webhook pilot (development/test only)
 
@@ -386,3 +454,218 @@ The independent `license-monitoring` job now gates release on configuration chec
 ### Historical migrations and owner review · 13 December 2026
 
 The [migration contract](release-candidate.md#migration-verification) separates applied SQL from the current projection. Both checks passed on local artifacts and the existing disposable database. No SQL was applied or rewritten. The [owner ticket](../ops/owner-tickets/FF-2026-12-13-licensing.md) now itemizes six pending decisions. Freeze limits, rollout authority and production status remain unchanged.
+
+### Global foundation · historical terms inventory · 13 December 2026
+
+The [architecture addendum](global-architecture.md) now has a [read-only contract inventory](deployment.md#historical-contract-inventory). Fresh loopback PostgreSQL 17.10 replayed the full 193-migration chain. The independent contract check matched 10,441 physical columns and the licensing schema preflight passed. No new SQL, policy writers or consent backfill. This is an empty-database rehearsal, **not** an upgrade of customer data.
+
+Local selection: **16 files, 209 tests passed, none skipped** with disposable database fixtures, the development Redis-compatible process and two-process contention enabled. Coverage included the actual enterprise acceptance and wallet redemption routes, a two-unit package, seller revision retirement, original buyer history through the API, denied third-party history, empty and invisible tenants, and detection of an incomplete order. Invalid prices/links and digests require investigation, not automatic enforcement. These fixtures are synthetic, not a census of real customers.
+
+The inventory separates an accepted enterprise offer from a matching package quote and a revision-only record. None supplies a new rendered agreement receipt. Still open: scoped freeze decisions, hosted CI, upgrade rehearsal on an approved clone, policy review and explicit purchase-time acceptance evidence. Production remains blocked.
+
+### Personal checkout receipts · 13 December 2026
+
+[Personal acceptance V1](api.md#personal-checkout-acceptance--local-implementation) is implemented locally for managed personal and fixed-package checkout. It adds no model, service, route or page. The original payer can view a separate purchase record in My Licenses while authorized, including after an upgrade. Organization approval remains on its existing agreement path. No changes to transfer policy, commercial-use or resale rules are implied.
+
+- Fresh PostgreSQL 17 replay applied **194 migrations**; a separate populated local fixture upgraded from 193 by applying only `20261214000000_license_acceptance`. The contract matched **10,443 physical columns** in both. All 93 pre-existing synthetic lines retained identical original column content (ordered aggregate checksum) and both new columns stayed null. The historical inventory continued to distinguish a personal revision, a package quote and a negotiated approval without retroactive consent.
+- **217 backend tests across 17 files** (210 in the activation, contract, migration and monitoring selection plus 7 in the issuance suite), **12 frontend tests across 3 files**; none skipped in those runs. They include missing assent and changed retries, immutability, retired revisions, paid upgrades, transfer privacy, package and enterprise separation, quantity changes and receipt display. Local fixtures, not native provider or hosted browser certification.
+- Changed application source files passed targeted TypeScript diagnostics and lint. The broader dependency typecheck exceeded local memory; the separate activation test file retains existing diagnostics outside the backend application tsconfig. No full-project typecheck result is claimed.
+
+Before rollout resolve the [compatibility and cutover requirements](deployment.md#receipt-cutover), freeze decisions and hosted gates. Follow with structured seller policies, independent approvals, historical presentation archives and review of the legal evidence for each market. This is not approval for production or a replacement for legal review.
+
+### Structured seller policies and version management · 13 December 2026
+
+**Development pilot, not division sign-off.** [Review API](api.md#structured-policy-review) · [database safeguards](database.md#structured-review-evidence-migration-195) · [enrollment and rollback](deployment.md#structured-policy-pilot). Uses the existing plan, governance, order, wallet, Library and audit services. No new service, model, route or page.
+
+| Acceptance criterion | Local evidence |
+|---|---|
+| Only enrolled products can draft structured permissions. Malformed scopes or contradictory fields must not authorize a sale. | Rollout tests and HTTP draft validation cover invalid scope, missing policy, resale, embedded distribution, organization scope and cure periods. |
+| Only independent staff can approve the inspected terms. Approval must not publish. | Real HTTP and PostgreSQL test rejects seller, read-only staff and cross-tenant inspection. Checks digest mismatch, exact replay, two simultaneous rejection requests with one winner, immutable decision, audited approvals and separate publication. |
+| A new publication must replace the quote without rewriting a paid contract. | Wallet purchase on revision 1, publication of revision 2, rejection of stale checkout and rejection of revision 3. The buyer retains revision 1 permissions, matching receipt and use. The catalog and package list do not revert to a pre-existing legacy offer after enrollment loss. |
+| Staff and sellers can see review status without exposing private case notes to buyers. | Component tests exercise the staff decision payload and seller publish gate. The HTTP test checks the public offer omits the decision. The contract inventory rejects missing independent evidence. |
+
+PostgreSQL 17 clean replay and populated upgrade matched **195 migrations, 10,448 physical columns**. The schema check reported no missing licensing guards. **220 backend tests in 17 files** including the disposable database/queue integration and contention tests, and **45 frontend tests in 11 files**, passed locally. These regression counts include earlier milestones. Targeted application TypeScript and lint checks passed; not a full build. OpenAPI, GraphQL, generated five-language operation inventories and public API reference checks passed.
+
+Still required: market-specific legal review, archival of the exact presented text and locale, separate structured-policy purchase tests for negotiated agreements and paid changes, a dispute workflow and notice enforcement. Review numbers are handed off manually. No hosted CI, production authorization, automated termination or guarantee of legal enforceability. The existing freeze overages remain unresolved.
+
+### Agreement archive and evidence-backed usage appeals · 13 December 2026
+
+[API and access rules](api.md#agreement-archive-and-usage-appeals) · [storage](database.md#original-text-archive-migration-196) · [cutover](deployment.md#archive-pilot-cutover). Development scope only: structured personal and fixed-package offers, English template, existing eligible usage appeals.
+
+| Acceptance criterion | Local verification |
+|---|---|
+| Preserve the exact checkout text without inventing old documents. | Clean PostgreSQL 17 replay and populated upgrade matched 196 migrations and 10,449 physical columns. All 373 pre-existing synthetic lines, including 273 with receipts, had null archives after upgrade. A direct modification of a new archive was rejected. |
+| Bind the order to the displayed agreement and preserve idempotency. | Missing or incorrect document hashes rejected, including a stale hash on package checkout. Paid personal purchase, package order creation, exact retry after revision change and conflicting retry tested against the real commerce service. |
+| Recover original terms, not the new publication. | HTTP history returned the original text and hash after republication and rollout withdrawal. Another buyer was denied. Component tests compare UTF-8 download contents and render seller markup as literal text. The inventory detects altered or removed archive bytes. |
+| Use verified evidence for a disputed finding without changing rights. | Real HTTP declaration, finding, purchase-record appeal and overturn. Ordinary readers and the first reviewer did not receive the appeal document. The second reviewer needed the original hash; after resolution the staff projection closed. The buyer retained the same receipt, license revision and use, without internal reasons. |
+
+Local regression: **221 backend tests across 17 files**, including PostgreSQL, the local queue and contention checks; **47 frontend tests across 11 files**. Targeted application diagnostics and lint passed. These overlap earlier counts, not additional independent suites or a full repository build. No production deployment. General disputes outside usage findings, translated agreements, enterprise and amendment archives, retention approvals and hosted restoration remain open.
+
+### Negotiated enterprise agreement preservation · 13 December 2026
+
+[Private offer API](api.md#negotiated-offer-archive) · [database evidence](database.md#enterprise-offer-evidence-migration-197) · [cutover](deployment.md#enterprise-archive-cutover). This increment covers the existing development/test enterprise channel, not personal amendments or recurring charges.
+
+| Acceptance criterion | Local evidence |
+|---|---|
+| Preserve historical evidence without inventing text. | Fresh replay and populated upgrade matched **197 migrations and 10,450 physical columns**. All 33 earlier synthetic agreements retained the same ordered digest checksum, 28 decisions and zero archives. V1 validation and missing or altered V2 bytes were tested separately. |
+| Capture the actual negotiated offer before purchase. | Real HTTP and PostgreSQL test used an independently approved enterprise plan. The archived offer showed NGN 37.50 before tax instead of the public NGN 49.00, 12 seats separately from eight activation slots, and the original UTF-8 terms. Wrong or absent document hashes were rejected. |
+| Keep evidence private and unchanged across publication and directory changes. | Another customer was denied. After payment, replacement publication and organization rename, the authorized owner retrieved the same document. A direct database edit failed. UI tests cover confirmation, download and withholding acceptance on missing archives. |
+| Preserve payment idempotency. | A retry after replacement returned the existing order with exactly one wallet debit. New payment, changed retry and fresh preview were rejected. The paid line reconciled as an enterprise acceptance, not a personal receipt. |
+
+Regression selection: **223 backend tests in 17 files** including contention and **49 frontend tests in 11 files**. These totals include earlier milestones. Targeted application diagnostics and lint passed; the out-of-project integration file retains its earlier diagnostics. No hosted deployment, full build, legal certification or division sign-off. Renewal, subscription and upgrade archives remain separate acceptance gates.
+
+### One-time amendments and monthly support archives · 13 December 2026
+
+[API and customer history](api.md#amendment-and-monthly-authorization-archives) · [database evidence](database.md#paid-amendments-and-recurring-authorization-evidence) · [cutover](deployment.md#amendment-archive-cutover). Existing order, payment, license change and support-cycle records only. No additional migration, model, service, route or page.
+
+| Acceptance criterion | Local verification |
+|---|---|
+| Require separate consent for one-time and recurring payments. | Missing and mismatched hashes rejected. Owner checkout tests cover unchecked confirmation, separate step-up for enrollment, and no fresh payment controls when documents are missing. |
+| Preserve initial purchase and subsequent entitlements. | Real wallet transactions covered support, software updates, expired use and activation slots. Four separate receipt hashes and applied effects were checked. A direct history replacement was rejected. A package upgrade preserved earlier coverage, installed unit and original receipt; the archived credit and slot comparison remained after retirement. |
+| Avoid duplicate or unauthorized debits. | Concurrent payment retries, rollback, competing workers, cancellation races, changed prices and insufficient balances exercised on disposable PostgreSQL and a local queue. Damaged recurring text resulted in review without a debit. Existing V1 schedules remained payable under original consent without synthetic documents. |
+| Retain a readable history after cancellation or price changes. | HTTP tests checked the original authorization on the paid cycle and successor, the cancellation audit timestamp and the old price after repricing. Components checked download contents and access to the closed mandate separately from new proposals. |
+
+**225 backend tests across 17 files** and **52 frontend tests across 11 files** passed locally, including overlapping regression coverage. The ten focused amendment, billing and monthly cases were rerun after adding the direct immutability check. Targeted production TypeScript and lint passed, not a full repository build. Settlement tests used due-cycle fixtures with the actual worker and wallet transactions, not a real month of operation. General subscription billing, external providers, all-channel evidence reconciliation and production rollout remain open.
+
+### Central agreement reconciliation · local operator check
+
+Acceptance criteria for the [read-only inventory](deployment.md#historical-contract-inventory), using `licenseActivation.test.ts` on disposable PostgreSQL and the local queue, plus `licenseContracts.test.ts` for classifier edge cases:
+
+| Criterion | Evidence |
+|---|---|
+| Preserve scope, privacy and historical meaning. | Multi-unit personal and negotiated enterprise issuance, unchanged results after retirement, invisible and empty tenants, aggregate-only findings and a separate historical monthly classification. |
+| Detect missing evidence from either side. | Missing base line, marked paid order without a change, incomplete hash pair, missing authorization link, broken chain and invalid settlement. |
+| Separate payment disputes from valid changes. | Real wallet renewals, package upgrade and extra slots; a status-only refund requires review while a completed refund is classified separately. |
+| Never repair or punish. | A shortened paid support grant triggers review without cancelling its schedule. Damaged authorization stays in review; later grants and valid month-end recovery are accepted. The operator check runs in a read-only database transaction. |
+
+Local regression: **228 backend tests in 17 files passed**, including the concurrency fixtures. No new migration or customer API. Operator investigation remains manual. This does not certify all payment channels, external settlement, historical consent coverage or production readiness.
+
+### D7.1 · disposable local developer scenarios
+
+[Design, commands and acceptance criteria](developer-sandbox.md). The bounded CLI uses the actual marketplace migration runner, PostgreSQL, Redis-compatible test queue, Express licensing routes and SDK verifier. No persistent workspace, shared deployment, new production route or schema change.
+
+- **Isolation:** ordinary and sandbox fixtures each rejected the other key format and a proof signed for the other origin. A caller-supplied environment header did not switch modes. Preflight denied production and unrecognized inputs. The end-to-end child ran with invalid parent connection URLs.
+- **Lifecycle:** synthetic purchase, activation, installation verification and release, lapsed use, restoration, support and update extensions, slots, refund and agreement reconciliation passed. The signed event test exercised challenge, retry, key rotation and scope checks with in-process receivers only.
+- **Reset:** all three named scenarios passed in a new cluster with `reset:true`. A separate SIGTERM during migration exited nonzero, reported reset and left no new workspace directory. Abrupt host loss and hard kills are not certified.
+- **Regression:** 233 backend tests in 18 files passed locally including the opt-in sandbox runner and concurrency coverage. Nested scenarios are not counted again. Targeted TypeScript diagnostics and lint passed. No hosted deployment or full build is claimed.
+
+Still open: hosted account separation, developer-supplied integrations, interactive business clock and receiver, persistent redacted history, quota and TTL enforcement, isolated egress tests, and cross-deployment evidence. Do not enable developer enrollment from this local result.
+
+### D7.1 · interactive console (local Phase 2)
+
+The [console](developer-sandbox.md#interactive-quick-start) extends the disposable scenario runner without a new production route, database migration or web service. Acceptance evidence from `licenseSandbox.test.ts`, `licenseActivation.test.ts` and the interactive fixture:
+
+| Criterion | Local result |
+|---|---|
+| Configurable purchase and activation | A one-slot, ten-day synthetic purchase rejected the second installation. After reset a two-slot plan had zero active devices and no old handle. |
+| Entitlement timing separate from identity | Aging finite windows by eleven days returned EXPIRED on a signed check and blocked new pairing. Paid use renewal restored ACTIVE on the same device; support and update purchases passed. Release and seller revocation succeeded. |
+| Delivery inspection | Signed subscription challenge, simulated 503 and successful retry verified with the SDK. No outbound receiver. |
+| Input, privacy and resource controls | Invalid input not echoed; history capped at twelve entries and cleared on reset. Workspace, day, line and command limits exercised. A live input pipe remained open while a three-second session expired and its temporary cluster was removed. |
+
+**236 backend tests across 18 files passed** locally, including seven sandbox tests and concurrent licensing regression cases. A separate terminal-driven run alternated commands with responses through activation, expiry, renewal, release, delivery and quit. Targeted TypeScript diagnostics for the new console fixture and sandbox test passed; the existing activation test file still has 43 standalone diagnostics outside the backend build. Targeted lint passed. This is not a full build, a hosted developer portal, a ledger clock, or approval to process live transactions.
+
+### D7.1 · browser sandbox (local Phase 3)
+
+[Dashboard instructions and boundaries](developer-sandbox.md#dashboard-quick-start). The development adapter uses the existing console, generated client, migrations, local queue, SDK verifier and HTTP licensing routes. It adds no marketplace endpoint, schema migration or production page.
+
+- **Two Chromium Playwright tests passed** against the real adapter. Separate browser contexts created one-slot and three-slot licenses in separate disposable clusters; a third request hit the worker limit. Cross-origin requests, invalid commands and a stale renewal were rejected. A workspace survived reload and provided redacted activity details.
+- Activation limit, signed 503 and 200 attempts, expiry, paid restoration on the same installation, balance, release, revocation, logical reset, keyboard menu operation at 375 pixels and confirmed physical teardown passed. An initial cleanup race was fixed by requiring successful launcher exit and the final reset report before acknowledging **End session**.
+- **Seven console tests passed** independently. No production connections, public dashboard enrollment, full repository build or cross-deployment certification claimed. Authenticated hosting and custom developer product integration remain separate gates.
+
+### D7.2 · TypeScript and Python SDKs against disposable v1 APIs
+
+[Design and reproduction](developer-sandbox.md#run-the-sdk-checks). These are **local interoperability results**, not SDK distribution or Windels Verified Licensing approval. The source clients use an injected loopback transport, real Ed25519 signatures, Express routes, migrated PostgreSQL, the sandbox queue and private test storage. No new public operation, migration or production configuration.
+
+| Acceptance criterion | Evidence for each client |
+|---|---|
+| Bind only an approved installation | A tenant mismatch failed before transport. Two identical activation attempts resulted in the same binding, one activation change and one verified activation event. |
+| Distinguish denial from outage | An injected transport interruption yielded `unavailable` without rights flags. The next signed check succeeded. An elapsed use window returned `deny` with support still active, and a paid renewal restored `allow` on the same binding. |
+| Protect signed delivery | Missing update coverage returned no package. The wrong release pin failed before any download record. Correct coverage and pin yielded the exact inert 1.1.0 bytes and one consumed record. |
+| Close the installation | Release freed the slot, emitted a verified deactivation event and stopped checks and new downloads. The two paid extensions left 40 test NGN. The TypeScript webhook verifier checked both languages' events. |
+| Independent runs and teardown | Each language passed from a separate new cluster with a redacted report and `reset:true`. A combined rehearsal also passed. Node 22 and Python 3.11 with cryptography 51.0.1 were used. |
+
+Focused regression: **29 tests passed across four files, three skipped** (PHP, Java and .NET protocol runners not selected). This includes nine sandbox tests plus the two selected shared SDK suites, webhook and guide checks. SDK compilation, targeted cross-workspace TypeScript diagnostics and lint passed, not a full backend build. No tests of default HTTPS transports, published packages, older API deployments, native PHP, Java, .NET or a WordPress installation in this milestone.
+
+### D7.2 · native PHP and WordPress development adapter — local evidence
+
+Native PHP 8.5.12 with Sodium passed the shared 40-case suite and the [private lifecycle](developer-sandbox.md#run-php-and-wordpress). WordPress 6.9.1 with SQLite Database Integration 2.2.13 ran the [packaged adapter](../../sdk/wordpress/README.md) through real single-site and network activation in separate workspaces. The primary installation confirmed one activation despite a lost response, fresh allowed/expired/renewed decisions, entitlement denial before coverage, alternate signer rejection with no grant record, exact inert 1.1.0 bytes with one consumption, outage-safe Settings and failed release recovery, release to zero used slots, and a new descriptor after moving. Both event topics verified. Subscriber and invalid nonce submissions failed. A second subdirectory site had a separate identity and no inherited rights. Changed HTTPS home blocked use before transport.
+
+Focused regression: **33 passed across four files, two not selected** (Java and .NET vectors), including all 12 sandbox cases. Native PHP, TypeScript and Python protocol tests are separate from the real local application tests. WordPress core ran in CLI with a test-only HTTP filter, not a browser, MySQL or live TLS. The ZIP is an unsigned development build. The adapter gates its own verified byte retrieval; it does not manage WordPress plugin or theme update feeds, auto-install, execute packages, authorize offline use or certify production. Pending: controlled transport and host matrix, installation/rollback and concurrency review, release provenance, migration recovery after losing the original site, Java/.NET and older API compatibility. No migration, deployment, freeze or enrollment change.
+
+### D7.2 · opt-in WordPress core updater — local evidence
+
+The 0.2.0 development [bridge](../../sdk/wordpress/README.md#opt-in-core-updates) adds core update discovery and delivery for one explicitly mapped extension. The PHP SDK now previews a signed release without charging a download, then revalidates the selected release on retrieval. The [core rehearsal](developer-sandbox.md#core-updater-rehearsal) supersedes the inert download-only test for WordPress. Single-site inactive plugin and network inactive classic theme both passed on WordPress 6.9.1 / PHP 8.5.12 / SQLite. Cached offers could not authorize delivery offline, after expiry or with use renewed but no update coverage. Both forced post-install errors queued native rollback; invoking core restoration recovered the original files. The automatic updater declined without opt-in, then installed 1.1.0 with opt-in. Two separate downloads per scenario, no stale offer, zero used slots at teardown.
+
+Focused rerun: **33 passed, two unselected** across four files including all 12 sandbox tests; Java and .NET not selected. PHP syntax, targeted TypeScript diagnostics and fixture lint passed. WordPress.org catalog and transport are intercepted locally. This is a direct core automatic-updater call, not cron or an active-code rollout. Pending: live transport, scheduled updates, active-code failures, concurrency, external backups, lost-site recovery, signed distribution and wider host coverage. No change to API inventory, migrations, enrollment or production status.
+
+### D2 / D7.2 · linked installation recovery — local pilot
+
+Reuse remote owner deactivation and the existing v1 pairing and proof routes. The [optional extension](api.md#linked-installation-recovery--developmenttest-pilot) binds a released activation and destination environment to a fresh descriptor, records one successor per source, and exposes that link in owner history only. The [WordPress 0.3.0 adapter](../../sdk/wordpress/README.md#recover-a-lost-or-moved-installation) retains the previous local option until a verified replacement succeeds. No change to license ownership, price, slot limits, rights, API operation count or schema.
+
+`npm run -s license:sandbox -- sdk-recovery` passed with reset. The [two-site rehearsal](developer-sandbox.md#run-the-recovery-scenario) used synthetic staging and production labels, not production servers. It verified a copied option on a different host with a new root, unauthorized release denial, cancelled pending approval, rejection of reused identity, offline source recovery, dropped response retry, a competing approval, one linked audit record and final release. Separate simultaneous redemption with spare capacity yielded one 201 and one 409. Ordinary activations and releases remain available independently of the pilot.
+
+Local regression: **248 passed across 20 backend files, two unselected** (Java and .NET vectors); **57 passed across 12 frontend files**. Includes PostgreSQL and loopback queue races, all 13 sandbox tests, PHP, Python and TypeScript vectors, WordPress core updater and multisite. Targeted checks are not a full production build. No deployment, external service or production enrollment. Outstanding: receipt retention review, independent host verification, recovery if both the acknowledgement and approval are gone, live transport and a real browser-to-host rehearsal. An identical copy with all signing material is indistinguishable from its original until revocation.
+
+### D7.2 · Java and .NET installation integration (local pilot)
+
+[Compiled Java and .NET workers](developer-sandbox.md#run-java-and-net) now exercise the disposable service alongside TypeScript, Python and PHP. Each independently signs installation requests, distinguishes expired use from an outage, renews rights, rejects a wrong release pin, verifies a binary download, deactivates and replaces the installation. Dropping the first successful replacement reply and retrying leaves one successor and the expected owner history. The final release frees the slot.
+
+Local regression: **38 passed across four files, none skipped**, including 15 sandbox tests, five shared SDK suites, 17 webhook tests and the guide contract. The 46 cases per SDK pin ordinary request bodies for six v1 paths against the pre-extension contract (`b56fe322`), reject malformed links and simulate an older server refusing the extension without an unlinked retry. This is not a run against an older deployed API. Missing compiled runners were separately checked for redacted preflight failure.
+
+Java ran on Java 17 with Eclipse compiler and Gson 2.13.2; C# ran with Roslyn, CoreCLR 10 and native libsodium. The workflow now requests independent sandbox runs after the JDK 17 and .NET 8 builds. Local execution does not certify Maven/javac, the .NET 8 build, hosted CI, live HTTPS or production. No new routes, migrations, offline rights or rollout permissions.
+
+### D7.3 · Installation SDK conformance (local only)
+
+The [readiness report and diagnostics](sdk-conformance.md) cover five default HTTPS transports. `npm run -s license:conformance` in `backend/` returned `localPass:true`, `productionAuthorized:false` and five rows with protocol, HTTPS lifecycle and reset confirmed. Each SDK rejected untrusted TLS and refused a redirect before exercising the disposable service. Only the client-to-relay hop uses TLS. No deployed service, public trust chain or product badge was tested.
+
+Separate regression: **40 passed across five files, no skips**, including the original injected transports, WordPress, linked recovery, reporting failure cases, guide and webhook checks. CI is configured for the supported builds and a redacted seven-day report, not verified here. The feature freeze still exceeds all five existing ceilings; this slice adds no model, service, operation, path or page.
+
+### D7.4 · Local SDK packaging and release management
+
+[Build and verify the candidate](../../sdk/release/README.md) · [generated changes](../../sdk/CHANGELOG.md). Version `4.7.0-rc.1` (`4.7.0rc1` for Python) is an internal, unpublished preview. No change to the installation protocol or WordPress plugin version. The builder checks identity and version alignment, verifies generated operations, runs isolated consumer tests, validates exact coverage and checksums and refuses an existing destination. CI requests the full five-package build; it has not been verified here.
+
+Local rehearsal: npm ESM and declarations, Python wheel, extracted PHP PSR-4 ZIP and Java 17 JAR passed 46 cases each. The PHP consumer uncovered a missing PHP opening tag in generated operations and a conflicting exception property; both are fixed. Java used ECJ with Gson. The .NET source ZIP was separately compiled with Roslyn on CoreCLR 10 and passed the same suite; the manifest still records only four package passes. No .NET 8 SDK or native NuGet result, Composer install, Maven package install, registry publication, signed publisher attestation or release approval. The five source HTTPS scenarios also passed with reset confirmed. Six release unit tests and 15 focused backend tests passed.
+
+### D7.5 · Developer integration portal
+
+The existing `/developer/licensing/v1#sdk` guide now includes the five-client catalogue, shareable SDK selection, local install and sandbox instructions, downloadable reviewed examples, request/response simulator, diagnostics and reviewed release history. The generator checks the version against the candidate catalogue without exporting the private notes. A release test compares projected artifact names against the builder for both modes. No new endpoints, pages, models, services or publication permissions.
+
+[Local bundle verification](../../sdk/release/README.md#inspect-a-bundle-in-the-developer-portal) requires all eight extracted files and a separately trusted manifest SHA-256. The browser checks the manifest, expected version and coverage, and all file hashes before offering copies of the selected local package. It does not host SDK binaries, send files to an API or treat source rehearsal as a NuGet build. Source examples and the simulator need no bundle.
+
+Local checks: 19 frontend tests across three files, seven release tests, the guide contract and TypeScript examples passed. Targeted diagnostics and lint passed. The Chromium portal scenario passed three repeated runs across desktop and mobile widths. A separate browser check verified a real D7.4 rehearsal bundle, compared .NET source download bytes, checked reset and found no horizontal page overflow at 390px. Hosted publication and native NuGet verification remain pending.
+
+### D7.6 · Developer integration testing workspace
+
+[Integration checks](developer-sandbox.md#guided-sdk-workspace) pause the source SDK HTTPS scenario at nine checkpoints. The console owns progress and refuses skipped steps or manual mutations. The dashboard offers setup, simulated renewal confirmations, reload and partial or complete JSON diagnostics. All five prepared clients completed the guided path locally; the Chromium scenario exercised TypeScript. The same D7.3 runtime limitations apply. No new marketplace surface, customer data, package execution, publication or production authorization.
+
+### D7.7 · Developer application management
+
+[Application management](developer-sandbox.md#application-management) links a temporary application version, test product and use window to the selected SDK worker. Readiness requires nine matching checks and verified teardown. A separate browser context can inspect and decide a sandbox submission. Version changes invalidate approval. The in-memory register is not an identity provider, a durable approval system or a production gate. Existing developer accounts, gift-card permissions and licensing enrollment are unchanged.
+
+### D7.8 · Persistent application governance review
+
+[Decision record and migration preflight](application-governance.md) compare typed organization ownership, seller consent and independent review with the current schema. Read-only metadata agreed on clean and populated local databases at migration 197. A test-only transition model exercises sandbox decisions; it is not runtime authorization. No new migrations, persistent accounts, policy grants, production promotion or freeze exceptions. Persistence requires owner review first.
+
+### D7.9 · Registry storage rehearsal
+
+The [standalone registry exercise](application-governance.md#d79--disposable-registry-rehearsal) commits test decisions across independent PostgreSQL connections in an isolated cluster after the existing migration replay. It exercises tenant-qualified references, forced row policies, pending and rejected writes, concurrent retries, independent review outcomes, suspension and membership replacement. The personal branch runs the TypeScript source SDK over local HTTPS; additional race cases use modeled results. The scenario passed locally with `reset:true`. No migration, live permission, persistent dashboard, production enrollment or change to the freeze baseline.
+
+### D7.10 · Registry integration and recovery
+
+The [Registry lab](developer-sandbox.md#registry-lab) connects the dashboard to disposable PostgreSQL. Independent roles exercise consent, HTTPS evidence, submission, review and suspension. Reload reconstructs committed history, including after a lost reply. A pre-commit interruption can be retried. The redacted report combines readiness and governance. [Recovery limits](application-governance.md#d710--registry-recovery) exclude host restart and durable storage. The marketplace and migration baseline remain unchanged.
+
+### D7.11 · Registry resilience and operational readiness
+
+The [isolated recovery drill](developer-sandbox.md#registry-resilience-drill) restarted a consent writer twice, tested concurrent writers and lock recovery, and restored eight applications with 21 events across two tenants. A second-tenant interruption rolled back the full restore. Expired evidence and lost reviewer eligibility denied access. [Readiness assessment](application-governance.md#d711--operational-readiness-assessment): ready for owner review, not deployment. No permanent storage, dashboard restart support or production backup service.
+
+### D7.12 · Disaster recovery and multi-instance validation
+
+The [two-cluster drill](developer-sandbox.md#two-cluster-recovery-drill) removed the source before provisioning a distinct destination. Four writer processes completed 960 consent attempts. The destination restored 25 application histories across two tenants, including both post-snapshot revocations, with all 55 events accounted for. The launcher independently compared the latest heads. [Timing and scope](application-governance.md#d712--two-cluster-disaster-recovery) describe one local exercise, not off-host recovery, a production availability guarantee or deployment approval.
+
+### D7.13 · Streaming failover and continuity
+
+The [standalone streaming drill](developer-sandbox.md#streaming-continuity-drill) refused a lagging standby, detected a primary disconnect and required local fencing and WAL catch-up before promotion. The registry client rechecked revocation and reviewer eligibility before resuming management. The former endpoint rejoined read-only and received a later revision. Both tenant ledgers reconciled with ten committed events. [Observed timings and limits](application-governance.md#d713--streaming-failover-and-continuity) apply only to the isolated same-host rehearsal. There is no production failover switch, migration or change to the freeze baseline.
+
+### D7.14 · Consolidated release readiness
+
+[Release readiness](readiness.md#d714--release-readiness-dashboard) combines six local checks, the current feature freeze and five pending owner decisions. An explicit CLI collection runs the local evidence producers. The dashboard filters the assessment and exports an executive brief and technical JSON with deployment and rollback checklists. Local success does not clear the freeze or grant production authorization.

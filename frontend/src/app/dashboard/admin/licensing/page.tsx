@@ -8,6 +8,7 @@ import { useState } from "react";
 import PurchaseReview, { type ReviewInfo } from "./PurchaseReview";
 import DisputeHold, { type DisputeInfo } from "./DisputeHold";
 import RefundAllocation, { type RefundInfo } from "./RefundAllocation";
+import PolicyReview from "./PolicyReview";
 import BrandQueue from "./BrandQueue";
 import { NoteQueue } from "@/components/licensing/SupportRatings";
 import Reports from "@/components/licensing/Reports";
@@ -580,6 +581,12 @@ function Inventory({
           )
         )}
       </div>
+      {page.data.permissions.includes("review_policy") && (
+        <details className="my-4">
+          <summary className="cursor-pointer font-semibold">Review license policies</summary>
+          <PolicyReview key={headers["X-Tenant-ID"]} headers={headers} />
+        </details>
+      )}
       {page.data.permissions.includes("review_brand") && (
         <details className="my-4" onToggle={e=>setBrandReview(e.currentTarget.open)}>
           <summary className="cursor-pointer font-semibold">Review seller branding</summary>

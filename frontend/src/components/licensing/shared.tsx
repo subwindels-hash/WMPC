@@ -34,7 +34,7 @@ export const deadline = (r: Right) =>
   r.endsAt ? date(r.endsAt) : r.mode === 'PERPETUAL' ? 'Lifetime' : 'Not included';
 // Seller paths are relative to the vendor namespace; shared owner and catalog callers use explicit API paths.
 const endpoint = (path: string) =>
-  path.startsWith('/licensing/') || path.startsWith('/crm/') ? path : '/licensing/vendor' + path;
+  path.startsWith('/licensing/') || path.startsWith('/crm/') || path.startsWith('/policies/') ? path : '/licensing/vendor' + path;
 export type CaseHeaders = { 'X-Tenant-ID': string; 'X-Case-Reason': string };
 export const get = async <T,>(path: string, signal?: AbortSignal, headers?: CaseHeaders) =>
   (await api.get<{ data: T }>(endpoint(path), { signal, headers })).data.data;

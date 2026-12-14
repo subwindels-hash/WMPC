@@ -91,3 +91,33 @@ for (const role of ['CUSTOMER', 'VENDOR', 'ADMIN']) {
     await expect(page.getByRole('link', { name: 'Customer Help Center' })).toHaveAttribute('href', '/help');
   });
 }
+
+test('licensing SDK examples and diagnostics stay local across desktop and mobile', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/v1/licensing/')) calls.push(request.url());
+  });
+  await page.goto('/developer/licensing/v1');
+  const sdk = page.locator('#sdk');
+  await sdk.getByRole('button', { name: 'Java', exact: true }).click();
+  await expect(sdk.getByText(/javac --release 17/)).toBeVisible();
+  const file = page.waitForEvent('download');
+  await sdk.getByRole('link', { name: 'Download InstallationExample.java' }).click();
+  expect((await file).suggestedFilename()).toBe('InstallationExample.java');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sdk.getByText('Verify a local bundle and download packages').click();
+  await sdk.getByLabel('Extracted bundle files').setInputFiles({
+    name: 'manifest.json', mimeType: 'application/json', buffer: Buffer.from('{}'),
+  });
+  await sdk.getByLabel('Trusted manifest SHA-256').fill('0'.repeat(64));
+  await sdk.getByRole('button', { name: 'Verify checksums' }).click();
+  await expect(sdk.getByRole('alert')).toContainText('eight extracted files');
+  await sdk.getByRole('button', { name: 'Clear files' }).click();
+  await expect(sdk.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Use only' }).click();
+  await expect(page.getByText(/do not offer support or updates/)).toBeVisible();
+  await page.getByLabel('Integration issue').selectOption('CHECK_HTTPS_AND_LIFECYCLE');
+  await expect(page.getByText(/Never disable certificate verification/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(calls).toEqual([]);
+});

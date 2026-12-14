@@ -450,7 +450,9 @@ interface CreateOrderInput {
   items: {
     productId: number;
     licenseRevisionId?: number;
+    acceptedAgreementDigest?: string;
     acceptedTermsDigest?: string;
+    licenseAcceptance?: 'PERSONAL_V1';
     productName: string;
     quantity: number;
     unitPrice: number;

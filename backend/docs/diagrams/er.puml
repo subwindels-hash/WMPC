@@ -1987,6 +1987,11 @@ entity "product_region_pricing" as ProductRegionPricing {
   * created_at : DateTime
 }
 entity "license_plan_revisions" as LicensePlanRevision {
+  * policy_decision : String
+  * policy_reviewer_id : Int
+  * policy_reviewed_at : DateTime
+  * policy_digest : String
+  * policy_reason : String
   * id : Int
   * tenant_id : Int
   * digital_product_id : Int
@@ -1998,6 +2003,9 @@ entity "license_plan_revisions" as LicensePlanRevision {
   * retired_at : DateTime
 }
 entity "license_lines" as LicenseLine {
+  * accepted_at : DateTime
+  * acceptance_v1 : String
+  * agreement_en_v1 : String
   * agreement_id : Int
   * checkout_digest : String
   * purchased_version_id : String
@@ -2164,6 +2172,7 @@ entity "license_agreements" as LicenseAgreement {
   * seats : Int
   * currency : String
   * digest : String
+  * offer_en_v1 : String
   * offered_at : DateTime
   * expires_at : DateTime
   * decision : String

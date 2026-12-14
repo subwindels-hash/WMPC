@@ -337,6 +337,11 @@ function buildYaml(doc) {
         L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
         L.push('        - { name: If-Match, in: header, required: true, description: Quoted version of the corresponding review from activation history, schema: { type: string } }');
       }
+      const renewal = p === '/api/v1/licensing/me/licenses/{id}/renewals';
+      if (renewal) {
+        L.push('      parameters:');
+        L.push(verb === 'post' ? '        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }' : '        - { name: before, in: query, schema: { type: integer, minimum: 1 } }');
+      }
       const supportMandate = p === '/api/v1/licensing/me/licenses/{id}/support-mandate';
       if (supportMandate) {
         L.push('      parameters:');
@@ -407,6 +412,14 @@ function buildYaml(doc) {
         L.push('        - { name: orderId, in: query, schema: { type: integer, minimum: 1 } }');
         L.push('        - { name: q, in: query, schema: { type: string, maxLength: 100 } }');
       }
+      const planVersions = p === '/api/v1/policies/policies/{policyId}/versions';
+      const planApproval = p === '/api/v1/policies/approvals';
+      if (planVersions || planApproval) {
+        L.push('      parameters:');
+        if (planVersions) L.push('        - { name: subject, in: query, description: LICENSE_PLAN selects a tenant-scoped license revision by review number. Requires independent review authority., schema: { type: string, enum: [LICENSE_PLAN] } }');
+        const headers = planVersions ? ['X-Tenant-ID','X-Case-Reason'] : ['X-Tenant-ID','If-Match','Idempotency-Key'];
+        for (const name of headers) L.push(`        - { name: ${name}, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }`);
+      }
       if (p.startsWith('/api/v1/licensing/admin/')) {
         L.push('      parameters:');
         if (p === '/api/v1/licensing/admin/licenses') L.push('        - { name: pendingActivity, in: query, description: Open activity escalations and appeals for authorized reviewers, schema: { type: string, const: "1" } }');
@@ -434,7 +447,29 @@ function buildYaml(doc) {
         L.push('      requestBody:');
         L.push('        required: true');
         L.push('        content:');
-        if (licenseHook) {
+        if (planApproval) {
+          L.push(`          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [policyId, approverId]
+                  not: { required: [subject] }
+                  properties:
+                    policyId: { type: number }
+                    approverId: { type: number }
+                    level: { type: number }
+                    comments: { type: string }
+                - type: object
+                  description: Independent terminal decision on a license plan draft. Reviewer comes from the authenticated account. Approval does not publish.
+                  additionalProperties: false
+                  required: [subject, policyId, digest, decision, reason]
+                  properties:
+                    subject: { const: LICENSE_PLAN }
+                    policyId: { type: integer, minimum: 1, maximum: 2147483647 }
+                    digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                    decision: { type: string, enum: [APPROVED, REJECTED] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }`);
+        } else if (licenseHook) {
           L.push(`          application/json:
             schema:
               description: Development pilot. Operator-approved receiver only; no destination URLs in requests.
@@ -560,7 +595,14 @@ function buildYaml(doc) {
                   additionalProperties: false
                   required: [action, reason]
                   properties:
-                    action: { type: string, enum: [CLEAR, FINDING, UPHOLD, OVERTURN] }
+                    action: { type: string, enum: [CLEAR, FINDING] }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { type: string, enum: [UPHOLD, OVERTURN] }
+                    agreementSha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Required only when the pending appeal includes an archived agreement. }
                     reason: { type: string, minLength: 3, maxLength: 160 }
                 - type: object
                   additionalProperties: false
@@ -569,6 +611,19 @@ function buildYaml(doc) {
                     action: { const: EXCEPTION }
                     reason: { type: string, minLength: 3, maxLength: 160 }
                     days: { type: integer, minimum: 1, maximum: 30 }`);
+        } else if (renewal) {
+          L.push(`          application/json:
+            schema:
+              type: object
+              description: One-time wallet charge only. Use the reviewed quote and document SHA-256. Exact pre-archive retries retain their original payload.
+              additionalProperties: false
+              required: [kind, quoteId, acceptedTermsDigest, acceptedAgreementDigest, expiresAt]
+              properties:
+                kind: { type: string, enum: [RENEW_USE, RENEW_SUPPORT, RENEW_UPDATE, ADD_SEATS, UPGRADE] }
+                quoteId: { type: string, pattern: '^[0-9a-f]{64}$' }
+                acceptedTermsDigest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                acceptedAgreementDigest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                expiresAt: { type: string, format: date-time }`);
         } else if (supportMandate) {
           L.push(`          application/json:
             schema:
@@ -576,10 +631,11 @@ function buildYaml(doc) {
               oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [action, confirm, authorization, expiresAt]
+                  required: [action, confirm, authorization, expiresAt, acceptedAgreementDigest]
                   properties:
                     action: { const: START }
                     confirm: { const: true }
+                    acceptedAgreementDigest: { type: string, pattern: '^[0-9a-f]{64}$', description: SHA-256 of the separate recurring authorization document }
                     authorization: { type: string, pattern: '^[a-f0-9]{64}$' }
                     expiresAt: { type: string, format: date-time }
                 - type: object
@@ -617,10 +673,18 @@ function buildYaml(doc) {
                   additionalProperties: false
                   required: [action, agreementId, digest]
                   properties:
-                    action: { type: string, enum: [${sellerAgreement ? 'WITHDRAW' : 'ACCEPT, DECLINE, REVIEW_TOTAL'}] }
+                    action: { type: string, enum: [${sellerAgreement ? 'WITHDRAW' : 'DECLINE, REVIEW_TOTAL'}] }
                     agreementId: { type: string, format: uuid }
                     digest: { type: string, pattern: '^[a-f0-9]{64}$' }`);
           if (!sellerAgreement) L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest, offerSha256]
+                  properties:
+                    action: { const: ACCEPT }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    offerSha256: { type: string, pattern: '^[a-f0-9]{64}$', description: SHA-256 of the archived negotiated document. Legacy retries use their original payload. }
+                - type: object
                   additionalProperties: false
                   required: [action, agreementId, digest, checkoutDigest, expiresAt, confirm]
                   properties:
@@ -845,6 +909,7 @@ function buildYaml(doc) {
       L.push('      responses:');
       const licensingAction = !imageUpload && p.startsWith('/api/v1/licensing/') && !p.endsWith('/pairings') && !p.endsWith('/activations') && !p.endsWith('/replies') && !p.endsWith('/versions') && !p.endsWith('/plans') && !p.endsWith('/revisions');
       const ok = verb === 'post' && !licensingAction ? '201' : '200';
+      if (planApproval) L.push("        '200': { description: LICENSE_PLAN decision recorded or idempotently replayed }");
       L.push(`        '${ok}':`);
       if (personalTransfer && verb === 'get') L.push('          description: Up to 20 pending offers addressed to this verified account, ordered by deadline, with coverage and download usage.');
       else if (teamSeats && verb === 'get') L.push('          description: First visible team or null in data.team. When more than one unit is visible, data.teams contains all visible units. Only owners receive the organization reservation totals.');
@@ -852,7 +917,81 @@ function buildYaml(doc) {
       L.push('          content:');
       const ownerHistory = p === '/api/v1/licensing/me/licenses/{id}/activations';
       const staffHistory = p === '/api/v1/licensing/admin/licenses/{id}/activations';
-      if (licenseReport) {
+      if (renewal && verb === 'get') {
+        L.push(`            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, offers, supportRenewal]
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 25
+                        items:
+                          type: object
+                          properties:
+                            document: { type: object, description: Verified one-time agreement or original monthly authorization when archived }
+                            acceptedAt: { type: string, format: date-time }
+                            evidenceUnavailable: { type: boolean }
+                            applied: { type: object, description: Actual rights before and after payment }
+                      offers:
+                        type: array
+                        items:
+                          type: object
+                          required: [document, quoteId, termsDigest, offer, expiresAt]
+                          properties:
+                            document:
+                              type: object
+                              required: [locale, format, text, sha256]
+                              properties:
+                                locale: { const: en }
+                                format: { const: TEXT_V1 }
+                                text: { type: string }
+                                sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+                      supportRenewal:
+                        type: [object, 'null']
+                        properties:
+                          offer: { type: object, description: Separate recurring authorization with its own document and digest }
+                          last: { type: [object, 'null'] }
+                          history: { type: array, maxItems: 10, items: { type: object } }`);
+      } else if (agreement && verb === 'get') {
+        L.push(`            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          required: [agreementId, digest, state, revision, terms, seats, offeredAt, expiresAt]
+                          properties:
+                            agreementId: { type: string, format: uuid }
+                            digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                            state: { type: string, enum: [OFFERED, ACCEPTED, DECLINED, WITHDRAWN, EXPIRED, UNAVAILABLE] }
+                            revision: { type: integer, minimum: 1 }
+                            terms: { type: object, description: Original revision with negotiated price }
+                            seats: { type: integer, minimum: 1, maximum: 100 }
+                            offeredAt: { type: string, format: date-time }
+                            expiresAt: { type: string, format: date-time }
+                            document:
+                              type: object
+                              description: Original private text. Omitted for historical offers without an archive. Not proof of payment.
+                              required: [locale, format, text, sha256]
+                              properties:
+                                locale: { const: en }
+                                format: { const: TEXT_V1 }
+                                text: { type: string }
+                                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }`);
+      } else if (licenseReport) {
         L.push(`            application/json:
               schema:
                 type: object
@@ -950,7 +1089,20 @@ function buildYaml(doc) {
                     type: object
                     required: [ownership]
                     properties:
-                      activityReview:
+${ownerHistory ? `                      purchaseRecord:
+                        type: object
+                        description: Original personal payer with current access only. Never reconstruct historical text.
+                        properties:
+                          status: { type: string, enum: [HISTORICAL, REVIEW, PERSONAL_V1] }
+                          agreement:
+                            type: object
+                            required: [locale, format, text, sha256]
+                            properties:
+                              locale: { const: en }
+                              format: { const: TEXT_V1 }
+                              text: { type: string }
+                              sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+` : ''}                      activityReview:
                         description: Optional independent activity summary. No IP or site identifiers. Staff previews are not findings.
                         type: object
                         properties:
@@ -966,7 +1118,9 @@ function buildYaml(doc) {
                           licenseRevision: { type: integer, minimum: 1 }
                           status: { type: string, enum: [NONE, DECLARE, CLEAR, FINDING, APPEAL, UPHOLD, OVERTURN, EXCEPTION, EXPIRED] }
                           policy: { type: object, description: Purchased terms and immutable checkout digest }
-                          actions: { type: array, items: { type: string } }
+${staffHistory ? `                          agreement: { type: object, description: Verified archived text and SHA-256 for eligible second reviewer during appeal only }
+                          evidenceUnavailable: { type: boolean, description: Escalate the receipt mismatch without adjudicating }
+` : ''}                          actions: { type: array, items: { type: string } }
                           items: { type: array, maxItems: 10, items: { type: object } }
                       ownership:
                         description: Current holder interval. Ownership does not establish current access.

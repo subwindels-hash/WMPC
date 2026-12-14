@@ -1,3 +1,4 @@
+import { PolicyFields, PolicySummary, policyFromForm } from '@/components/licensing/LegalPolicy';
 import Agreements from '@/components/licensing/Agreements';
 import { useState } from 'react';
 import {
@@ -23,7 +24,14 @@ import {
 } from '@/components/licensing/shared';
 
 import { kinds, names, quantity, type Terms } from '@/components/licensing/terms';
-type Plan = { planId: string; revision: number; licenseRevisionId: number; terms: Terms; state: string };
+type Plan = {
+  policyDecision?: 'APPROVED' | 'REJECTED';
+  planId: string;
+  revision: number;
+  licenseRevisionId: number;
+  terms: Terms;
+  state: string;
+};
 const year: Term = { mode: 'FINITE', count: 12, unit: 'MONTH' };
 const types = ['SINGLE_SITE', 'MULTI_SITE', 'DEVELOPER', 'EXTENDED', 'ENTERPRISE', 'UNLIMITED', 'LIFETIME'];
 type Source = Pick<Plan, 'planId' | 'licenseRevisionId' | 'revision'> & { name: string; amount: string };
@@ -33,7 +41,8 @@ function Editor({
   close,
   done,
   sources,
-}: Scope & { sources: Source[]; plan?: Plan; close: () => void; done: () => void }) {
+  policyRequired,
+}: Scope & { policyRequired: boolean; sources: Source[]; plan?: Plan; close: () => void; done: () => void }) {
   const t = plan?.terms;
   const [type, setType] = useState(t?.type ?? types[0]);
   const [use, setUse] = useState<Term>(t?.use ?? { mode: 'PERPETUAL' }),
@@ -55,6 +64,7 @@ function Editor({
               plan ? `/plans/${plan.planId}/revisions` : `/products/${product.productId}/plans`,
               {
                 offer: 'BASE',
+                ...(policyRequired ? { legalPolicy: policyFromForm(f, type) } : {}),
                 name: f.get('name'),
                 ...(product.upgrades && f.get('source') ? { upgradeFromRevisionId: Number(f.get('source')) } : {}),
                 addOns: kinds
@@ -78,7 +88,10 @@ function Editor({
                 refundPolicy: f.get('refund'),
                 responsePolicy: f.get('policy') || undefined,
                 documentationUrl: f.get('docs') || undefined,
-                delivery: { days: Number(f.get('days')) || null, maxDownloads: Number(f.get('downloads')) || null },
+                delivery: {
+                  days: Number(f.get('days')) || null,
+                  maxDownloads: Number(f.get('downloads')) || null,
+                },
               },
               plan?.revision,
             );
@@ -210,8 +223,8 @@ function Editor({
         <fieldset className="space-y-3 rounded-xl border p-3">
           <legend className={label}>Optional renewals & add-ons</legend>
           <p className={muted}>
-            Leave the price blank to disable an offer. Prices apply to eligible licenses on this plan, including earlier
-            revisions. No automatic charges.
+            Leave the price blank to disable an offer. Prices apply to eligible licenses on this plan, including
+            earlier revisions. No automatic charges.
           </p>
           {kinds.map((kind) => {
             const current = t?.addOns?.find((o) => o.kind === kind);
@@ -276,6 +289,7 @@ function Editor({
             placeholder="https://"
           />
         </label>
+        {policyRequired && <PolicyFields policy={t?.legalPolicy} type={type} />}
         <label className={label}>
           License terms
           <textarea className={field} name="terms" defaultValue={t?.terms} required maxLength={10000} />
@@ -294,9 +308,10 @@ function Editor({
 }
 export default function Plans(scope: Scope) {
   const { product, can } = scope;
-  const page = usePages<Plan, { upgradeSources?: Source[]; enterpriseAgreements?: boolean }>(
-    `/products/${product.productId}/plans`,
-  );
+  const page = usePages<
+    Plan,
+    { policyRequired?: boolean; upgradeSources?: Source[]; enterpriseAgreements?: boolean }
+  >(`/products/${product.productId}/plans`);
   const [editor, setEditor] = useState<Plan | 'create'>(),
     [change, setChange] = useState<{ plan: Plan; state: string }>();
   const action = useAction();
@@ -349,15 +364,30 @@ export default function Plans(scope: Scope) {
                 <Badge value={plan.state} />
               </div>
               <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
-                {[String(t.activation.limit ?? 'Unlimited'), period(t.use), period(t.support), period(t.updates)].map(
-                  (v, i) => (
-                    <div key={i}>
-                      <dt className={muted}>{['Activations', 'Usage', 'Support', 'Updates'][i]}</dt>
-                      <dd className="text-sm font-bold">{v}</dd>
-                    </div>
-                  ),
-                )}
+                {[
+                  String(t.activation.limit ?? 'Unlimited'),
+                  period(t.use),
+                  period(t.support),
+                  period(t.updates),
+                ].map((v, i) => (
+                  <div key={i}>
+                    <dt className={muted}>{['Activations', 'Usage', 'Support', 'Updates'][i]}</dt>
+                    <dd className="text-sm font-bold">{v}</dd>
+                  </div>
+                ))}
               </dl>
+              {t.legalPolicy && (
+                <>
+                  <PolicySummary policy={t.legalPolicy} />
+                  <p className="text-sm">
+                    Policy review #{plan.licenseRevisionId} ·{' '}
+                    {plan.policyDecision ? human(plan.policyDecision) : 'Awaiting independent review'}
+                  </p>
+                  {plan.policyDecision === 'REJECTED' && (
+                    <p className={muted}>Retire this draft and submit a corrected revision.</p>
+                  )}
+                </>
+              )}
               {t.upgradeFromRevisionId && (
                 <p className={muted}>Upgrade from revision #{t.upgradeFromRevisionId} · Price difference</p>
               )}
@@ -384,11 +414,15 @@ export default function Plans(scope: Scope) {
                     New revision
                   </button>
                 )}
-                {can('publish') && plan.state === 'DRAFT' && (
-                  <button className={primary} onClick={() => setChange({ plan, state: 'PUBLISHED' })}>
-                    Publish
-                  </button>
-                )}
+                {can('publish') &&
+                  plan.state === 'DRAFT' &&
+                  (t.legalPolicy
+                    ? plan.policyDecision === 'APPROVED' && page.data?.policyRequired
+                    : !page.data?.policyRequired) && (
+                    <button className={primary} onClick={() => setChange({ plan, state: 'PUBLISHED' })}>
+                      Publish
+                    </button>
+                  )}
                 {can('publish') && plan.state !== 'RETIRED' && (
                   <button className={secondary} onClick={() => setChange({ plan, state: 'RETIRED' })}>
                     Retire
@@ -404,6 +438,7 @@ export default function Plans(scope: Scope) {
         <Editor
           {...scope}
           sources={page.data?.upgradeSources ?? []}
+          policyRequired={!!page.data?.policyRequired}
           plan={editor === 'create' ? undefined : editor}
           close={() => setEditor(undefined)}
           done={done}
@@ -415,7 +450,9 @@ export default function Plans(scope: Scope) {
           busy={action.busy}
           close={() => setChange(undefined)}
         >
-          <p className={muted}>Publishing replaces any active revision. Retired revisions cannot be published again.</p>
+          <p className={muted}>
+            Publishing replaces any active revision. Retired revisions cannot be published again.
+          </p>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -423,7 +460,11 @@ export default function Plans(scope: Scope) {
               const reason = new FormData(e.currentTarget).get('reason');
               const { plan, state } = change;
               action.run(async () => {
-                await write(`/plans/${plan.planId}/revisions/${plan.revision}/state`, { state, reason }, plan.revision);
+                await write(
+                  `/plans/${plan.planId}/revisions/${plan.revision}/state`,
+                  { state, reason },
+                  plan.revision,
+                );
                 done();
               }, 'Plan updated');
             }}

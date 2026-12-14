@@ -1,6 +1,6 @@
 import { healthyCounts as counts } from './fixtures/licenseHealth.js';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -11,7 +11,11 @@ import { reviewEvidence } from '../scripts/license-evidence.js';
 const now = Date.parse('2026-12-13T12:00:00Z');
 const sourceSha = 'a'.repeat(40),
   stagingUrl = 'https://staging.example.test';
-const env = { SOURCE_SHA: sourceSha, STAGING_DOMAIN: 'staging.example.test', LICENSE_CHANNEL: 'PAYSTACK' };
+const env: NodeJS.ProcessEnv = {
+  SOURCE_SHA: sourceSha,
+  STAGING_DOMAIN: 'staging.example.test',
+  LICENSE_CHANNEL: 'PAYSTACK',
+};
 const startedAt = '2026-12-13T11:00:00Z',
   endedAt = '2026-12-13T11:40:00Z';
 let dir: string;
@@ -107,15 +111,123 @@ function fixture() {
 let run: ReturnType<typeof fixture>;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'wmpc-evidence-'));
+  delete env.LICENSE_EVIDENCE_SHA256;
   run = fixture();
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
-function review() {
-  put('licensing-run', run);
+function capture() {
+  const finance = [0, 1].map((n) => ({
+    unit: String(n).repeat(32),
+    payer: 'a'.repeat(32),
+    currency: 'NGN',
+    chargedMinor: 1000,
+    refundedMinor: n * 1000,
+    debitCount: 1,
+    refundCount: n,
+  }));
+  const identity = finance.map(({ unit, payer }, i) => ({
+    unit,
+    holder: i ? payer : 'b'.repeat(32),
+    epoch: i ? 1 : 2,
+  }));
+  const units = finance.map((r, i) => ({
+    ...r,
+    ...identity[i],
+    currentHolders: 1,
+    formerAccess: false,
+    useAllowed: i === 0,
+  }));
+  return {
+    profile: 'personal-base-rollback-v1',
+    runSha256: put('licensing-run', run),
+    finance,
+    identity,
+    paused: { at: '2026-12-13T11:32:00Z', units },
+    restored: { at: '2026-12-13T11:36:00Z', units: structuredClone(units).reverse() },
+    oldWriterFenced: true,
+    newChargesWhilePaused: 0,
+    pendingSettlements: 0,
+  };
+}
+function pin() {
+  const lines = readdirSync(dir)
+    .sort()
+    .map(
+      (file) =>
+        createHash('sha256')
+          .update(readFileSync(join(dir, file)))
+          .digest('hex') +
+        '  ' +
+        file +
+        '\n',
+    );
+  env.LICENSE_EVIDENCE_SHA256 = createHash('sha256').update(lines.join('')).digest('hex');
+}
+function review(drill = capture()) {
+  put('licensing-rollback', drill);
+  pin();
   return reviewEvidence(dir, env, now);
 }
+it('requires an independent pin and detects a changed but otherwise valid provider report', () => {
+  expect(review().blockers).toEqual([]);
+  expect(reviewEvidence(dir, { ...env, LICENSE_EVIDENCE_SHA256: undefined }, now).blockers).toEqual([
+    'evidence_pin',
+  ]);
+  put('storage', report('storage', ['malware.clean', 'put-get-delete', 'malware.eicar-rejected']));
+  expect(reviewEvidence(dir, env, now).blockers).toEqual(['evidence_pin']);
+  rmSync(join(dir, 'licensing-rollback.json'));
+  expect(reviewEvidence(dir, env, now).blockers).toContain('licensing-rollback');
+});
+it.each<[string, (d: ReturnType<typeof capture>) => void]>([
+  ['wrong run', (d) => (d.runSha256 = '0'.repeat(64))],
+  ['duplicate unit', (d) => (d.finance[1] = d.finance[0])],
+  ['duplicate debit', (d) => d.restored.units[0].debitCount++],
+  ['partial reversal', (d) => d.finance[1].refundedMinor--],
+  ['currency substitution', (d) => (d.paused.units[0].currency = 'USD')],
+  [
+    'offsetting differences',
+    (d) => {
+      d.restored.units[0].chargedMinor++;
+      d.restored.units[1].chargedMinor--;
+    },
+  ],
+  ['restored payer changed', (d) => (d.restored.units[1].payer = d.identity[0].holder)],
+  ['transfer lost', (d) => (d.restored.units[1].epoch = 1)],
+  ['prior holder still active', (d) => (d.paused.units[0].formerAccess = true)],
+  ['refunded access reopened', (d) => (d.restored.units[0].useAllowed = true)],
+  ['wrong checkpoint order', (d) => (d.paused.at = d.restored.at)],
+  ['writer not fenced', (d) => (d.oldWriterFenced = false)],
+  ['unsettled payment', (d) => d.pendingSettlements++],
+])('blocks rollback with %s even when re-pinned', (_, change) => {
+  const d = capture();
+  change(d);
+  const result = review(d);
+  expect(result.status).toBe('BLOCKED');
+  expect(result.blockers).not.toContain('evidence_pin');
+  expect(JSON.stringify(result)).not.toContain(d.finance[0].payer);
+});
+it('does not accept a rollback cohort larger than the tenant snapshot', () => {
+  run.snapshots.health = put('health', healthSnapshot({ ...counts, units: 1 }));
+  expect(review().blockers).toEqual(['rollback_mismatch']);
+});
+it('supports an original-owner wallet cohort without authorizing transfer or requiring a gateway file', () => {
+  rmSync(join(dir, 'paystack.json'));
+  run.channel = 'WALLET';
+  const d = capture();
+  for (const row of [d.identity[0], d.paused.units[0], d.restored.units[1]]) {
+    row.epoch = 1;
+    row.holder = d.finance[0].payer;
+  }
+  put('licensing-rollback', d);
+  pin();
+  expect(reviewEvidence(dir, { ...env, LICENSE_CHANNEL: 'WALLET' }, now).blockers).toEqual([]);
+});
 it('only recommends human review; never authorizes production', () => {
-  expect(review()).toMatchObject({ status: 'READY_FOR_HUMAN_REVIEW', productionAuthorized: false, blockers: [] });
+  expect(review()).toMatchObject({
+    status: 'READY_FOR_HUMAN_REVIEW',
+    productionAuthorized: false,
+    blockers: [],
+  });
 });
 it('does not accept local samples, missing checks, connectivity-only or stale reports', () => {
   put('storage', report('storage', ['put-get-delete', 'malware.clean', 'malware.clean']));
@@ -140,6 +252,12 @@ it('rejects replacement snapshots, incorrect channel results or a run before dep
   run.channel = 'WALLET';
   run.startedAt = '2026-12-13T10:59:00Z';
   expect(review().blockers).toEqual(['snapshot_mismatch', 'run_identity_or_duration']);
+});
+it('requires a full minute of burst completions even when the rate and total elapsed time pass', () => {
+  run.workload.burst = window(59, 1100);
+  expect(review().blockers).toEqual(['burst_duration']);
+  run.workload.burst = window(60, 1000);
+  expect(review().blockers).toEqual([]);
 });
 it('rejects slow steady checks and bursts with too few successful operations', () => {
   run.workload.steady.checks.p95 = 201;

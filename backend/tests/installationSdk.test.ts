@@ -10,7 +10,10 @@ import { checkBody, releaseBody } from '../src/routes/licensing.routes.js';
 import { updateCheck } from '../src/services/productVersion.service.js';
 import { grantInput, consumeInput } from '../src/services/licenseDownload.service.js';
 
-vi.mock('../src/queue/queueConnection.js', () => ({ getRedisConnection: () => ({ set: async () => 'OK' }) }));
+vi.mock('../src/queue/queueConnection.js', () => ({
+  getRedisConnection: () => ({ set: async () => 'OK' }),
+}));
+const consumer = process.env.WMPC_SDK_CONSUMER;
 const fixture = JSON.parse(readFileSync(new URL('../../sdk/licensing/v1.json', import.meta.url), 'utf8'));
 const { config, pairing, binding, manifest } = fixture;
 const { activationId, licenseId } = binding;
@@ -31,7 +34,12 @@ const data = {
 };
 const reply = (data: unknown, status = 200) => [status, JSON.stringify({ success: true, data })];
 function update(patch = {}) {
-  const text = JSON.stringify({ ...manifest, sha256: hash, size: fixture.package.length, ...patch });
+  const text = JSON.stringify({
+    ...manifest,
+    sha256: hash,
+    size: fixture.package.length,
+    ...patch,
+  });
   return {
     available: true,
     eligible: true,
@@ -50,6 +58,11 @@ const grant = {
 };
 const updateArgs = [binding, installedVersion, pin];
 const activation = reply({ activationId, decision: data }, 201);
+const replacement = {
+  activationId: crypto.randomUUID(),
+  environment: config.environment,
+};
+const linkedAttempt = crypto.randomUUID();
 const cases: {
   name: string;
   method: Exclude<keyof InstallationClient, 'descriptor'>;
@@ -85,6 +98,32 @@ const cases: {
     replies: [activation],
     expected: binding,
   })),
+  ...[
+    null,
+    { ...replacement, environment: 'PRODUCTION' },
+    { ...replacement, activationId: 'invalid' },
+    { ...replacement, extra: true },
+  ].map((link, i) => ({
+    name: `invalid replacement ${i}`,
+    method: 'activate' as const,
+    args: [{ ...pairing, replacement: link }, crypto.randomUUID()],
+    replies: [],
+    expected: 'error',
+  })),
+  {
+    name: 'linked replacement',
+    method: 'activate',
+    args: [{ ...pairing, replacement }, linkedAttempt],
+    replies: [activation],
+    expected: binding,
+  },
+  {
+    name: 'older server rejects extension without downgrade',
+    method: 'activate',
+    args: [{ ...pairing, replacement }, crypto.randomUUID()],
+    replies: [[400, 'unsupported field']],
+    expected: 'error',
+  },
   ...fixture.checks.map(([status, patch, expected]: [number, object, unknown], i: number) => ({
     name: `check ${i}`,
     method: 'check',
@@ -185,6 +224,21 @@ async function verify(transcript: Transcript, publicKey: string) {
       [`/activations/${activationId}/deactivate`]: releaseBody,
     }),
   );
+  // Pin the ordinary v1 bodies independently of today's validators (b56fe322).
+  const legacy = {
+    pairingId: pairing.pairingId,
+    installationId: config.installationId,
+    productId,
+    challenge: pairing.challenge,
+  };
+  const ordinary = new Map<string, object>([
+    ['/activations', legacy],
+    ['/installations/check', { activationId, productId, installedVersion }],
+    ['/updates/check', { activationId, productId, installedVersion, channel: 'stable' }],
+    ['/downloads', { activationId, licenseId, versionId: manifest.versionId }],
+    ['/downloads/consume', { activationId, grant: grant.grant }],
+    [`/activations/${activationId}/deactivate`, { reason: 'Moving to a new host' }],
+  ]);
   const expectedPaths = {
     activate: ['/activations'],
     check: ['/installations/check'],
@@ -201,11 +255,8 @@ async function verify(transcript: Transcript, publicKey: string) {
     expect(url).toBe(config.origin + '/api/v1/licensing' + suffix);
     const parsed = JSON.parse(text);
     expect(schemas.get(suffix)?.parse(parsed)).toEqual(parsed);
-    if ('activationId' in parsed) expect(parsed.activationId).toEqual(activationId);
-    if ('productId' in parsed) expect(parsed.productId).toEqual(productId);
-    if (suffix === '/downloads')
-      expect(parsed).toEqual({ activationId, licenseId, versionId: manifest.versionId });
-    if (suffix === '/downloads/consume') expect(parsed.grant).toBe(grant.grant);
+    const linked = suffix === '/activations' && headers['Idempotency-Key'] !== attempt;
+    expect(parsed).toEqual(linked ? { ...legacy, replacement } : ordinary.get(suffix));
     expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
     expect(headers['Idempotency-Key']).toMatch(/^[a-f0-9-]{36}$/);
     tokens.add(headers['Idempotency-Key']);
@@ -241,7 +292,11 @@ it('runs the TypeScript v1 suite through the actual proof verifier and input sch
     if (!r) throw new Error('synthetic private transport detail');
     return new Response(r[1], { status: r[0] });
   };
-  const client = new InstallationClient(
+  // In distribution tests, resolve the installed package through its public exports.
+  const Client: typeof InstallationClient = consumer
+    ? (await import(/* @vite-ignore */ `${consumer}/consumer.mjs`)).InstallationClient
+    : InstallationClient;
+  const client = new Client(
     { ...config, publicKey } as InstallationConfig,
     (bytes) => crypto.subtle.sign('Ed25519', keys.privateKey, bytes),
     transport,
@@ -264,15 +319,22 @@ it('runs the TypeScript v1 suite through the actual proof verifier and input sch
 });
 
 const runners: Record<string, string[]> = {
-  php: ['php', '../sdk/php/tests/installation.php'],
-  python: ['python3', '-B', '../sdk/licensing/python_runner.py'],
+  php: ['php', consumer ? `${consumer}/php/tests/installation.php` : '../sdk/php/tests/installation.php'],
+  python: [
+    'python3',
+    '-B',
+    consumer ? `${consumer}/licensing/python_runner.py` : '../sdk/licensing/python_runner.py',
+  ],
   java: [
     'java',
     '-cp',
     process.env.WMPC_JAVA_CLASSPATH || '../sdk/java/target/classes:../sdk/java/target/dependency/*',
     'JavaRunner',
   ],
-  dotnet: ['dotnet', '../sdk/licensing/dotnet/bin/Release/net8.0/Runner.dll'],
+  dotnet: [
+    'dotnet',
+    consumer ? `${consumer}/runner/Runner.dll` : '../sdk/licensing/dotnet/bin/Release/net8.0/Runner.dll',
+  ],
 };
 const enabled = process.env.WMPC_SDK_LANGUAGES?.split(',') ?? (process.env.WMPC_PHP_SDK ? ['php'] : []);
 for (const [language, [program, ...args]] of Object.entries(runners)) {

@@ -40,7 +40,7 @@
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 32px;
+  top: 52px;
   align-self: start;
   font-size: 14px;
   color: #505873;
@@ -275,5 +275,226 @@
   }
   .guide li {
     padding-left: 42px;
+  }
+}
+
+.layout nav a[aria-current] {
+  color: #4f2bb8;
+  background: #f2efff;
+  font-weight: 600;
+}
+.guide :is(a, button, input, summary, select):focus-visible {
+  outline: 3px solid #8c80f8;
+  outline-offset: 3px;
+}
+.guide section {
+  scroll-margin-top: 44px;
+}
+.heading,
+.identity,
+.languages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.heading {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.languages {
+  margin: 22px 0 16px;
+  gap: 8px;
+}
+.languages button,
+.languages button[aria-pressed='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  gap: 9px;
+  flex: 1 0 auto;
+  color: #353a54;
+  line-height: 1.4;
+}
+.languages button[aria-pressed='true'] {
+  background: #f5f2ff;
+  border-color: #7652de;
+  box-shadow: inset 0 0 0 1px #7652de;
+  color: #4f2db1;
+}
+.languages span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: #2467b6;
+  color: white;
+  border-radius: 5px;
+  letter-spacing: -0.5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.languages [data-id='php'] {
+  background: #545d96;
+  font-style: italic;
+  font-size: 11px;
+}
+.languages [data-id='python'] {
+  background: #235179;
+  color: #ffe379;
+}
+.languages [data-id='java'] {
+  background: #ac3d20;
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+.languages [data-id='dotnet'] {
+  background: #5630bd;
+}
+.package {
+  border-radius: 14px;
+  padding: 22px 24px 2px;
+  border: 1px solid #e1e1ed;
+  box-shadow: 0 3px 9px #1e104708;
+  margin-bottom: 20px;
+}
+.package p,
+.verifier,
+.guide label {
+  font-size: 14px;
+}
+.identity h3 {
+  font:
+    600 17px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: -0.4px;
+}
+.identity span {
+  color: #585f79;
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.identity b {
+  background: #fff4da;
+  color: #824506;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  margin-left: auto;
+}
+.package .code {
+  margin: 14px 0;
+}
+.guide .code div {
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #d3d5ed;
+}
+.code div span {
+  margin-right: auto;
+}
+.guide .code a {
+  color: #e7dfff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.guide .code a:hover {
+  text-decoration: underline;
+}
+.guide .code pre {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.guide .verifier {
+  margin-top: 18px;
+}
+.guide .verifier summary {
+  color: var(--accent);
+}
+.verifier fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.guide label {
+  display: block;
+  font-weight: 600;
+  margin: 15px 0;
+}
+.guide select,
+.verifier input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c9c9dd;
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 5px;
+  font-weight: 400;
+  color: #252840;
+  background: white;
+}
+.guide button.primary {
+  background: var(--accent);
+  color: white;
+}
+.guide [role='alert'] {
+  color: #a62d24;
+}
+.guide .result,
+.verified {
+  border-radius: 10px;
+  background: #f5f4ff;
+  padding: 14px 18px;
+}
+.verified {
+  margin: 16px 0;
+  background: #edf9f4;
+}
+.verified button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.verified p {
+  margin-top: 0;
+  color: #145d47;
+}
+@media (max-width: 620px) {
+  .guide .heading {
+    gap: 0 8px;
+  }
+  .guide .heading a {
+    font-size: 12px;
+  }
+  .languages button,
+  .languages button[aria-pressed='true'] {
+    padding: 9px 6px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .identity b {
+    margin-left: 0;
+  }
+  .package {
+    padding: 15px 14px 0;
+  }
+  .guide .code div,
+  .guide .code pre {
+    padding: 12px;
+  }
+  .guide .code div span {
+    overflow-wrap: anywhere;
+  }
+  .languages span {
+    width: 21px;
+    height: 21px;
+  }
+  .guide h2 {
+    font-size: 24px;
   }
 }

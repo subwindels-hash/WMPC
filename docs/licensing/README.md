@@ -1,5 +1,67 @@
 # Windels digital licensing · architecture review
 
+[D7.31 Cold-start recovery](acceptance.md#d731--cold-start-recovery) · Stop the coordinator, witness and independent anchor, then reconstruct and verify their records before continuing.
+
+[D7.30 Coordinated rollback protection](acceptance.md#d730--coordinated-rollback-protection) · Restore matching but outdated copies of both recovery histories and check them against an independent process.
+
+[D7.29 Durable witness recovery](acceptance.md#d729--durable-witness-recovery) · Stop both the coordinator and witness at three decision points. Check their separate records before allowing recovery to continue.
+
+[D7.28 Journal rollback protection](acceptance.md#d728--journal-rollback-protection) · Compare the journal with a separate witness so a valid but outdated decision cannot authorize promotion.
+
+[D7.27 Recovery coordinator loss](acceptance.md#d727--recovery-coordinator-loss) · Restart the coordinator during takeover and after promotion, then verify that PostgreSQL resumed replay only once.
+
+[D7.26 Concurrent recovery](acceptance.md#d726--concurrent-recovery) · Race two recovery supervisors, terminate the first owner and verify that only the successor can promote its database.
+
+[D7.25 Checkpoint crash recovery](acceptance.md#d725--checkpoint-crash-recovery) · Interrupt four stages of a custody update and verify that only a confirmed retry can reopen the service.
+
+[D7.24 Key-service recovery](acceptance.md#d724--key-service-recovery) · Restart the temporary key service twice, reject unsafe records and check revocations and audit continuity.
+
+[D7.23 Recovery after worker loss](acceptance.md#d723--recovery-after-worker-loss) · Restore encrypted PostgreSQL media after the backup process exits, interrupt a restore worker and retry with a fresh grant.
+
+[D7.22 Encrypted recovery](acceptance.md#d722--encrypted-recovery) · Rehearse a PostgreSQL restore across two temporary key versions and verify that invalid keys and modified backups are rejected.
+
+[D7.21 Backup integrity](acceptance.md#d721--backup-integrity) · Test missing WAL, a corrupted backup, an early restore point and a mismatched checkpoint before promoting a verified spare.
+
+[D7.20 Point-in-time recovery](acceptance.md#d720--point-in-time-recovery) · Restore post-backup transactions from archived PostgreSQL WAL, interrupt the first attempt and verify the retry.
+
+[D7.19 Enterprise database restore](acceptance.md#d719--enterprise-database-restore) · Run a disposable PostgreSQL cold restore and download the checked results from Release readiness.
+
+[D7.18 Enterprise recovery](acceptance.md#d718--enterprise-recovery) · Rehearse six controls in the Acceptance desk or run the offline fault matrix. Synthetic checks are separate from staging evidence.
+
+[D7.17 Acceptance desk](acceptance.md#d717--acceptance-desk) · Use `/#acceptance` for candidate drift, local evidence and SDK bundle checks, and redacted reviewer downloads. No file upload or production authorization.
+
+[D7.16 independent acceptance](acceptance.md) · Candidate drift checks, pinned rollback evidence and native package requirements. No staging or production authorization.
+
+[D7.15 owner review](owner-review.md) · Six pending scope decisions, dependency inventory, persistent registry proposal and staging responsibilities. Release remains blocked.
+
+**Start here for the current proposal:** [Global architecture, database design, dependencies and acceptance gates](global-architecture.md). This addendum is pending review. The approval and baseline below refer only to the original design.
+
+[Developer sandbox design, dependency map and acceptance gates](developer-sandbox.md) · D7.1 local slice. [Launch the browser dashboard](developer-sandbox.md#dashboard-quick-start).
+
+[Installation SDK readiness report](sdk-conformance.md) · D7.3 local HTTPS results, reproduction and diagnostics.
+
+[SDK packaging and migration guide](../../sdk/release/README.md) · D7.4 local candidate workflow.
+
+[Developer portal and local package verification](../../sdk/release/README.md#inspect-a-bundle-in-the-developer-portal) · D7.5 at `/developer/licensing/v1#sdk`.
+
+[Guided SDK workspace](developer-sandbox.md#guided-sdk-workspace) · D7.6 disposable HTTPS checks and local diagnostics.
+
+[Application management](developer-sandbox.md#application-management) · D7.7 temporary registration, readiness and simulated review.
+
+[Persistent application governance review](application-governance.md) · D7.8 proposed permissions and migration plan, pending decisions only.
+
+[Disposable registry rehearsal](application-governance.md#d79--disposable-registry-rehearsal) · D7.9 PostgreSQL integrity and decision races, test only.
+
+[Registry lab](developer-sandbox.md#registry-lab) · D7.10 browser recovery, multi-role review and redacted governance report.
+
+[Registry resilience and operational readiness](application-governance.md#d711--operational-readiness-assessment) · D7.11 isolated writer restart, logical restore and owner review checklist.
+
+[Two-cluster recovery measurements](application-governance.md#d712--two-cluster-disaster-recovery) · D7.12 independent head checks, parent consistency and late revocations.
+
+[Streaming failover and continuity](application-governance.md#d713--streaming-failover-and-continuity) · D7.13 lag refusal, controlled promotion and read-only rejoin.
+
+[Release readiness dashboard](readiness.md#d714--release-readiness-dashboard) · D7.14 fresh local evidence, scope differences, owner decisions and downloadable reports.
+
 **Design approved for development. Not a release approval.** Baseline `193464353c5362f001ebcb0af390e35e72b8b5b1`. See [implementation status](progress.md) for the tested subset. Read with the [data model, ERD and migration plan](database.md) and [v1 endpoint contracts](api.md). All behaviour below the audit is proposed.
 
 **Expanded scope:** the [eight-engine development specification](expansion.md) adds the 15 systems and five marketplace capabilities, including explicit boundaries between existing behavior and proposed work. The original 13 implementation phases are not completion of this expanded scope.

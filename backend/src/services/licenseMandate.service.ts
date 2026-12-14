@@ -7,7 +7,13 @@ import { createError } from '../middleware/errorHandler.js';
 import type { StepUpClaims } from './identitySecurity/stepUp.service.js';
 import { audit, licenseState, receipt, type Principal } from './licenseActivation.service.js';
 import { purchase, quotes } from './licenseRenewal.service.js';
-import { keyMaterial, termsDigest } from './licensing.service.js';
+import {
+  agreementDocument,
+  archivedAgreement,
+  canonicalJson,
+  keyMaterial,
+  termsDigest,
+} from './licensing.service.js';
 
 type Tx = Prisma.TransactionClient;
 type State = Awaited<ReturnType<typeof licenseState>>;
@@ -25,6 +31,10 @@ export const input = z.discriminatedUnion('action', [
     .object({
       action: z.literal('START'),
       confirm: z.literal(true),
+      acceptedAgreementDigest: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
       authorization: z.string().regex(/^[a-f0-9]{64}$/),
       expiresAt: z.string().datetime(),
     })
@@ -35,7 +45,9 @@ export const input = z.discriminatedUnion('action', [
 async function eligible(tx: Tx, s: State, offers: Offers) {
   const { tenant_id } = s.base;
   const { productId, use, support } = s.decision;
-  const q = offers.find((x) => x.offer.kind === 'RENEW_SUPPORT' && x.offer.unit === 'MONTH' && x.offer.count === 1);
+  const q = offers.find(
+    (x) => x.offer.kind === 'RENEW_SUPPORT' && x.offer.unit === 'MONTH' && x.offer.count === 1,
+  );
   if (
     !q ||
     q.currency !== 'NGN' ||
@@ -75,6 +87,7 @@ async function eligible(tx: Tx, s: State, offers: Offers) {
     sellerId: s.line.seller_id,
     revisionId: q.revisionId,
     termsDigest: q.termsDigest,
+    ...(q.legalPolicy ? { legalPolicy: q.legalPolicy } : {}),
     terms: q.terms,
     refundPolicy: q.refundPolicy,
     offer: q.offer,
@@ -94,16 +107,55 @@ async function eligible(tx: Tx, s: State, offers: Offers) {
   };
   return { q, consent, end: support.endsAt };
 }
+type Consent = NonNullable<Awaited<ReturnType<typeof eligible>>>['consent'];
+
+// The first schedule is part of the authorization, not the payment-worker clock.
+export function supportDocument(licenseId: string, c: Consent, due: Date, end: Date) {
+  return archivedAgreement(
+    [
+      'Windels monthly support authorization · English · TEXT_V1',
+      `License ${licenseId} · Product #${c.productId} · Seller #${c.sellerId} · Revision #${c.revisionId}`,
+      `${c.currency} ${c.total} per month from my wallet. Price ${c.offer.amount} · Tax ${c.tax}${c.inclusive ? ' (included)' : ''}.`,
+      `First payment: ${due.toISOString()}. Initial support ends: ${end.toISOString()}.`,
+      `Each payment extends support by one month to day ${c.anchorDay} UTC or the last day of shorter months. Use and updates stay unchanged.`,
+      `Inbox notice at least ${c.noticeDays} days before billing. Payment starts ${c.advanceDays} days before expiry.`,
+      `If funds are low: up to ${c.maxAttempts} attempts, ${c.retryHours} hours apart. No payment means no extension or grace period.`,
+      'Cancel before payment to stop future debits. Past payments are not refunded by cancellation.',
+      'A changed price, tax or plan requires new consent.',
+      '',
+      'Seller terms',
+      c.terms,
+      '',
+      'Refund policy',
+      c.refundPolicy,
+      ...(c.legalPolicy ? ['', 'Usage policy (JSON)', canonicalJson(c.legalPolicy)] : []),
+      '',
+      'I accept these terms and authorize recurring monthly wallet payments for support until I cancel.',
+    ].join('\n'),
+  );
+}
+
+// Read-only projection. Invalid evidence must not block the STOP action.
+function evidence(value: Prisma.JsonValue) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { evidenceUnavailable: true };
+  if (value.version === 1 && !('document' in value)) return {};
+  const parsed = agreementDocument.safeParse(value.document);
+  return value.version === 2 && parsed.success && parsed.data.sha256 === value.acceptedAgreementDigest
+    ? { document: parsed.data }
+    : { evidenceUnavailable: true };
+}
+
 async function proposal(tx: Tx, s: State, offers: Offers, previous: string | null) {
   const current = await eligible(tx, s, offers);
   if (!current) return;
   const { q, consent, end } = current;
   const due = new Date(+end - consent.advanceDays * day);
   if (+due - +s.decision.asOf < consent.noticeDays * day) return;
+  const document = supportDocument(s.decision.licenseId, consent, due, end);
   const authorization = createHmac('sha256', keyMaterial().lookup)
-    .update(`support:v1:${q.quoteId}:${previous}:${termsDigest(consent)}`)
+    .update(`support:v2:${q.quoteId}:${previous}:${termsDigest(consent)}:${document.sha256}`)
     .digest('hex');
-  return { authorization, due, end, consent, quoteId: q.quoteId, expiresAt: q.expiresAt };
+  return { authorization, document, due, end, consent, quoteId: q.quoteId, expiresAt: q.expiresAt };
 }
 function latest(tx: Tx, s: State) {
   return tx.licenseSupportCycle.findFirst({
@@ -116,15 +168,43 @@ export async function summary(tx: Tx, s: State, offers: Offers) {
   const active = last && open.in.includes(last.state);
   const offer = active ? undefined : await proposal(tx, s, offers, last?.id ?? null);
   if (!last && !offer) return null;
+  // One terminal cycle per closed mandate. An audit timestamp is optional:
+  // never substitute the acceptance or billing deadline for a missing STOP.
+  const closed = last
+    ? await tx.$queryRaw<
+        Array<{
+          mandateId: string;
+          cycle: number;
+          acceptedAt: Date;
+          state: string;
+          consent: Prisma.JsonValue;
+          stoppedAt: Date | null;
+        }>
+      >`
+    SELECT c.mandate_id "mandateId",c.cycle,c.accepted_at "acceptedAt",c.state,c.consent,
+      CASE WHEN c.state='CANCELLED' THEN (SELECT min(a.created_at) FROM audit_logs a
+        WHERE a.tenant_id=c.tenant_id AND a.user_id=c.owner_id AND a.entity_type='license'
+          AND a.entity_id=c.license_id AND a.action_type='licensing.SUPPORT_STOP'
+          AND a.metadata->>'mandateId'=c.mandate_id::text) END "stoppedAt"
+    FROM license_support_cycles c WHERE c.tenant_id=${s.base.tenant_id} AND c.license_id=${s.key.id}
+      AND c.owner_id=${s.ownership.operatorId} AND c.state IN ('CANCELLED','REVIEW','EXPIRED','UNFUNDED')
+    ORDER BY c.notified_at DESC,c.id DESC LIMIT 10`
+    : [];
   return {
     offer,
+    history: closed.map(({ consent, ...facts }) => ({ ...facts, ...evidence(consent) })),
     last: last && {
+      ...evidence(last.consent),
+      acceptedAt: last.accepted_at,
       mandateId: last.mandate_id,
       cycle: last.cycle,
       state: last.state,
       due: last.due_at,
       end: last.coverage_end,
-      consent: last.consent,
+      consent:
+        last.consent && typeof last.consent === 'object' && 'document' in last.consent
+          ? { ...last.consent, document: undefined }
+          : last.consent,
     },
   };
 }
@@ -186,7 +266,12 @@ export async function change(
   } else {
     if ((last && open.in.includes(last.state)) || Date.parse(body.expiresAt) <= +now) throw stale();
     const offer = await proposal(tx, s, await quotes(tx, s, body.expiresAt), last?.id ?? null);
-    if (!offer || offer.authorization !== body.authorization) throw stale();
+    if (
+      !offer ||
+      offer.authorization !== body.authorization ||
+      offer.document.sha256 !== body.acceptedAgreementDigest
+    )
+      throw stale();
     await schedule(
       tx,
       {
@@ -195,7 +280,12 @@ export async function change(
         mandate_id: mandateId,
         cycle: 1,
         owner_id: p.actor,
-        consent: offer.consent,
+        consent: {
+          ...offer.consent,
+          version: 2,
+          document: offer.document,
+          acceptedAgreementDigest: body.acceptedAgreementDigest,
+        },
         accepted_at: now,
         notified_at: now,
         coverage_end: offer.end,
@@ -204,7 +294,10 @@ export async function change(
       offer.consent.total,
     );
   }
-  await audit(tx, p, `SUPPORT_${body.action}`, s.key.id, { mandateId });
+  await audit(tx, p, `SUPPORT_${body.action}`, s.key.id, {
+    mandateId,
+    ...(body.action === 'START' ? { agreementSha256: body.acceptedAgreementDigest } : { cycle: last?.cycle }),
+  });
   return { mandateId };
 }
 
@@ -228,9 +321,20 @@ async function settle(tx: Tx, tenant: number, id: string) {
   if (now >= c.coverage_end) return stop('EXPIRED');
   const expiresAt = new Date(Math.min(+now + 300000, +c.coverage_end)).toISOString();
   const current = await eligible(tx, s, await quotes(tx, s, expiresAt));
-  if (!current || +current.end !== +c.coverage_end || termsDigest(current.consent) !== termsDigest(c.consent))
-    return stop('REVIEW');
-  const { q, consent } = current;
+  const archive = evidence(c.consent);
+  if (!current || +current.end !== +c.coverage_end || archive.evidenceUnavailable) return stop('REVIEW');
+  // Only compare the economic and policy fields against the latest offer.
+  // Carry the original document forward unchanged, even after a template update.
+  const consent = archive.document
+    ? {
+        ...current.consent,
+        version: 2,
+        document: archive.document,
+        acceptedAgreementDigest: archive.document.sha256,
+      }
+    : current.consent;
+  if (termsDigest(consent) !== termsDigest(c.consent)) return stop('REVIEW');
+  const { q } = current;
   const wallet = await tx.wallet.findFirst({ where: { tenant_id: tenant, user_id: actor } });
   if (!wallet || wallet.currency !== q.currency || wallet.is_frozen) return stop('REVIEW');
   const attempts = c.attempts + 1;
@@ -250,7 +354,12 @@ async function settle(tx: Tx, tenant: number, id: string) {
     s.decision.licenseId,
     { kind: 'RENEW_SUPPORT', quoteId: q.quoteId, acceptedTermsDigest: q.termsDigest, expiresAt },
     id,
-    { mandateId: c.mandate_id, cycle: c.cycle },
+    {
+      mandateId: c.mandate_id,
+      cycle: c.cycle,
+      acceptedAt: c.accepted_at.toISOString(),
+      document: archive.document,
+    },
   );
   const paid = z
     .object({ orderId: z.number(), paidAt: z.string(), applied: z.object({ after: z.string() }) })

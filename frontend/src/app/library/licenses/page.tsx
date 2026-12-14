@@ -31,6 +31,7 @@ import {
   type Right,
 } from "@/components/licensing/shared";
 import Tickets from "@/components/licensing/Tickets";
+import { PurchaseRecord, type PurchaseEvidence } from "@/components/licensing/PurchaseRecord";
 import { TermsView } from "@/components/licensing/Offer";
 import type { Terms } from "@/components/licensing/terms";
 import Renewals from "./Renewals";
@@ -69,13 +70,16 @@ type Installation = {
   installedVersion: string | null;
   openedAt: string;
   closedAt: string | null;
+  replacedBy?: string | null;
   reason: string | null;
 };
 function Registration({
   item,
+  replace,
   refresh,
 }: {
   item: Installation;
+  replace?: () => void;
   refresh: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -91,18 +95,22 @@ function Registration({
         · Registered {date(item.openedAt)}
         <br />
         {item.installationId}
-        {['LOCALHOST', 'STAGING'].includes(item.environment) && !item.closedAt && (
+        {(item.replacedBy !== undefined || !item.closedAt) && (
           <span className="block">Activation reference: {item.activationId.slice(-8)}</span>
         )}
       </p>
       {item.closedAt ? (
         <p className={muted}>
           Released {date(item.closedAt)} · {item.reason}
+          {item.replacedBy && <span className="block">Replaced by activation {item.replacedBy.slice(-8)}</span>}
         </p>
       ) : (
         <button className={secondary} onClick={() => setConfirm(true)}>
           Deactivate
         </button>
+      )}
+      {item.closedAt && item.replacedBy === null && replace && (
+        <button className={secondary} onClick={replace}>Pair replacement</button>
       )}
       {confirm && (
         <Modal
@@ -111,7 +119,8 @@ function Registration({
           busy={change.busy}
         >
           <p>
-            This releases one slot. The installation will need to pair again.
+            This releases one slot, even if the site is offline. It cancels all pending pairings for this license.
+            Other active installations stay connected. The released installation will need to pair again.
           </p>
           <form
             className="space-y-3"
@@ -158,6 +167,7 @@ function Detail({
   changed: () => void;
 }) {
   const path = `/licensing/me/licenses/${unit.licenseId}`;
+  const [replacement, setReplacement] = useState<Installation>();
   const page = usePages<
     Installation,
     {
@@ -169,6 +179,7 @@ function Detail({
       keySuffix: string;
       rotation: { verified: boolean; availableAt: string | null } | null;
       terms: Terms;
+      purchaseRecord?: PurchaseEvidence;
       paymentHold: boolean;
       disputeHold: boolean;
       revision: number;
@@ -331,6 +342,7 @@ function Detail({
               >
                 Manage installations →
               </button>
+              {page.data.purchaseRecord && <PurchaseRecord record={page.data.purchaseRecord} />}
               {page.data.ownership && <Ownership mine={page.data.ownership} />}
               {page.data.transfer && <TransferControl state={page.data.transfer} licenseId={unit.licenseId} revision={d.revision} refresh={refresh} />}
             </div>
@@ -365,6 +377,7 @@ function Detail({
               <Registration
                 key={item.activationId}
                 item={item}
+                replace={d.activation.canAdd ? () => { setReplacement(item); setModal("pair"); } : undefined}
                 refresh={refresh}
               />
             ))}
@@ -402,9 +415,11 @@ function Detail({
           <Pair
             path={path}
             productId={unit.productId}
+            replacement={replacement}
             environments={terms.activation.environments}
             site={["SINGLE_SITE", "MULTI_SITE"].includes(terms.type)}
             close={() => {
+              setReplacement(undefined);
               setModal("");
               refresh();
             }}

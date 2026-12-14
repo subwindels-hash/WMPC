@@ -174,7 +174,7 @@ function docLines(op) {
 
 /* ---------- TypeScript ---------- */
 function emitTypescript(ops, names) {
-  const out = [headerComment('ts'), '', 'import { WmpcClient } from \'./runtime\';', '', 'export class WmpcOperations {', '  constructor(private readonly client: WmpcClient) {}', ''];
+  const out = [headerComment('ts'), '', 'import { WmpcClient } from \'./runtime.js\';', '', 'export class WmpcOperations {', '  constructor(private readonly client: WmpcClient) {}', ''];
   for (const op of ops) {
     const name = names.get(op.id).ts;
     const args = [...op.pathParams.map((p) => `${p}: string`), ...(op.hasBody ? ['body: Record<string, unknown>'] : [])];
@@ -216,7 +216,7 @@ function emitPython(ops, names) {
 
 /* ---------- PHP ---------- */
 function emitPhp(ops, names) {
-  const out = [headerComment('php'), '', 'namespace Windels\\Wmpc;', '', 'final class WmpcOperations', '{', '    public function __construct(private WmpcClient $client) {}', ''];
+  const out = ['<?php', '', headerComment('php'), '', 'namespace Windels\\Wmpc;', '', 'final class WmpcOperations', '{', '    public function __construct(private WmpcClient $client) {}', ''];
   for (const op of ops) {
     const name = names.get(op.id).php;
     const args = [...op.pathParams.map((p) => `string $${p}`), ...(op.hasBody ? ['array $body'] : [])];

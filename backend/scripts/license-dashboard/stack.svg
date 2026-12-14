@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280" fill="none">
+<defs>
+ <linearGradient id="edge"><stop stop-color="#aea9fa"/><stop offset=".5" stop-color="#8276f8"/><stop offset="1" stop-color="#a3a0ff"/></linearGradient>
+ <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c6c4ff"/></linearGradient>
+ <linearGradient id="tile" x1=".15" y1=".1" x2=".75" y2="1"><stop stop-color="#b1a9ff"/><stop offset=".46" stop-color="#796bff"/><stop offset="1" stop-color="#4a3ee7"/></linearGradient>
+ <linearGradient id="side"><stop stop-color="#7060fe"/><stop offset=".47" stop-color="#4631dd"/><stop offset=".53" stop-color="#3023ad"/><stop offset="1" stop-color="#6853ff"/></linearGradient>
+ <linearGradient id="mint" x2=".9" y2="1"><stop stop-color="#57e4da"/><stop offset="1" stop-color="#099f9a"/></linearGradient>
+ <path id="plate" d="M-106 -10 -18 -59Q0 -69 18 -59L106 -10Q124 0 106 10L18 59Q0 69 -18 59L-106 10Q-124 0 -106 -10Z"/>
+ <path id="wall" d="M-115 0V15Q-115 21 -106 26L-18 75Q0 85 18 75L106 26Q115 21 115 15V0Z"/>
+ <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+ <g id="layer"><use href="#wall" fill="url(#edge)"/><use href="#plate" fill="url(#glass)" stroke="white" stroke-width="2"/><path d="M-98 18v7m7-3v7m7-3v7" stroke="#edefff" stroke-width="3" stroke-linecap="round"/></g>
+ <g id="node"><circle r="6" fill="white" stroke="#b6b5ff"/><circle r="3" fill="#8072f5"/></g>
+</defs>
+<g stroke="#b2b0f6" stroke-width="1.3" stroke-dasharray="4 5"><path d="M18 180 102 131 177 172M259 99 350 46 408 80M303 148 383 194 336 222M162 96 92 55 44 84M143 199 90 230"/></g>
+<use href="#node" x="44" y="84"/><use href="#node" x="350" y="46"/><use href="#node" x="383" y="194"/><use href="#node" x="90" y="230"/>
+<g transform="translate(213 91)">
+ <ellipse cy="119" rx="106" ry="35" fill="#5a45dc" opacity=".23" filter="url(#blur)"/>
+ <use href="#layer" y="74" opacity=".84"/><use href="#layer" y="39"/>
+ <use href="#plate" y="25" fill="#5243c8" opacity=".35" filter="url(#blur)"/>
+ <use href="#wall" fill="url(#side)"/><use href="#plate" fill="url(#tile)" stroke="#bdb4ff" stroke-width="1.6"/>
+ <use href="#plate" transform="scale(.9)" stroke="#dedbff" opacity=".4"/>
+ <g transform="scale(1 .65) rotate(-36)" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"><circle cx="-28" r="22"/><path d="M-6 0H51V15M31 0V12"/></g>
+ <path d="M-94 21v6m8-2v6m8-1v6" stroke="#b4aeff" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g transform="translate(303 151) skewY(-12)"><path d="M-6 -30Q12 -14 30 -14V9Q28 33 -5 46L-13 42Q-37 30 -37 4V-22Z" fill="#0e878f"/><path d="M0 -29Q15 -15 33 -15V6Q31 33 0 46Q-30 33 -30 6V-15Q-12 -15 0 -29Z" fill="url(#mint)" stroke="#9cfff4" stroke-width="2"/><path d="m-12 6 9 10 18-20" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path d="M103 74v16m-8-8h16m242 28v12m-6-6h12M264 229v14m-7-7h14" stroke="#9e92fe" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

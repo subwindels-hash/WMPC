@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import Guide from '@/app/developer/licensing/v1/Guide';
 import ref from '@/app/developer/licensing/v1/reference.json';
 import { installationUse } from '../../../sdk/typescript/src/licensing';
 import { expectNoAxeViolations } from '../a11y/harness';
+
+afterEach(() => window.history.replaceState(null, '', '/'));
 
 it('filters only reviewed licensing operations and resets empty results', () => {
   render(<Guide />);
@@ -73,4 +75,59 @@ it('shows a matching source example and runtime for every installation SDK', () 
 
 it('has accessible navigation, controls and examples', async () => {
   await expectNoAxeViolations(<Guide />);
+});
+
+it('pairs every language with a local install, downloadable example and HTTPS rehearsal', () => {
+  render(<Guide />);
+  fireEvent.click(screen.getByText('Run TypeScript in the local sandbox'));
+  for (const [language, id] of [
+    ['TypeScript', 'typescript'],
+    ['PHP / WordPress', 'php'],
+    ['Python', 'python'],
+    ['Java', 'java'],
+    ['.NET', 'dotnet'],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name: language }));
+    expect(screen.getByText('Unpublished')).toBeVisible();
+    expect(screen.getByText(new RegExp(`https-${id}`))).toBeVisible();
+    expect(screen.getByText(`/?sdk=${id}#integration`)).toBeVisible();
+    expect(screen.getByText(`/?sdk=${id}#applications`)).toBeVisible();
+    const example = ref.examples[language];
+    const download = screen.getByRole('link', { name: /^Download / });
+    expect(download).toHaveAttribute('download', example.path.split('/').at(-1));
+    expect(decodeURIComponent(download.getAttribute('href')!.split(',')[1])).toEqual(example.code);
+  }
+  expect(screen.getByText(/dotnet add package/)).toHaveTextContent(ref.release.version);
+  expect(ref.examples.TypeScript.code).toContain("from '@windels/wmpc-sdk'");
+});
+
+it('shows the approved check body and explains independent rights and missing reset', () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    render(<Guide />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use only' }));
+    expect(screen.getByText(/do not offer support or updates/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Request' }));
+    expect(screen.getByText('POST /api/v1/licensing/installations/check')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Integration issue'), {
+      target: { value: 'RESET_NOT_CONFIRMED' },
+    });
+    expect(screen.getByText(/whether provisioning started/)).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it('restores only reviewed language links, not arbitrary package names', () => {
+  window.history.replaceState(null, '', '/developer/licensing/v1?sdk=dotnet#sdk');
+  const first = render(<Guide />);
+  expect(screen.getByRole('button', { name: '.NET' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Java' }));
+  expect(window.location.search).toBe('?sdk=java');
+  expect(window.location.hash).toBe('#sdk');
+  first.unmount();
+  window.history.replaceState(null, '', '/developer/licensing/v1?sdk=unlisted');
+  render(<Guide />);
+  expect(screen.getByRole('button', { name: 'TypeScript' })).toHaveAttribute('aria-pressed', 'true');
 });

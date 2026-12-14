@@ -9,7 +9,20 @@ export const names = {
 };
 export const quantity = (o: AddOn) =>
   `${o.count} ${o.kind === 'ADD_SEATS' ? 'slot' : o.unit?.toLowerCase()}${o.count === 1 ? '' : 's'}`;
+export type LegalPolicy = {
+  version: 1;
+  commercialUse: 'PROHIBITED' | 'OWN_BUSINESS' | 'CLIENT_WORK';
+  redistribution: 'PROHIBITED' | 'EMBEDDED_ONLY';
+  resale: 'PROHIBITED';
+  transfer: 'PROHIBITED' | 'ONE_GIFT_AFTER_30_DAYS';
+  enterprise: 'NOT_INCLUDED' | 'NAMED_MEMBERS';
+  termination: string;
+  noticeDays: number;
+  cureDays: number;
+  changeSummary: string;
+};
 export type Terms = {
+  legalPolicy?: LegalPolicy;
   upgradeFromRevisionId?: number;
   addOns?: AddOn[];
   name: string;

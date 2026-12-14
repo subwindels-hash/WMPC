@@ -197,6 +197,7 @@ type Challenge = {
   pairingId: string;
   challenge: string;
   canonicalTarget: string;
+  replacement?: { activationId: string; environment: string };
   expiresAt: string;
 };
 export function Pair({
@@ -204,25 +205,28 @@ export function Pair({
   productId,
   environments,
   site,
+  replacement,
   close,
 }: {
   path: string;
   productId: number;
   environments: string[];
   site: boolean;
+  replacement?: { activationId: string; target: string; environment: string; installationId: string };
   close: () => void;
 }) {
   const action = useAction();
   const [grant, setGrant] = useState<Challenge>();
   useExpiry(grant ? Date.parse(grant.expiresAt) : 0, close);
   return (
-    <Modal title="Pair an installation" close={close}>
+    <Modal title={replacement ? 'Pair replacement' : 'Pair an installation'} close={close} busy={action.busy}>
       {grant ? (
         <>
           <p>
             Return this response only to your installation at <strong>{grant.canonicalTarget}</strong>. It must sign the
             activation before {new Date(grant.expiresAt).toLocaleTimeString()}. Pairing alone does not activate it.
           </p>
+          {grant.replacement && <p className={muted}>Replacement environment: {human(grant.replacement.environment)}</p>}
           <Secret value={JSON.stringify(grant)} />
           <button className={primary} onClick={close}>
             Refresh installations
@@ -239,6 +243,7 @@ export function Pair({
               const data = await write<Challenge>(path + '/pairings', {
                 productId,
                 key: f.get('key'),
+                ...(replacement ? { replacesActivationId: replacement.activationId } : {}),
                 installationId: f.get('installationId'),
                 publicKey: f.get('publicKey'),
                 environment: f.get('environment'),
@@ -246,10 +251,20 @@ export function Pair({
                 installedVersion: f.get('version') || undefined,
               });
               form.reset();
-              if (!document.hidden) setGrant(data);
+              if (replacement && (data.replacement?.activationId !== replacement.activationId || data.replacement.environment !== f.get('environment'))) {
+                throw new Error('Replacement approval did not match. Refresh installations.');
+              }
+              if (form.isConnected && !document.hidden) setGrant(data);
             }, 'Pairing created');
           }}
         >
+          {replacement && (
+            <div className="space-y-1 rounded-lg bg-slate-100 p-3 text-sm">
+              <strong>Replacing {replacement.target} · {human(replacement.environment)}</strong>
+              <p className="break-all">Released installation: {replacement.installationId}</p>
+              <p>Use a fresh descriptor from the destination. Confirm the new host and environment, especially when moving from staging to production.</p>
+            </div>
+          )}
           <p className={muted}>
             Use the installation ID and Ed25519 public key displayed by your software. Never enter a private key. All
             environments consume a slot.
@@ -268,7 +283,8 @@ export function Pair({
           </label>
           <label className={label}>
             Environment
-            <select name="environment" className={field}>
+            <select name="environment" className={field} required defaultValue={replacement ? '' : environments[0]}>
+              {replacement && <option value="" disabled>Choose the destination environment</option>}
               {environments.map((v) => (
                 <option key={v} value={v}>
                   {human(v)}

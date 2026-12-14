@@ -126,6 +126,12 @@ class InstallationClient:
             _require(pairing["canonicalTarget"] == c.get("host", "device:" + c["installationId"]))
             _require(re.fullmatch("[a-f0-9]{64}", pairing["challenge"]))
             payload = {k: pairing[k] for k in ("pairingId", "installationId", "productId", "challenge")}
+            if "replacement" in pairing:
+                link = pairing["replacement"]
+                _require(isinstance(link, dict) and set(link) == {"activationId", "environment"})
+                _require(link["environment"] == c["environment"])
+                _uuid(link["activationId"])
+                payload["replacement"] = link
             data = self._post("/activations", pairing["pairingId"], payload, _uuid(request_id))
             decision = data["decision"]
             _require(type(decision["productId"]) is int and decision["productId"] == c["productId"])

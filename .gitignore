@@ -72,3 +72,9 @@ operations/evidence/
 # Deliberate-break check (docs/integrations/evidence/google-analytics/scripts/mutate.mjs): files that exist only while it runs
 .mutation-report-*.json
 .mutation-restore.json
+
+# Optional native licensing SDK sandbox dependencies
+backend/.venv/
+
+# Disposable native SDK and clean WordPress host fixtures
+backend/.local/

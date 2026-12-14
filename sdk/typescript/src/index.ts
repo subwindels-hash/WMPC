@@ -1,6 +1,6 @@
-import { WmpcClient, WmpcApiError } from './runtime';
-import type { WmpcClientOptions } from './runtime';
-import { WmpcOperations } from './operations';
+import { WmpcClient, WmpcApiError } from './runtime.js';
+import type { WmpcClientOptions } from './runtime.js';
+import { WmpcOperations } from './operations.js';
 
 export { WmpcClient, WmpcApiError, WmpcOperations };
 export type { WmpcClientOptions };
@@ -20,7 +20,7 @@ export class Wmpc {
 }
 
 export default Wmpc;
-export { installationUse } from './licensing';
-export { InstallationClient } from './installation';
-export type { Binding, InstallationConfig, InstallationDecision } from './installation';
-export { verifyLicenseWebhook } from './webhook';
+export { installationUse } from './licensing.js';
+export { InstallationClient } from './installation.js';
+export type { Binding, InstallationConfig, InstallationDecision } from './installation.js';
+export { verifyLicenseWebhook } from './webhook.js';

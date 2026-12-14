@@ -58,6 +58,8 @@ function run<T>(scope: Principal['scope'], operation: string, fn: Handler<T>,
       const token = write ? uuid.parse(req.get('idempotency-key')) : '';
       await licenseBudget(`${tenant}:ip:${req.ip}:${operation}`, operation === 'CHECK' ? 300 : req.method === 'GET' ? 120 : 30);
       if (p.actor) await licenseBudget(`${tenant}:user:${p.actor}:${operation}`, req.method === 'GET' ? 60 : operation === 'REVEAL' ? 5 : 10);
+      if (operation === 'PLAN_POLICY' && !(await usage.reviewer(p, 'review_policy')))
+        throw createError(403, 'FORBIDDEN', 'Independent policy review permission required');
       // Resolve optional review authority before opening the unit transaction:
       // no second pool connection while holding the license lock.
       if (scope==='ADMIN' && ['HISTORY','INVENTORY','USAGE_REVIEW'].includes(operation) && usage.enabled(tenant))
@@ -324,6 +326,15 @@ router.get('/vendor/products/:productId/agreements', authenticate, requireRoles(
   agreements(tx,p,itemId.parse(req.params.productId),itemId.optional().parse(req.query.before))));
 router.post('/vendor/products/:productId/agreements', authenticate, requireRoles('VENDOR'), requirePermission('licensing','publish'), run('VENDOR','AGREEMENT_OFFER', (tx,p,req,token) =>
   agreements(tx,p,itemId.parse(req.params.productId),undefined,vendorDecision.parse(req.body),token)));
+// Mounted only by the governance router for the explicit LICENSE_PLAN subject.
+export const licensePolicyReview = run('ADMIN', 'PLAN_POLICY', async (tx, p, req, token) => {
+  if (req.method !== 'POST') {
+    z.strictObject({ subject: z.literal('LICENSE_PLAN') }).parse(req.query);
+    return plans.reviewPolicy(tx, p, itemId.max(2147483647).parse(req.params.policyId), reason.parse(req.get('x-case-reason')));
+  }
+  const input = plans.policyDecision.parse(req.body);
+  return plans.reviewPolicy(tx, p, input.policyId, input.reason, { input, token, revision: ifMatch(req) });
+});
 router.get('/vendor/products/:productId/plans', authenticate, requireRoles('VENDOR'), requirePermission('licensing','read'), run('VENDOR','PLANS', async (tx,p,req) => {
   const product = itemId.parse(req.params.productId);
   return { ...await plans.plans(tx,p,product,itemId.optional().parse(req.query.before)),

@@ -1,4 +1,6 @@
 'use client';
+import { PolicySummary } from '@/components/licensing/LegalPolicy';
+import type { LegalPolicy } from '@/components/licensing/terms';
 import api from '@/lib/api';
 import {
   card,
@@ -23,6 +25,7 @@ type Offer = Ref & {
   product: string;
   plan: string;
   terms: string;
+  legalPolicy?: LegalPolicy;
   refundPolicy: string;
   consumed: number;
   downloadLimit: number | null;
@@ -220,7 +223,8 @@ export function TransferInbox({ changed }: { changed: () => void }) {
                 : `${Math.max(0, offer.downloadLimit - offer.consumed)} of ${offer.downloadLimit} downloads remaining`}
               {offer.deliveryEndsAt && ` · Delivery ends ${time(offer.deliveryEndsAt)}`}
             </p>
-            <p className="whitespace-pre-wrap break-words">{offer.terms}</p>
+            <PolicySummary policy={offer.legalPolicy} />
+      <p className="whitespace-pre-wrap break-words">{offer.terms}</p>
             <p className={muted}>Refund policy: {offer.refundPolicy}</p>
             {offer.enabled ? (
               <Confirmation reference={offer} offer={offer} refresh={refresh} />

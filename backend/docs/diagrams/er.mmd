@@ -2856,6 +2856,11 @@ erDiagram
         DateTime created_at
     }
     LICENSEPLANREVISION {
+        String policy_decision
+        Int policy_reviewer_id
+        DateTime policy_reviewed_at
+        String policy_digest
+        String policy_reason
         Int id
         Int tenant_id
         Int digital_product_id
@@ -2867,6 +2872,9 @@ erDiagram
         DateTime retired_at
     }
     LICENSELINE {
+        DateTime accepted_at
+        String acceptance_v1
+        String agreement_en_v1
         Int agreement_id
         String checkout_digest
         String purchased_version_id
@@ -3033,6 +3041,7 @@ erDiagram
         Int seats
         String currency
         String digest
+        String offer_en_v1
         DateTime offered_at
         DateTime expires_at
         String decision

@@ -33,6 +33,10 @@ For each decision record **wave, disposition, exact reviewed commit, accountable
 
 If any scope is deferred, review dependencies and recount the actual smaller patch. Turning a flag off does not remove code from the freeze census. Do not delete applied migrations or remove existing functionality to lower a count. Only after documented authorization should maintainers record narrowly scoped exceptions and reconcile the governance tests. Repeat the freeze check on the reviewed revision. Production and staging authorization remain separate decisions.
 
+## Reconciliation for owner review · D7.15
+
+Use the [owner packet](../../licensing/owner-review.md) for dependencies, deferral choices, staging criteria and sign-off responsibilities. The table above attributes the **existing** branch variance, not the incremental size of a new pull request. The migration contract orders `license_wallet_support` before `license_webhooks` under their common timestamp. The historical labels below have been corrected to **188 for wallet support** and **189 for webhooks**; no SQL was renumbered or changed. Migrations 194–197 also require review even though they add no counted model or operation. No wave has been approved by this reconciliation.
+
 ## Detailed review history
 
 ### Pending owner review — product documentation (not an approved exception)
@@ -75,9 +79,9 @@ Migration 185 adds one-time organization operator succession in development/test
 
 Migrations 186–187 and `/api/v1/licensing/me/transfers` GET/POST introduce a local-only one-time personal transfer pilot. Review plan consent, customer identification, 30-day minimum age, 24-hour invitation expiry, remaining rights, notification privacy and post-transfer refund handling. Measured totals: 897 models, 531 services, 2080 paths, 2572 operations. Freeze ceilings unchanged; no production activation.
 
-Wave D adds `/developer/licensing/v1`, five installation SDKs, migration 188, the external delivery service and GET/POST `/api/v1/licensing/vendor/products/{productId}/webhooks` for a development/test-only pilot. Review external disclosure, endpoint ownership, outbound networking, key rotation, history retention, replay and restore before rollout. Measured 899 models, 532 services, 2,081 paths, 2,574 operations and 354 frontend pages. No freeze ceiling change. Offline leases require separate approval.
+Wave D adds `/developer/licensing/v1`, five installation SDKs, migration 189, the external delivery service and GET/POST `/api/v1/licensing/vendor/products/{productId}/webhooks` for a development/test-only pilot. Review external disclosure, endpoint ownership, outbound networking, key rotation, history retention, replay and restore before rollout. Measured 899 models, 532 services, 2,081 paths, 2,574 operations and 354 frontend pages. No freeze ceiling change. Offline leases require separate approval.
 
-Wave E1 adds migration 189, a support mandate service and POST `/api/v1/licensing/me/licenses/{id}/support-mandate` for opt-in development/test wallet support. Review authorization, withdrawal, retry and notice timing, grace, reconciliation, accessibility and regional acceptance before rollout. Measured 900 models, 533 services, 2,082 paths, 2,575 operations and 354 frontend pages. All five freeze ceilings remain unchanged and exceeded. No production approval.
+Wave E1 adds migration 188, a support mandate service and POST `/api/v1/licensing/me/licenses/{id}/support-mandate` for opt-in development/test wallet support. Review authorization, withdrawal, retry and notice timing, grace, reconciliation, accessibility and regional acceptance before rollout. Measured 900 models, 533 services, 2,082 paths, 2,575 operations and 354 frontend pages. All five freeze ceilings remain unchanged and exceeded. No production approval.
 
 Wave E2 adds migration 190, a branding service, GET/POST vendor branding and tenant-scoped staff queue/decision routes. Product- and seller-specific development/test grants only. Review enterprise eligibility, brand rights, review separation, external destination risk, accessibility, revocation and restore before rollout. Measured 901 models, 534 services, 2,085 paths, 2,579 operations and 354 pages; no freeze ceiling changes or production approval.
 

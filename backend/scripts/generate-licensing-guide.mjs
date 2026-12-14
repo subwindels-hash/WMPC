@@ -163,9 +163,51 @@ const examples = {
     'DownloadUpdateAsync',
   ),
 };
+// Only project reviewed candidate versions, never build manifests or local archives.
+const { candidates } = JSON.parse(read('../../sdk/release/catalog.json'));
+const versions = candidates.map(({ version }) => {
+  assert.match(version, /^\d+\.\d+\.\d+-rc\.[1-9]\d*$/);
+  return version;
+});
+// Candidate notes may include private operational details. Review the public wording separately.
+const history = [
+  {
+    version: '4.7.0-rc.1',
+    summary:
+      'Unpublished. Local package checks covered npm, Python wheels, PHP ZIPs and Java JARs. The .NET source rehearsal did not verify a NuGet build. These are not production certifications.',
+    upgrade:
+      'Upgrading from 4.6.0? Keep existing bindings, key handles and release pins. Use public ESM imports and read PHP API errors through $apiCode. Linked recovery requires an opted-in development server. Never drop a refused replacement link to force a normal activation.',
+  },
+];
+assert.deepEqual(
+  history.map((entry) => entry.version),
+  versions,
+  'Review the public SDK release history',
+);
+const version = versions.at(-1);
+assert.equal(version, JSON.parse(read('../../sdk/typescript/package.json')).version);
+const wheelVersion = version.replace('-rc.', 'rc');
+const packages = {
+  typescript: `windels-wmpc-sdk-${version}.tgz`,
+  python: `wmpc_sdk-${wheelVersion}-py3-none-any.whl`,
+  php: `windels-wmpc-sdk-${version}.zip`,
+  java: `wmpc-sdk-${version}.jar`,
+  dotnet: `Windels.Wmpc.${version}.nupkg`,
+};
+const release = {
+  version,
+  wheelVersion,
+  history: history.reverse(),
+  packages,
+  source: `Windels.Wmpc.${version}.source.zip`,
+};
+// The distributed ESM package does not expose the repository's relative src path.
+examples.TypeScript.code = examples.TypeScript.code.replace("'../src/installation'", "'@windels/wmpc-sdk'");
+assert(examples.TypeScript.code.includes("from '@windels/wmpc-sdk'"));
 const output = file('../../frontend/src/app/developer/licensing/v1/reference.json');
 const content =
-  JSON.stringify({ base, operations, helper, receiver, examples, licenseId, productId }, null, 2) + '\n';
+  JSON.stringify({ base, operations, helper, receiver, examples, release, licenseId, productId }, null, 2) +
+  '\n';
 if (process.argv.includes('--check'))
   assert.equal(
     readFileSync(output, 'utf8').replace(/\r\n?/g, '\n') === content,

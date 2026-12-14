@@ -143,7 +143,7 @@
       "path": "sdk/typescript/examples/installation.ts",
       "runtime": "Node.js 22+ with WebCrypto.",
       "download": "downloadUpdate",
-      "code": "import { InstallationClient, type InstallationConfig } from '../src/installation';\n\n// Server side. Keep the private key in host storage across restarts.\nexport function connect(config: InstallationConfig, key: CryptoKey) {\n  return new InstallationClient(config, (bytes) => crypto.subtle.sign('Ed25519', key, bytes));\n}\n\n// Use the descriptor in My Licenses first. Save the returned binding.\nexport async function pair(client: InstallationClient, approval: unknown, requestId: string) {\n  return client.activate(approval, requestId);\n}\n\nexport async function check(client: InstallationClient, binding: Awaited<ReturnType<typeof pair>>) {\n  const decision = await client.check(binding, '1.2.0');\n  return decision.use; // allow | deny | unavailable\n}\n"
+      "code": "import { InstallationClient, type InstallationConfig } from '@windels/wmpc-sdk';\n\n// Server side. Keep the private key in host storage across restarts.\nexport function connect(config: InstallationConfig, key: CryptoKey) {\n  return new InstallationClient(config, (bytes) => crypto.subtle.sign('Ed25519', key, bytes));\n}\n\n// Use the descriptor in My Licenses first. Save the returned binding.\nexport async function pair(client: InstallationClient, approval: unknown, requestId: string) {\n  return client.activate(approval, requestId);\n}\n\nexport async function check(client: InstallationClient, binding: Awaited<ReturnType<typeof pair>>) {\n  const decision = await client.check(binding, '1.2.0');\n  return decision.use; // allow | deny | unavailable\n}\n"
     },
     "PHP / WordPress": {
       "path": "sdk/php/examples/wordpress.php",
@@ -169,6 +169,25 @@
       "download": "DownloadUpdateAsync",
       "code": "using System;\nusing System.Text.Json;\nusing System.Threading.Tasks;\nusing Windels.Wmpc;\n\nstatic class InstallationExample\n{\n    public static InstallationClient Connect(\n        InstallationClient.Config config, Func<byte[], byte[]> signer)\n        => new InstallationClient(config, signer);\n\n    public static Task<InstallationClient.Binding> Pair(\n        InstallationClient client, JsonElement approval, Guid requestId)\n        => client.ActivateAsync(approval, requestId);\n\n    public static async Task<string> Check(\n        InstallationClient client, InstallationClient.Binding binding)\n        => (await client.CheckAsync(binding, \"1.2.0\")).Use;\n}\n"
     }
+  },
+  "release": {
+    "version": "4.7.0-rc.1",
+    "wheelVersion": "4.7.0rc1",
+    "history": [
+      {
+        "version": "4.7.0-rc.1",
+        "summary": "Unpublished. Local package checks covered npm, Python wheels, PHP ZIPs and Java JARs. The .NET source rehearsal did not verify a NuGet build. These are not production certifications.",
+        "upgrade": "Upgrading from 4.6.0? Keep existing bindings, key handles and release pins. Use public ESM imports and read PHP API errors through $apiCode. Linked recovery requires an opted-in development server. Never drop a refused replacement link to force a normal activation."
+      }
+    ],
+    "packages": {
+      "typescript": "windels-wmpc-sdk-4.7.0-rc.1.tgz",
+      "python": "wmpc_sdk-4.7.0rc1-py3-none-any.whl",
+      "php": "windels-wmpc-sdk-4.7.0-rc.1.zip",
+      "java": "wmpc-sdk-4.7.0-rc.1.jar",
+      "dotnet": "Windels.Wmpc.4.7.0-rc.1.nupkg"
+    },
+    "source": "Windels.Wmpc.4.7.0-rc.1.source.zip"
   },
   "licenseId": "11000000-1111-4111-8111-111111111111",
   "productId": 42

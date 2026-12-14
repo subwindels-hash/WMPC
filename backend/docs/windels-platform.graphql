@@ -1103,7 +1103,16 @@ type licensing_get_admin_reportsPayload {
   filters: JSON
   data: JSON!
 }
+type licensing_get_me_agreementsPayload {
+  data: JSON!
+}
 type licensing_get_me_licenses_id_activationsPayload {
+  data: JSON!
+}
+type licensing_get_me_licenses_id_renewalsPayload {
+  data: JSON!
+}
+type licensing_get_vendor_products_productId_agreementsPayload {
   data: JSON!
 }
 type licensing_get_vendor_reportsPayload {
@@ -9262,6 +9271,7 @@ type LicenseAgreement {
   seats: Int!
   currency: String!
   digest: String!
+  offer_en_v1: String
   offered_at: DateTime!
   expires_at: DateTime!
   decision: String
@@ -9406,6 +9416,9 @@ type LicenseKey {
 Maps to table `license_lines`.
 """
 type LicenseLine {
+  accepted_at: DateTime
+  acceptance_v1: String
+  agreement_en_v1: String
   agreement_id: Int
   checkout_digest: String
   purchased_version_id: String
@@ -9445,6 +9458,11 @@ type LicenseNotice {
 Maps to table `license_plan_revisions`.
 """
 type LicensePlanRevision {
+  policy_decision: String
+  policy_reviewer_id: Int
+  policy_reviewed_at: DateTime
+  policy_digest: String
+  policy_reason: String
   id: Int!
   tenant_id: Int!
   digital_product_id: Int!
@@ -18293,16 +18311,16 @@ type Query {
   licensing_get_admin_reports(format: String, from: String!, to: String!, productId: Int, sellerId: Int): licensing_get_admin_reportsPayload
   """GET /api/v1/licensing/admin/support-ratings · operationId `licensing_get_admin_support_ratings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_admin_support_ratings(before: Int): JSON
-  """GET /api/v1/licensing/me/agreements · operationId `licensing_get_me_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  licensing_get_me_agreements(before: Int): JSON
+  """GET /api/v1/licensing/me/agreements · operationId `licensing_get_me_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_me_agreements(before: Int): licensing_get_me_agreementsPayload
   """GET /api/v1/licensing/me/licenses · operationId `licensing_get_me_licenses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_me_licenses(view: String, cursor: String, orderId: Int, q: String): JSON
   """GET /api/v1/licensing/me/licenses/{id}/activations · operationId `licensing_get_me_licenses_id_activations` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
   licensing_get_me_licenses_id_activations(id: String!): licensing_get_me_licenses_id_activationsPayload
   """GET /api/v1/licensing/me/licenses/{id}/downloads · operationId `licensing_get_me_licenses_id_downloads` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_me_licenses_id_downloads(id: String!): JSON
-  """GET /api/v1/licensing/me/licenses/{id}/renewals · operationId `licensing_get_me_licenses_id_renewals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  licensing_get_me_licenses_id_renewals(id: String!): JSON
+  """GET /api/v1/licensing/me/licenses/{id}/renewals · operationId `licensing_get_me_licenses_id_renewals` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses_id_renewals(id: String!, before: Int): licensing_get_me_licenses_id_renewalsPayload
   """GET /api/v1/licensing/me/licenses/{id}/versions · operationId `licensing_get_me_licenses_id_versions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_me_licenses_id_versions(id: String!): JSON
   """GET /api/v1/licensing/me/managed-products · operationId `licensing_get_me_managed_products` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18331,8 +18349,8 @@ type Query {
   licensing_get_vendor_licenses_id_events(id: String!): JSON
   """GET /api/v1/licensing/vendor/products · operationId `licensing_get_vendor_products` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_vendor_products: JSON
-  """GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId `licensing_get_vendor_products_productId_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  licensing_get_vendor_products_productId_agreements(productId: String!, before: Int): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId `licensing_get_vendor_products_productId_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_agreements(productId: String!, before: Int): licensing_get_vendor_products_productId_agreementsPayload
   """GET /api/v1/licensing/vendor/products/{productId}/branding · operationId `licensing_get_vendor_products_productId_branding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_get_vendor_products_productId_branding(productId: String!, before: Int): JSON
   """GET /api/v1/licensing/vendor/products/{productId}/guides · operationId `licensing_get_vendor_products_productId_guides` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18674,7 +18692,7 @@ type Query {
   """GET /api/v1/policies/policies/{policyId}/evidence · operationId `policyManagement_listEvidence` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_listEvidence(policyId: String!): JSON
   """GET /api/v1/policies/policies/{policyId}/versions · operationId `policyManagement_listVersions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  policyManagement_listVersions(policyId: String!): JSON
+  policyManagement_listVersions(policyId: String!, subject: String): JSON
   """GET /api/v1/pos/availability · operationId `pos_branchAvailability` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   pos_branchAvailability: JSON
   """GET /api/v1/pos/hardware · operationId `pos_hardwareList` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

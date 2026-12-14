@@ -1,3 +1,4 @@
+import { sandbox } from '../config/licenseProfile.js';
 import { createHmac, createPrivateKey, createPublicKey, randomUUID, sign } from 'node:crypto';
 import { request } from 'node:https';
 import { isIPv4 } from 'node:net';
@@ -228,6 +229,7 @@ const sendHttps: Send = async ({ target, headers, body }) =>
   });
 const waits = [60, 300, 900, 3600];
 export async function dispatchLicenseWebhooks(tenant_id: number, limit = 10, send: Send = sendHttps) {
+  if (sandbox && send === sendHttps) throw new Error('Sandbox requires an in-process receiver');
   if (!pilot()) return 0;
   const context = {
     tenantId: tenant_id,
@@ -324,6 +326,7 @@ export async function dispatchLicenseWebhooks(tenant_id: number, limit = 10, sen
       }
       if (!(await tx.licenseHookDelivery.findFirst({ where: claimed }))) return;
       const body = JSON.stringify({
+        ...(sandbox ? { sandbox: true } : {}),
         version: 1,
         subscriptionId: hook.id,
         deliveryId: job.id,

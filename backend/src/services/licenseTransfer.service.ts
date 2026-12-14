@@ -56,6 +56,7 @@ async function eligible(tx: Tx, s: State) {
     s.ownership.epoch !== 1 ||
     s.ownership.holderType !== 'USER' ||
     s.terms.type !== 'SINGLE_SITE' ||
+    s.terms.legalPolicy?.transfer === 'PROHIBITED' ||
     !s.decision.use.allowed ||
     +s.decision.asOf - Number(s.key.purchased_at) < 30 * day ||
     manualPools(tenant_id).some((pool) => pool.license === s.key.public_id)
@@ -65,7 +66,7 @@ async function eligible(tx: Tx, s: State) {
     { id: number }[]
   >`SELECT r.id FROM license_plan_revisions r JOIN orders o ON o.tenant_id=r.tenant_id AND o.id=${s.line.order_id}
  JOIN users u ON u.tenant_id=r.tenant_id AND u.id=o.customer_id
- WHERE r.id=${s.line.revision_id} AND r.tenant_id=${tenant_id} AND r.retired_at IS NULL AND o.payment_method='WALLET' AND o.managed_units=1 AND NOT o.is_demo
+ WHERE r.id=${s.line.revision_id} AND r.tenant_id=${tenant_id} AND (r.retired_at IS NULL OR r.terms#>>'{legalPolicy,transfer}'='ONE_GIFT_AFTER_30_DAYS') AND o.payment_method='WALLET' AND o.managed_units=1 AND NOT o.is_demo
  AND u.account_status='ACTIVE' AND u.email_verified AND NOT u.is_demo AND u.role_id IN (SELECT id FROM roles WHERE name='CUSTOMER')
  AND NOT EXISTS(SELECT FROM license_changes c WHERE c.tenant_id=${tenant_id} AND c.license_id=${license_id} AND (c.change_order_id IS NOT NULL OR c.seat_contract IS NOT NULL OR c.recovery_proof_id IS NOT NULL))
  AND NOT EXISTS(SELECT FROM license_support_cycles c WHERE c.tenant_id=${tenant_id} AND c.license_id=${license_id} AND c.state IN ('SCHEDULED','RETRY'))
@@ -115,7 +116,7 @@ export async function transferInbox(tx: Tx, p: Principal) {
       purchasedAt: Date;
     }[]
   >`SELECT c.source_fact_id "offerId",k.public_id "licenseId",pr.name product,c.transfer_until "expiresAt",r.id "revisionId",
- r.terms->>'terms' terms,r.terms->>'refundPolicy' "refundPolicy",r.terms->>'type' plan,k.purchased_at "purchasedAt",
+ r.terms->'legalPolicy' AS "legalPolicy",r.terms->>'terms' terms,r.terms->>'refundPolicy' "refundPolicy",r.terms->>'type' plan,k.purchased_at "purchasedAt",
  (r.terms#>>'{delivery,days}')::int "deliveryDays",(r.terms#>>'{delivery,maxDownloads}')::int "downloadLimit",
  (SELECT max(sequence) FROM license_changes WHERE tenant_id=c.tenant_id AND license_id=k.id) revision,
  (SELECT count(*)::int FROM product_download_records WHERE tenant_id=c.tenant_id AND license_id=k.id AND consumed_at IS NOT NULL) consumed,

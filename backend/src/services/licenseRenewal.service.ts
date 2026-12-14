@@ -1,3 +1,4 @@
+import { sandbox } from '../config/licenseProfile.js';
 import { salesAllowed, upgradesEnabled } from '../config/licenseRollout.js';
 import { createHmac } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -5,19 +6,32 @@ import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
 import { audit, licenseState, receipt, type Principal } from './licenseActivation.service.js';
 import { compatibleUpgrade, addOns, type addOn } from './licensePlan.service.js';
-import { packageOffers, keyMaterial, rightWindow, termsDigest } from './licensing.service.js';
+import {
+  archivedAgreement,
+  agreementDocument,
+  canonicalJson,
+  policyScopeReady,
+  policyAvailable,
+  legalPolicy,
+  packageOffers,
+  keyMaterial,
+  rightWindow,
+  termsDigest,
+} from './licensing.service.js';
 import { recordCommission } from './commission.service.js';
 import { resolveCheckoutTax, createTaxInvoice } from './taxIntelligence.service.js';
 
 type Tx = Prisma.TransactionClient;
 type State = Awaited<ReturnType<typeof licenseState>>;
 type Offer = z.infer<typeof addOn>;
-const stale = () => createError(409, 'REQUOTE_REQUIRED', 'Refresh and accept the current license offer before paying.');
+const stale = () =>
+  createError(409, 'REQUOTE_REQUIRED', 'Refresh and accept the current license offer before paying.');
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const acceptance = z
   .object({
     quoteId: digest,
     acceptedTermsDigest: digest,
+    acceptedAgreementDigest: digest.optional(), // absent on historical idempotent retries
     expiresAt: z.string().datetime(),
     kind: z.enum(['RENEW_USE', 'RENEW_SUPPORT', 'RENEW_UPDATE', 'ADD_SEATS', 'UPGRADE']),
   })
@@ -78,7 +92,8 @@ async function upgradeCandidates(tx: Tx, s: State, price: Prisma.Decimal) {
   if (!source || !original.unit_price.eq(source.amount)) return [];
   const result = [];
   for (const target of packages) {
-    if (target.terms.upgradeFromRevisionId !== revision_id || !compatibleUpgrade(source.terms, target.terms)) continue;
+    if (target.terms.upgradeFromRevisionId !== revision_id || !compatibleUpgrade(source.terms, target.terms))
+      continue;
     const count = target.terms.activation.limit! - source.terms.activation.limit!;
     if (s.key.activation_cap + count > 1000000) continue;
     const coverage: Coverage[] = [];
@@ -126,7 +141,8 @@ function effect(s: State, offer: Offer | Upgrade, now: Date) {
       : offer.kind === 'RENEW_UPDATE'
         ? ('UPDATE' as const)
         : ('USE' as const);
-  const current = right === 'SUPPORT' ? s.decision.support : right === 'UPDATE' ? s.decision.updates : s.decision.use;
+  const current =
+    right === 'SUPPORT' ? s.decision.support : right === 'UPDATE' ? s.decision.updates : s.decision.use;
   if (current.mode === 'PERPETUAL') return null;
   const end = current.endsAt;
   const anchor = end && end > now ? end : now;
@@ -143,7 +159,8 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
   if (!s.standing || s.ownership.epoch !== 1 || s.line.agreement_id !== null) return [];
   const { tenant_id, digital_product_id, seller_id } = s.line;
   const customer_id = s.ownership.operatorId;
-  if (!(await tx.tenant.findFirst({ where: { id: tenant_id, status: 'ACTIVE' }, select: { id: true } }))) return [];
+  if (!(await tx.tenant.findFirst({ where: { id: tenant_id, status: 'ACTIVE' }, select: { id: true } })))
+    return [];
   // Seller publication takes the exclusive product lock. Re-read after waiting.
   await tx.$queryRaw`SELECT id FROM digital_products WHERE id=${digital_product_id} AND tenant_id=${tenant_id} FOR SHARE`;
   await tx.$queryRaw`SELECT id FROM products WHERE id=${s.decision.productId} AND tenant_id=${tenant_id} FOR SHARE`;
@@ -167,9 +184,11 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
       retired_at: null,
     },
   });
-  if (!plan) return [];
+  if (!plan || !policyAvailable(plan, s.decision.productId)) return [];
+  if (!(await policyScopeReady(tx, tenant_id, digital_product_id, s.decision.productId))) return [];
   const terms = z
     .object({
+      legalPolicy: legalPolicy.optional(),
       addOns: addOns.optional(),
       terms: z.string(),
       refundPolicy: z.string(),
@@ -177,6 +196,8 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
     })
     .parse(plan.terms);
   if (terms.price.currency !== dp.product.currency) return [];
+  // New policy revisions cannot amend a prior purchase via a paid add-on.
+  if (termsDigest(terms.legalPolicy ?? null) !== termsDigest(s.terms.legalPolicy ?? null)) return [];
   const result = [];
   const candidates = [
     ...(terms.addOns ?? []).map((offer) => ({ offer, plan, terms })),
@@ -211,10 +232,49 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
       taxRate: tax.taxRate ?? null,
       before: preview.before,
     };
+    // The preview end can move between quote and payment for expired rights.
+    // Bind the extension rule and previous state; record the applied end separately.
+    const change =
+      offer.kind === 'UPGRADE'
+        ? [
+            `Upgrade: ${offer.source} → ${offer.target}`,
+            `${binding.currency} ${offer.targetPrice} less ${offer.sourcePrice} credit = ${offer.amount}.`,
+            `Activation slots: ${preview.before} → ${preview.after}.`,
+            ...offer.coverage.map((c) => `${c.kind}: ${c.before} → ${c.after}`),
+            'Coverage runs from original purchase. Existing extensions and installations are retained.',
+          ]
+        : offer.kind === 'ADD_SEATS'
+          ? [`Activation slots: ${preview.before} → ${preview.after}. This does not add organization members.`]
+          : [
+              `${preview.right}: extend by ${offer.count} ${offer.unit.toLowerCase()}${offer.count === 1 ? '' : 's'}.`,
+              `Previous end: ${preview.before ?? 'not included'}. Coverage starts at payment or the previous end, whichever is later.`,
+            ];
+    const document = archivedAgreement(
+      [
+        ...(sandbox ? ['SANDBOX · Synthetic wallet · No monetary value'] : []),
+        'Windels one-time license amendment · English · TEXT_V1',
+        `License ${binding.licenseId} · Product #${s.decision.productId} · Seller #${seller_id}`,
+        `Original purchase revision #${s.line.revision_id} · Amendment revision #${plan.id}`,
+        ...change,
+        'Download limits do not reset. This payment does not start recurring billing.',
+        `Price ${binding.currency} ${offer.amount} · Tax ${binding.tax}${binding.inclusive ? ' (included)' : ''} · Total ${binding.currency} ${total}`,
+        `Quote expires: ${expiresAt}`,
+        '',
+        'Seller terms',
+        terms.terms,
+        '',
+        'Refund policy',
+        terms.refundPolicy,
+        ...(terms.legalPolicy ? ['', 'Usage policy (JSON)', canonicalJson(terms.legalPolicy)] : []),
+        '',
+        'I accept these terms and authorize this one-time wallet payment.',
+      ].join('\n'),
+    );
     const quoteId = createHmac('sha256', keyMaterial().lookup)
-      .update(`amend:v1:${termsDigest(binding)}:${expiresAt}`)
+      .update(`amend:v2:${termsDigest(binding)}:${document.sha256}:${expiresAt}`)
       .digest('hex');
     result.push({
+      document,
       quoteId,
       expiresAt,
       termsDigest: binding.termsDigest,
@@ -225,6 +285,7 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
       inclusive: binding.inclusive,
       categoryId: dp.product.category_id,
       revisionId: plan.id,
+      ...(terms.legalPolicy ? { legalPolicy: terms.legalPolicy } : {}),
       terms: terms.terms,
       refundPolicy: terms.refundPolicy,
       preview,
@@ -234,6 +295,23 @@ export async function quotes(tx: Tx, s: State, expiresAt: string) {
     });
   }
   return result;
+}
+
+// Legacy purchases have no document or separate archive digest. History and
+// idempotent replies must never present mismatched bytes as accepted terms.
+function receiptView(purchase: Prisma.JsonValue) {
+  if (
+    !purchase ||
+    typeof purchase !== 'object' ||
+    Array.isArray(purchase) ||
+    !('document' in purchase || 'acceptedAgreementDigest' in purchase)
+  )
+    return purchase;
+  const { document, ...facts } = purchase;
+  const parsed = agreementDocument.safeParse(document);
+  return parsed.success && parsed.data.sha256 === facts.acceptedAgreementDigest
+    ? purchase
+    : { ...facts, evidenceUnavailable: true };
 }
 
 export async function options(tx: Tx, p: Principal, id: string, before?: number) {
@@ -248,7 +326,7 @@ export async function options(tx: Tx, p: Principal, id: string, before?: number)
   return {
     supportRenewal: await (await import('./licenseMandate.service.js')).summary(tx, s, offers),
     offers,
-    items: rows.slice(0, 25).map((r) => r.purchase),
+    items: rows.slice(0, 25).map(({ purchase }) => receiptView(purchase)),
     nextBefore: rows.length > 25 ? rows[24].sequence : null,
   };
 }
@@ -261,7 +339,7 @@ export async function purchase(
   id: string,
   input: z.infer<typeof acceptance>,
   token: string,
-  cycle?: { mandateId: string; cycle: number },
+  cycle?: { mandateId: string; cycle: number; acceptedAt: string; document?: z.infer<typeof agreementDocument> },
 ) {
   if (p.scope !== 'OWNER') throw createError(403, 'FORBIDDEN', 'Only the license owner can pay for changes');
   // Refunds credit the buyer wallet before changing order status. Take that
@@ -272,12 +350,18 @@ export async function purchase(
   const s = await licenseState(tx, p, { publicId: id });
   const prior = await receipt(tx, p, 'PAID_CHANGE', token, JSON.stringify([id, input]), id);
   const source_fact_id = `amend:${token}`;
-  if (prior) return (await tx.licenseChange.findFirstOrThrow({ where: { ...s.base, source_fact_id } })).purchase;
+  if (prior) {
+    const saved = await tx.licenseChange.findFirstOrThrow({ where: { ...s.base, source_fact_id } });
+    return receiptView(saved.purchase);
+  }
   if (Date.parse(input.expiresAt) <= +s.decision.asOf) throw stale();
   const q = (await quotes(tx, s, input.expiresAt)).find(
-    (x) => x.quoteId === input.quoteId && x.offer.kind === input.kind && x.termsDigest === input.acceptedTermsDigest,
+    (x) =>
+      x.quoteId === input.quoteId && x.offer.kind === input.kind && x.termsDigest === input.acceptedTermsDigest,
   );
-  if (!q) throw stale();
+  if (!q || (!cycle && input.acceptedAgreementDigest !== q.document.sha256)) throw stale();
+  // Never label an automated debit as fresh one-time consent.
+  const document = cycle ? cycle.document : q.document;
   const { tenant_id, seller_id: vendor_id } = s.line;
   const customer_id = s.ownership.operatorId;
   const { newOrderNumber, payOrderWithWallet } = await import('./order.service.js');
@@ -308,7 +392,9 @@ export async function purchase(
           total_price: q.offer.amount,
         },
       },
-      status_history: { create: { tenant_id, status: 'PENDING', changed_by: customer_id, note: 'License amendment' } },
+      status_history: {
+        create: { tenant_id, status: 'PENDING', changed_by: customer_id, note: 'License amendment' },
+      },
     },
   });
   await payOrderWithWallet({
@@ -365,7 +451,14 @@ export async function purchase(
     }
   }
   const purchase = {
-    ...cycle,
+    ...(cycle ? { mandateId: cycle.mandateId, cycle: cycle.cycle } : {}),
+    ...(document
+      ? {
+          document,
+          acceptedAgreementDigest: document.sha256,
+          acceptedAt: cycle?.acceptedAt ?? s.decision.asOf.toISOString(),
+        }
+      : {}),
     orderId: order.id,
     orderNumber: order.order_number,
     paidAt: paid.paid_at.toISOString(),
@@ -390,6 +483,10 @@ export async function purchase(
       purchase,
     },
   });
-  await audit(tx, p, input.kind, s.key.id, { orderId: order.id, revision: s.decision.revision + 1 });
+  await audit(tx, p, input.kind, s.key.id, {
+    orderId: order.id,
+    revision: s.decision.revision + 1,
+    ...(document ? { agreementSha256: document.sha256 } : {}),
+  });
   return purchase;
 }

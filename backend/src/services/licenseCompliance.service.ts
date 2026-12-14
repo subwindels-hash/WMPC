@@ -5,7 +5,7 @@ import { withFreshTenantContext } from '../config/database.js';
 import { authIdentityContext } from './authContext.js';
 import { packageRules } from '../config/licenseRollout.js';
 import { createError } from '../middleware/errorHandler.js';
-import { audit, licenseState, receipt, type Principal } from './licenseActivation.service.js';
+import { audit, licenseState, purchaseRecord, receipt, type Principal } from './licenseActivation.service.js';
 import { checkoutDigest, termsSchema } from './licensing.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -51,7 +51,8 @@ const reason = z
   .max(160)
   .regex(/^[\p{L}\p{N} .,:#_/-]+$/u);
 export const review = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.enum(['FINDING', 'CLEAR', 'UPHOLD', 'OVERTURN']), reason }),
+  z.strictObject({ action: z.enum(['FINDING', 'CLEAR']), reason }),
+  z.strictObject({ action: z.enum(['UPHOLD', 'OVERTURN']), reason, agreementSha256: digest.optional() }),
   z.strictObject({ action: z.literal('EXCEPTION'), days: z.number().int().min(1).max(30), reason }),
 ]);
 const snapshot = z.object({
@@ -63,7 +64,7 @@ const snapshot = z.object({
   usage,
   issues: z.array(z.enum(['LIMIT', 'ENVIRONMENT'])),
 });
-const evidence = z.object({ snapshot, grounds: grounds.optional(), reason: reason.optional() });
+const evidence = z.object({ snapshot, agreementSha256: digest.optional(), grounds: grounds.optional(), reason: reason.optional() });
 export function compareUsage(declared: z.infer<typeof usage>, limit: number, allowed: string[]) {
   const issues: ('LIMIT' | 'ENVIRONMENT')[] = [];
   if (declared.installations > limit) issues.push('LIMIT');
@@ -97,6 +98,7 @@ async function contract(tx: Tx, s: State) {
   return {
     planRevision: plan.revision,
     acceptedDigest: item.license_quote_digest ?? checkoutDigest(plan.terms, release),
+    ...(terms.legalPolicy ? { legalPolicy: terms.legalPolicy } : {}),
     terms: terms.terms,
     allowed: terms.activation.environments,
     originalLimit: terms.activation.limit,
@@ -107,7 +109,7 @@ export function effectiveStatus(action: string, expires: Date | null, now: Date)
 }
 // A staff history response must not rely on role claims alone: ordinary readers
 // can inspect activations, but cannot see declarations or internal reasons.
-export async function reviewer(p: Principal, permission: 'review_compliance'|'review_activity'='review_compliance') {
+export async function reviewer(p: Principal, permission: 'review_compliance'|'review_activity'|'review_policy'='review_compliance') {
   const actor = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.user.findUnique({
       where: { id: p.actor },
@@ -154,6 +156,7 @@ async function load(tx: Tx, p: Principal, s: State) {
       expiresAt: row.expires_at,
       snapshot: data.snapshot,
       grounds: data.grounds,
+      ...(data.agreementSha256 ? { agreementSha256: data.agreementSha256 } : {}),
       ...(p.scope === 'ADMIN' ? { actorId: row.actor_id, reason: data.reason } : {}),
     };
   });
@@ -165,7 +168,17 @@ async function load(tx: Tx, p: Principal, s: State) {
     if (status === 'DECLARE') actions.push(...(items[0].snapshot.issues.length ? ['FINDING', 'EXCEPTION'] : ['CLEAR']));
     if (status === 'APPEAL' && rows[1]?.actor_id !== p.actor) actions.push('UPHOLD', 'OVERTURN');
   }
-  return { policy, version, status, limit, actions, items, licenseRevision: s.decision.revision };
+  // Disclose only the document (never the payer receipt) to an eligible
+  // second reviewer during the appeal. Missing evidence must not default
+  // to today's terms, nor should it suspend the buyer's license.
+  const reviewReceipt = status === 'APPEAL' && actions.includes('UPHOLD') && !!s.line.acceptance_v1;
+  const record = reviewReceipt ? await purchaseRecord(tx, s) : null;
+  const agreement = record?.status === 'PERSONAL_V1' ? record.agreement : undefined;
+  const evidenceUnavailable = record?.status === 'REVIEW';
+  return { policy, version, status, limit, actions: evidenceUnavailable ? [] : actions, items,
+    licenseRevision: s.decision.revision, ...(agreement ? { agreement } : {}),
+    ...(evidenceUnavailable ? { evidenceUnavailable: true } : {}) };
+
 }
 export async function summary(tx: Tx, p: Principal, s: State) {
   const result = await load(tx, p, s);
@@ -189,6 +202,9 @@ export async function record(
   if (prior) return { eventId: prior };
   if (data.version !== version || !data.actions.includes(body.action)) throw stale();
   const { policy, licenseRevision, limit } = data;
+  if ((body.action === 'UPHOLD' || body.action === 'OVERTURN') &&
+      body.agreementSha256 !== data.agreement?.sha256) throw stale();
+  const document = data.agreement ? { agreementSha256: data.agreement.sha256 } : {};
   let facts = data.items[0]?.snapshot;
   if (body.action === 'DECLARE') {
     if (!limit || body.acceptedDigest !== policy.acceptedDigest || body.licenseRevision !== licenseRevision)
@@ -218,12 +234,13 @@ export async function record(
       expires_at,
       evidence: {
         snapshot: facts,
+        ...document,
         ...(body.action === 'APPEAL' ? { grounds: body.grounds } : {}),
         ...('reason' in body ? { reason: body.reason } : {}),
       },
     },
   });
-  await audit(tx, p, `USAGE_${body.action}`, s.key.id, { eventId, version });
+  await audit(tx, p, `USAGE_${body.action}`, s.key.id, { eventId, version, ...document });
   if (!owner) {
     const user_id = s.line.customer_id,
       tenant_id = p.tenant;

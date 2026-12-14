@@ -152,9 +152,16 @@ public sealed class InstallationClient
                     Text(approval, "installationId") == installationId &&
                     Text(approval, "canonicalTarget") == (config.Host ?? "device:" + installationId) &&
                     Regex.IsMatch(challenge, Hex));
-            var data = await Json("/activations", pairingId,
-                                  new { pairingId, installationId, productId, challenge }, requestId)
-                           .ConfigureAwait(false);
+            object fields = new { pairingId, installationId, productId, challenge };
+            if (approval.TryGetProperty("replacement", out var replacement))
+            {
+                Require(Text(replacement, "environment") == config.Environment);
+                Uuid(Text(replacement, "activationId"));
+                foreach (var field in replacement.EnumerateObject())
+                    Require(field.Name is "activationId" or "environment");
+                fields = new { pairingId, installationId, productId, challenge, replacement };
+            }
+            var data = await Json("/activations", pairingId, fields, requestId).ConfigureAwait(false);
             var d = data.GetProperty("decision");
             Require(d.GetProperty("productId").GetInt32() == productId);
             return new Binding(Uuid(Text(data, "activationId")), Uuid(Text(d, "licenseId")));

@@ -7,5 +7,5 @@ python3 -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed2551
 mvn -q -B -f java/pom.xml dependency:copy-dependencies -DincludeArtifactIds=gson
 mkdir -p java/target/classes
 javac --release 17 -encoding UTF-8 -cp 'java/target/dependency/*' -d java/target/classes \
-  java/src/main/java/com/windels/wmpc/sdk/*.java java/examples/InstallationExample.java licensing/JavaRunner.java
+  java/src/main/java/com/windels/wmpc/sdk/*.java java/examples/InstallationExample.java licensing/JavaRunner.java licensing/JavaSandbox.java
 dotnet build licensing/dotnet/Runner.csproj --configuration Release

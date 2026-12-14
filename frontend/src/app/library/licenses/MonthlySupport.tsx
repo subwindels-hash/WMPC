@@ -1,7 +1,22 @@
+import { AgreementText, type Agreement } from '@/components/licensing/AgreementText';
+import { PolicySummary } from '@/components/licensing/LegalPolicy';
+import type { LegalPolicy } from '@/components/licensing/terms';
 import api from '@/lib/api';
-import { card, field, label, muted, Notice, primary, secondary, useAction, write } from '@/components/licensing/shared';
+import {
+  card,
+  field,
+  label,
+  muted,
+  Notice,
+  primary,
+  secondary,
+  useAction,
+  write,
+} from '@/components/licensing/shared';
 
 type Schedule = {
+  document?: Agreement;
+  evidenceUnavailable?: boolean;
   due: string;
   end: string;
   consent: {
@@ -11,12 +26,23 @@ type Schedule = {
     inclusive: boolean;
     offer: { amount: string };
     terms: string;
+    legalPolicy?: LegalPolicy;
     refundPolicy: string;
     anchorDay: number;
   };
 };
 export type SupportRenewal = {
+  history?: {
+    mandateId: string;
+    state: 'CANCELLED' | 'REVIEW' | 'EXPIRED' | 'UNFUNDED';
+    cycle: number;
+    acceptedAt: string;
+    stoppedAt: string | null;
+    document?: Agreement;
+    evidenceUnavailable?: boolean;
+  }[];
   last?: Schedule & {
+    acceptedAt: string;
     mandateId: string;
     cycle: number;
     state: 'CANCELLED' | 'REVIEW' | 'EXPIRED' | 'UNFUNDED' | 'SCHEDULED' | 'RETRY';
@@ -47,17 +73,18 @@ function Terms({ schedule }: { schedule: Schedule }) {
         Next payment: <strong>{time(due)}</strong>. Current support ends {time(end)}.
       </p>
       <p>
-        Each payment extends support by one month, to day {c.anchorDay} UTC or the last day of shorter months. Use and
-        updates stay unchanged.
+        Each payment extends support by one month, to day {c.anchorDay} UTC or the last day of shorter months. Use
+        and updates stay unchanged.
       </p>
       <p>
-        We send an inbox notice at least 7 days before billing, which starts 3 days before expiry. If funds are low, we
-        retry up to twice, 24 hours apart. No payment means no extension or grace period.
+        We send an inbox notice at least 7 days before billing, which starts 3 days before expiry. If funds are
+        low, we retry up to twice, 24 hours apart. No payment means no extension or grace period.
       </p>
       <p>
-        Cancel here before payment to stop future charges. Cancellation does not refund past payments. Changes to price,
-        tax or terms require new consent.
+        Cancel here before payment to stop future charges. Cancellation does not refund past payments. Changes to
+        price, tax or terms require new consent.
       </p>
+      <PolicySummary policy={c.legalPolicy} />
       <p className="whitespace-pre-wrap">{c.terms}</p>
       <p className="whitespace-pre-wrap">Refund policy: {c.refundPolicy}</p>
     </>
@@ -65,7 +92,7 @@ function Terms({ schedule }: { schedule: Schedule }) {
 }
 export default function MonthlySupport({
   licenseId,
-  value: { last, offer },
+  value: { last, offer, history },
   refresh,
 }: {
   licenseId: string;
@@ -85,7 +112,12 @@ export default function MonthlySupport({
       )}
       {active && (
         <>
+          <p>Authorized {time(last.acceptedAt)}</p>
           <Terms schedule={last} />
+          {last.document && (
+            <AgreementText archived agreement={last.document} title="Original monthly authorization" />
+          )}
+          {last.evidenceUnavailable && <p role="alert">The authorization needs review. You can still cancel.</p>}
           <button
             type="button"
             disabled={action.busy}
@@ -101,7 +133,31 @@ export default function MonthlySupport({
           </button>
         </>
       )}
-      {!active && offer && (
+      {!!history?.length && (
+        <details>
+          <summary className="cursor-pointer font-semibold">Previous support authorizations (up to 10)</summary>
+          {history.map((entry) => (
+            <article className="my-3 space-y-2 border-t pt-3" key={entry.mandateId}>
+              <p>
+                <strong>{reason[entry.state]}</strong> · Cycle {entry.cycle}
+              </p>
+              <p>Authorized {time(entry.acceptedAt)}</p>
+              {entry.stoppedAt && <p>Cancellation recorded {time(entry.stoppedAt)}</p>}
+              {entry.document ? (
+                <AgreementText archived agreement={entry.document} title="Original monthly authorization" />
+              ) : (
+                <p>
+                  {entry.evidenceUnavailable
+                    ? 'Authorization needs review.'
+                    : 'No separate text archive was saved.'}
+                </p>
+              )}
+            </article>
+          ))}
+        </details>
+      )}
+      {!active && offer && !offer.document && <p role="alert">Refresh to review the monthly authorization.</p>}
+      {!active && offer?.document && (
         <details key={offer.authorization}>
           <summary className="cursor-pointer font-semibold">
             Review monthly wallet payments · {offer.consent.currency} {offer.consent.total}
@@ -123,7 +179,13 @@ export default function MonthlySupport({
                 if (!form.isConnected || document.hidden) throw new Error('Return to My Licenses to confirm.');
                 await write(
                   path,
-                  { action: 'START', authorization: offer.authorization, expiresAt: offer.expiresAt, confirm: true },
+                  {
+                    action: 'START',
+                    authorization: offer.authorization,
+                    expiresAt: offer.expiresAt,
+                    confirm: true,
+                    acceptedAgreementDigest: offer.document?.sha256,
+                  },
                   undefined,
                   'post',
                   undefined,
@@ -134,6 +196,7 @@ export default function MonthlySupport({
             }}
           >
             <Terms schedule={offer} />
+            <AgreementText agreement={offer.document} title="Monthly support authorization" />
             <p className={muted}>No charge today. Offer expires {time(offer.expiresAt)}.</p>
             <label className={label}>
               Account password
@@ -144,8 +207,8 @@ export default function MonthlySupport({
               <input className={field} name="totp" inputMode="numeric" autoComplete="one-time-code" />
             </label>
             <label className="flex items-start gap-2">
-              <input type="checkbox" required />I accept these terms and authorize recurring monthly wallet payments for
-              support until I cancel.
+              <input type="checkbox" required />I accept these terms and authorize recurring monthly wallet
+              payments for support until I cancel.
             </label>
             <button className={primary} disabled={action.busy}>
               Enable monthly support
