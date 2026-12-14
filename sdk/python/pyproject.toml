@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wmpc-sdk"
-version = "4.6.0"
+version = "4.7.0rc1"
 description = "WINDELS MarketPlace Community — Python client SDK (zero-dependency)"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -1,5 +1,99 @@
 # Licensing release readiness · 13 December 2026
 
+[D7.31 Cold-start recovery](acceptance.md#d731--cold-start-recovery) · Stop the coordinator, witness and independent anchor, then reconstruct and verify their records before continuing.
+
+[D7.30 Coordinated rollback protection](acceptance.md#d730--coordinated-rollback-protection) · Restore matching but outdated copies of both recovery histories and check them against an independent process.
+
+[D7.29 Durable witness recovery](acceptance.md#d729--durable-witness-recovery) · Stop both the coordinator and witness at three decision points. Check their separate records before allowing recovery to continue.
+
+[D7.28 Journal rollback protection](acceptance.md#d728--journal-rollback-protection) · Compare the journal with a separate witness so a valid but outdated decision cannot authorize promotion.
+
+[D7.27 Recovery coordinator loss](acceptance.md#d727--recovery-coordinator-loss) · Restart the coordinator during takeover and after promotion, then verify that PostgreSQL resumed replay only once.
+
+[D7.26 Concurrent recovery](acceptance.md#d726--concurrent-recovery) · Race two recovery supervisors, terminate the first owner and verify that only the successor can promote its database.
+
+[D7.25 Checkpoint crash recovery](acceptance.md#d725--checkpoint-crash-recovery) · Interrupt four stages of a custody update and verify that only a confirmed retry can reopen the service.
+
+[D7.24 Key-service recovery](acceptance.md#d724--key-service-recovery) · Restart the temporary key service twice, reject unsafe records and check revocations and audit continuity.
+
+[D7.23 Recovery after worker loss](acceptance.md#d723--recovery-after-worker-loss) · Restore encrypted PostgreSQL media after the backup process exits, interrupt a restore worker and retry with a fresh grant.
+
+[D7.22 Encrypted recovery](acceptance.md#d722--encrypted-recovery) · Rehearse a PostgreSQL restore across two temporary key versions and verify that invalid keys and modified backups are rejected.
+
+[D7.21 Backup integrity](acceptance.md#d721--backup-integrity) · Test missing WAL, a corrupted backup, an early restore point and a mismatched checkpoint before promoting a verified spare.
+
+[D7.20 Point-in-time recovery](acceptance.md#d720--point-in-time-recovery) · Restore post-backup transactions from archived PostgreSQL WAL, interrupt the first attempt and verify the retry.
+
+[D7.19 Enterprise database restore](acceptance.md#d719--enterprise-database-restore) · Run a disposable PostgreSQL cold restore and download the checked results from Release readiness.
+
+[D7.18 Enterprise recovery](acceptance.md#d718--enterprise-recovery) · Rehearse six controls in the Acceptance desk or run the offline fault matrix. Synthetic checks are separate from staging evidence.
+
+[D7.17 Acceptance desk](acceptance.md#d717--acceptance-desk) · Use `/#acceptance` for candidate drift, local evidence and SDK bundle checks, and redacted reviewer downloads. No file upload or production authorization.
+
+[D7.16 independent acceptance](acceptance.md) · Candidate drift checks, pinned rollback evidence and native package requirements. No staging or production authorization.
+
+[D7.15 owner review](owner-review.md) maps the six freeze waves to the proposed candidate and lists the independent approvals needed before staging.
+
+## D7.14 · Release readiness dashboard
+
+**Decision: blocked.** This is a new review of the developer licensing sandbox through migration 197. The earlier measurements below describe their own working tree and must not be added to this run. The dashboard is not a production health check and does not replace the [deployment runbook](deployment.md) or [scope ticket](../ops/owner-tickets/FF-2026-12-13-licensing.md).
+
+### Collect and review
+
+Use a prepared Linux x64 development host with the [five SDK workers](sdk-conformance.md) and enough space for the [continuity drill](developer-sandbox.md#streaming-continuity-drill). Run one collection at a time, from `backend/` without dotenv files:
+
+```sh
+npm run -s license:release-review -- --collect
+```
+
+The collector launches nineteen checks sequentially with fixed arguments and an isolated environment. It takes several minutes. The CLI prints a redacted technical JSON assessment. **A blocked review deliberately exits nonzero**: 1 for any failed check or command error, 2 if there are no failures but approval is still pending. There is no release-authorizing success mode. To read the latest local results without running the drills again:
+
+```sh
+npm run -s license:release-review
+```
+
+Open [the development dashboard](developer-sandbox.md#dashboard-quick-start) on port 4173 and select **Release readiness**, or use `/#readiness`. Filter by status, expand passed evidence, and review the owner and next action for each gate. **Refresh assessment** reads the latest saved inputs and measures the working tree's feature freeze again. It never starts tests, changes approvals or issues a production request. **Download executive brief** saves Markdown; **Download technical JSON** saves the same assessment with its validated evidence. Both include deployment prerequisites and rollback steps. Refresh before exporting.
+
+### How the twenty-five checks are decided
+
+| Gate | Pass criterion or unresolved requirement |
+| --- | --- |
+| Migration contract | The offline history and deterministic schema projection match the saved contract. This is not a live database check. |
+| SDK conformance | All five distinct source clients pass protocol vectors, local HTTPS and teardown. This does not certify native packages. |
+| Enterprise database restore | [Cold restore](acceptance.md#d719--enterprise-database-restore) matches all checkpoints, delegated permissions and wallet effects. Both financial faults must be detected and teardown must succeed. |
+| Enterprise point-in-time recovery | [Archived WAL replay](acceptance.md#d720--point-in-time-recovery) reaches the named target twice, excludes the later marker, preserves the billing revocation and reconciles five orders. The local recovery budget includes the interrupted attempt. |
+| Enterprise backup integrity | [Two-copy fault exercise](acceptance.md#d721--backup-integrity) rejects both damaged inputs and both unsafe promotion attempts. Only the verified spare reaches writable service. |
+| Encrypted enterprise recovery | [Encrypted recovery](acceptance.md#d722--encrypted-recovery) authenticates the base and WAL across rotation, rejects invalid keys and tampered files, and promotes exactly one verified target. |
+| Recovery after worker loss | [Independent workers](acceptance.md#d723--recovery-after-worker-loss) verify writer exit, an unavailable key service, grant refusals, cleanup after forced interruption and recovery on a fresh grant. |
+| Key-service recovery | [Two service replacements](acceptance.md#d724--key-service-recovery) reject missing, partial, corrupted and stale records and missing or incorrect wrapping keys. Prior grant refusals and all 11 audit events must match. |
+| Checkpoint crash recovery | [Four interrupted writes](acceptance.md#d725--checkpoint-crash-recovery) leave the first generation intact. The confirmed retry preserves prior grant refusals and all 12 audit events. |
+| Concurrent recovery | [Two supervisors](acceptance.md#d726--concurrent-recovery) elect one owner. Only a verified successor can promote after the first owner and its paused database stop. Stale requests fail and the wallet checkpoint remains unchanged. |
+| Recovery coordinator loss | [Two coordinator interruptions](acceptance.md#d727--recovery-coordinator-loss) preserve the successor decision. The replacement confirms the writable target without repeating promotion. Ledger and billing checks must pass. |
+| Journal rollback protection | [An independent witness](acceptance.md#d728--journal-rollback-protection) confirms four decisions across three coordinator losses. Reject older, damaged or substituted journals and block requests when the witness is offline. |
+| Durable witness recovery | [Three paired restarts](acceptance.md#d729--durable-witness-recovery) recover the witness from authenticated files. Disagreement with the journal blocks promotion. Require one logged resume statement and unchanged wallet and permission checks. |
+| Coordinated rollback protection | [Three obsolete pairs](acceptance.md#d730--coordinated-rollback-protection) pass both local checks but fail the anchor comparison. Block requests while the anchor is offline and complete two interrupted confirmations without another promotion. |
+| Cold-start recovery | [Restart all recovery processes](acceptance.md#d731--cold-start-recovery) and require explicit verified recovery before requests. |
+| Application governance | The [standalone registry exercise](application-governance.md#d79--disposable-registry-rehearsal) passes and disposes its cluster. This is not authenticated marketplace review. |
+| Registry recovery | The [logical restore](application-governance.md#d711--operational-readiness-assessment) verifies restart, consent retries, expiry, authority loss and both histories. |
+| Cold recovery | [Two distinct clusters](application-governance.md#d712--two-cluster-disaster-recovery) agree on 55 committed events including both late revocations. |
+| Streaming failover | The [standby exercise](application-governance.md#d713--streaming-failover-and-continuity) refuses lag, fences the writer, rechecks authority and reconciles ten events. |
+| Feature freeze | Current surface counts must match the approved baseline including recorded exceptions. The dashboard does not edit ceilings. |
+| Persistent registry design | Architecture and database owners must decide holder model, indexes, lock budgets and migration scope. |
+| Identity and evidence policy | Trust, identity and privacy owners must approve authority, evidence lifetime, audit retention and erasure. |
+| Native packages and hosted CI | Release engineering must resolve hosted checks and verify the exact installed artifacts, including native .NET 8. |
+| Off-host recovery | Operations must verify independent backups, recovery targets, fencing and routing under representative load. |
+| Deployment authorization | The release owner must record candidate identity, staging evidence, rollback rehearsal and explicit production authorization separately. |
+
+`localPass` covers only the first nineteen rows. Owner decisions remain **pending by design**: this local tool cannot accept approvals, even if every automated gate passes. The decision stays `BLOCKED` and `productionAuthorized` stays false. Keep managed enrollment, package publication, external alerts and offline leases disabled. Do not change the freeze baseline to make the dashboard green.
+
+### Evidence boundaries
+
+The ignored local evidence directory holds `licensing-review-inputs.json`. Each collection starts a new record and publishes it atomically after each check. Missing and interrupted checks remain pending. Child failures, malformed schemas, unexpected fields, failed cleanup or inconsistent results cannot count as passes. A collection expires after 24 hours from its start. A changed [source fingerprint](../../backend/scripts/license-review/store.mjs) makes its local checks pending. The fingerprint covers selected backend, Prisma, test fixture, launcher and SDK sources, not the entire working tree, installed dependencies, compiled binaries or toolchains. The file is unsigned, mutable local evidence, not a trusted attestation or an authorization input. Use only the generated report for review; do not import dashboard portfolios or arbitrary files.
+
+This workflow is separate from `license:readiness`, which checks a configured licensing environment. The [review implementation](../../backend/scripts/license-review/report.mjs) does not query that environment. The [earlier candidate assessment](release-candidate.md) remains historical evidence, not approval for this revision.
+
+## Historical review through migration 193
+
 **Decision: blocked for production.** Local regression and recovery checks passed. Keep sales paused and development pilots off outside disposable environments. No rollout, new provider access, offline leases or policy exceptions are authorized by this report.
 
 Scope: the working tree on `arena/d0ba44af-wmpc`, based on `193464353c5362f001ebcb0af390e35e72b8b5b1`, through migration 193, Wave F4 and the resilience and operations follow-ups. The base commit **does not identify the tested changes**. This is not a signed release artifact. Re-run on the exact candidate commit and deployed images before requesting approval.

@@ -1,10 +1,19 @@
-import { upgradesEnabled, packagesEnabled, salesAllowed } from '../config/licenseRollout.js';
+import { policyProducts, upgradesEnabled, packagesEnabled, salesAllowed } from '../config/licenseRollout.js';
 import { randomUUID } from 'node:crypto';
 import type { LicensePlanRevision, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
 import { audit, receipt, type Principal } from './licenseActivation.service.js';
-import { packageOffers, planInput, termsDigest, stableRelease, checkoutDigest } from './licensing.service.js';
+import {
+  checkoutAgreement,
+  policyAvailable,
+  policyScopeReady,
+  packageOffers,
+  planInput,
+  termsDigest,
+  stableRelease,
+  checkoutDigest,
+} from './licensing.service.js';
 
 type Tx = Prisma.TransactionClient;
 const missing = () => createError(404, 'NOT_FOUND', 'License plan or digital product not found');
@@ -35,6 +44,9 @@ function dto(row: LicensePlanRevision) {
     state: row.retired_at ? 'RETIRED' : row.published_at ? 'PUBLISHED' : 'DRAFT',
     terms: row.terms,
     termsDigest: termsDigest(row.terms),
+    ...(row.policy_decision
+      ? { policyDecision: row.policy_decision, policyReviewedAt: row.policy_reviewed_at }
+      : {}),
     publishedAt: row.published_at,
     retiredAt: row.retired_at,
   };
@@ -68,7 +80,12 @@ export async function plans(tx: Tx, p: Principal, productId: number, before?: nu
         ]
       : [];
   });
-  return { upgradeSources, items: rows.slice(0, 25).map(dto), nextBefore: rows.length > 25 ? rows[24].id : null };
+  return {
+    policyRequired: policyProducts(p.tenant).includes(productId),
+    upgradeSources,
+    items: rows.slice(0, 25).map(dto),
+    nextBefore: rows.length > 25 ? rows[24].id : null,
+  };
 }
 async function lockProduct(tx: Tx, p: Principal, dp: number) {
   await tx.$queryRaw`SELECT id FROM digital_products WHERE tenant_id=${p.tenant} AND id=${dp} FOR UPDATE`;
@@ -91,6 +108,88 @@ async function planProduct(tx: Tx, p: Principal, plan_id: string) {
   if (!row) throw missing();
   return row.digital_product_id;
 }
+async function validatePolicyScope(tx: Tx, p: Principal, dp: number, productId: number, structured: boolean) {
+  const enabled = policyProducts(p.tenant).includes(productId);
+  if (enabled !== structured || !(await policyScopeReady(tx, p.tenant, dp, productId)))
+    throw createError(409, 'POLICY_SCOPE', 'Check product enrollment and include the required policy');
+}
+
+export const policyDecision = z.strictObject({
+  subject: z.literal('LICENSE_PLAN'),
+  policyId: z.number().int().positive().max(2147483647),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  decision: z.enum(['APPROVED', 'REJECTED']),
+  reason: z.string().trim().min(3).max(500),
+});
+
+// The governance API uses a typed subject; its id is an immutable licensing
+// revision, never an unscoped governance policy id or a caller-supplied actor.
+export async function reviewPolicy(
+  tx: Tx,
+  p: Principal,
+  id: number,
+  reason: string,
+  command?: { input: z.infer<typeof policyDecision>; token: string; revision: number },
+) {
+  const products = policyProducts(p.tenant);
+  if (p.scope !== 'ADMIN' || !products.length) throw missing();
+  if (command)
+    await tx.$queryRaw`SELECT id FROM license_plan_revisions WHERE tenant_id=${p.tenant} AND id=${id} FOR UPDATE`;
+  const row = await tx.licensePlanRevision.findFirst({ where: { id, tenant_id: p.tenant } });
+  if (!row || row.seller_id === p.actor || !planInput.safeParse(row.terms).data?.legalPolicy) throw missing();
+  const dp = await tx.digitalProduct.findFirst({
+    where: {
+      tenant_id: p.tenant,
+      id: row.digital_product_id,
+      product_id: { in: products },
+      product: { tenant_id: p.tenant, vendor_id: row.seller_id, product_type: 'DIGITAL' },
+    },
+    select: { product_id: true, product: { select: { name: true } } },
+  });
+  if (!dp) throw missing();
+  const digest = termsDigest(row.terms);
+  const evidence = { planId: row.plan_id, revision: row.revision, digest, productId: dp.product_id, reason };
+  if (!command) {
+    const prior = await tx.licensePlanRevision.findFirst({
+      where: {
+        tenant_id: p.tenant,
+        plan_id: row.plan_id,
+        digital_product_id: row.digital_product_id,
+        seller_id: row.seller_id,
+        revision: { lt: row.revision },
+        published_at: { not: null },
+      },
+      orderBy: { revision: 'desc' },
+    });
+    await audit(tx, p, 'POLICY_INSPECT', undefined, evidence);
+    return {
+      ...dto(row),
+      productId: dp.product_id,
+      product: dp.product.name,
+      sellerId: row.seller_id,
+      previous: prior ? dto(prior) : null,
+    };
+  }
+  const { input, token, revision } = command;
+  if (input.policyId !== id || revision !== row.revision || digest !== input.digest) throw stale();
+  const prior = await receipt(tx, p, 'POLICY_REVIEW', token, JSON.stringify([revision, input]), row.plan_id);
+  if (prior) return dto(row);
+  if (row.policy_decision || row.retired_at || row.published_at) throw stale();
+  const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+  const result = await tx.licensePlanRevision.update({
+    where: { id: row.id, tenant_id: p.tenant },
+    data: {
+      policy_decision: input.decision,
+      policy_reviewer_id: p.actor,
+      policy_reviewed_at: now,
+      policy_digest: digest,
+      policy_reason: input.reason,
+    },
+  });
+  await audit(tx, p, `POLICY_${input.decision}`, undefined, evidence);
+  return dto(result);
+}
+
 export async function draft(
   tx: Tx,
   p: Principal,
@@ -100,13 +199,14 @@ export async function draft(
 ) {
   const creating = 'productId' in selector;
   const dp = creating ? await ownedProduct(tx, p, selector.productId) : await planProduct(tx, p, selector.planId);
-  await lockProduct(tx, p, dp);
+  const product = await lockProduct(tx, p, dp);
   const candidate = creating ? randomUUID() : selector.planId;
   const revision = creating ? 1 : selector.revision + 1;
   const previous = await receipt(tx, p, 'PLAN_DRAFT', token, JSON.stringify([selector, terms]), candidate);
   const plan_id = previous ?? candidate;
   const where = { ...scope(p), digital_product_id: dp, plan_id };
   if (previous) return dto(await tx.licensePlanRevision.findFirstOrThrow({ where: { ...where, revision } }));
+  await validatePolicyScope(tx, p, dp, product.id, !!terms.legalPolicy);
   if (!creating) {
     const latest = await tx.licensePlanRevision.findFirstOrThrow({ where, orderBy: { revision: 'desc' } });
     if (latest.revision !== selector.revision) throw stale();
@@ -124,6 +224,7 @@ export function compatibleUpgrade(source: z.infer<typeof planInput>, target: z.i
     termsDigest({
       environments: [...t.activation.environments].sort(),
       delivery: t.delivery ?? null,
+      legalPolicy: t.legalPolicy ? { ...t.legalPolicy, changeSummary: null } : null,
       terms: t.terms,
       refundPolicy: t.refundPolicy,
       response: t.responsePolicy ?? null,
@@ -165,12 +266,19 @@ export async function transition(
   const where = { ...scope(p), digital_product_id: dp, plan_id };
   const row = await tx.licensePlanRevision.findFirst({ where: { ...where, revision } });
   if (!row) throw missing();
-  if (await receipt(tx, p, 'PLAN_STATE', token, JSON.stringify([plan_id, revision, input]), plan_id)) return dto(row);
+  if (await receipt(tx, p, 'PLAN_STATE', token, JSON.stringify([plan_id, revision, input]), plan_id))
+    return dto(row);
   const publish = input.state === 'PUBLISHED';
   if (row.retired_at || (publish && row.published_at)) throw stale();
   const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
   if (publish) {
     const validated = planInput.parse(row.terms);
+    await validatePolicyScope(tx, p, dp, product.id, !!validated.legalPolicy);
+    if (
+      validated.legalPolicy &&
+      (row.policy_decision !== 'APPROVED' || row.policy_digest !== termsDigest(row.terms))
+    )
+      throw createError(409, 'POLICY_REVIEW_REQUIRED', 'Independent approval of this exact revision is required');
     const packages = packagesEnabled(p.tenant, product.id);
     if (validated.upgradeFromRevisionId) {
       if (!upgradesEnabled(p.tenant, product.id))
@@ -286,6 +394,7 @@ export async function catalogPlans(tx: Tx, tenant_id: number, productId: number,
       licenseRevisionId: row.id,
       revision: row.revision,
       terms,
+      agreement: checkoutAgreement(row, productId, stable ?? null),
       termsDigest: digest,
     }));
     return {
@@ -295,6 +404,7 @@ export async function catalogPlans(tx: Tx, tenant_id: number, productId: number,
       nextBefore: null,
     };
   }
+  if (!(await policyScopeReady(tx, tenant_id, dp.id, productId))) return { items: [], nextBefore: null };
   const rows = await tx.licensePlanRevision.findMany({
     where: {
       tenant_id,
@@ -312,6 +422,7 @@ export async function catalogPlans(tx: Tx, tenant_id: number, productId: number,
     const parsed = planInput.safeParse(row.terms);
     if (
       !parsed.success ||
+      !policyAvailable(row, productId) ||
       parsed.data.price.currency !== dp.product.currency ||
       !dp.product.price.eq(parsed.data.price.amount)
     )
@@ -321,6 +432,7 @@ export async function catalogPlans(tx: Tx, tenant_id: number, productId: number,
         licenseRevisionId: row.id,
         revision: row.revision,
         terms: parsed.data,
+        agreement: checkoutAgreement(row, productId, stable),
         termsDigest: checkoutDigest(row.terms, stable),
       },
     ];

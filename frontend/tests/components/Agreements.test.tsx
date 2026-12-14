@@ -19,7 +19,9 @@ const terms = {
   activation: { environments: ['STAGING'], limit: 5 },
   price: { amount: '37.50', currency: 'NGN' },
 };
-function show(state: string, vendor = false) {
+const documentText = 'Example Company · NGN 37.50 before tax, 12 seats';
+const offerSha256 = 'b'.repeat(64);
+function show(state: string, vendor = false, legacy = false) {
   const data = {
     organization: 'Example Company',
     sellerId: 3,
@@ -27,7 +29,7 @@ function show(state: string, vendor = false) {
     channel: 'channel',
     available: [{ revisionId: 11, revision: 2, terms }],
     items: [
-      { state, terms, revision: 2, seats: 12, agreementId: 'abc', digest: 'pinned', expiresAt: '2027-01-02T10:00:00Z' },
+      { state, terms, document: legacy ? undefined : { format: 'TEXT_V1', locale: 'en', text: documentText, sha256: offerSha256 }, revision: 2, seats: 12, agreementId: 'abc', digest: 'pinned', expiresAt: '2027-01-02T10:00:00Z' },
     ],
   };
   api.get.mockResolvedValue({ data: { data } });
@@ -40,12 +42,13 @@ it('requires confirmation and responds with the reviewed digest, never a price o
   fireEvent.click(screen.getByText('Cancel'));
   expect(api.request).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Accept quote'));
+  expect(screen.getByText(documentText)).toBeVisible();
   fireEvent.click(screen.getByText('Confirm accept'));
   await waitFor(() =>
     expect(api.request).toHaveBeenCalledWith(
       expect.objectContaining({
         url: '/licensing/me/agreements',
-        data: { action: 'ACCEPT', agreementId: 'abc', digest: 'pinned' },
+        data: { action: 'ACCEPT', agreementId: 'abc', digest: 'pinned', offerSha256 },
       }),
     ),
   );
@@ -130,3 +133,17 @@ it('reviews tax and binds the authorized wallet debit to the preview without tru
   );
 });
 const commonExpiry = '2027-01-02T10:00:00Z';
+
+it('keeps an archived copy downloadable after acceptance', async () => {
+  show('ACCEPTED');
+  fireEvent.click(await screen.findByText('Accepted enterprise agreement · English'));
+  const download = screen.getByRole('link', { name: /Download agreement/ });
+  expect(decodeURIComponent(download.getAttribute('href')!.split(',')[1])).toBe(documentText);
+  expect(screen.queryByText('Accept quote')).toBeNull();
+});
+it('does not let a missing historical archive imply fresh assent', async () => {
+  show('OFFERED', false, true);
+  expect(await screen.findByText(/Request a new quote/)).toBeVisible();
+  expect(screen.queryByText('Accept quote')).toBeNull();
+  expect(screen.getByText('Decline quote')).toBeVisible();
+});

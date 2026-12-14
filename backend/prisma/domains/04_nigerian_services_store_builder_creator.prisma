@@ -1266,6 +1266,11 @@ model ProductRegionPricing {
 // Managed licensing: composite ownership FKs and immutability are enforced
 // in migration 20261213120000_managed_licensing, including legacy parents.
 model LicensePlanRevision {
+  policy_decision String?
+  policy_reviewer_id Int?
+  policy_reviewed_at DateTime? @db.Timestamptz(3)
+  policy_digest String?
+  policy_reason String?
   id                 Int @id @default(autoincrement())
   tenant_id          Int
   digital_product_id Int
@@ -1282,6 +1287,9 @@ model LicensePlanRevision {
 }
 
 model LicenseLine {
+  accepted_at DateTime? @db.Timestamptz(3)
+  acceptance_v1 String?
+  agreement_en_v1 String?
   agreement_id Int? @unique
   checkout_digest String?
   purchased_version_id String? @db.Uuid
@@ -1490,6 +1498,7 @@ model LicenseAgreement {
   seats Int
   currency String
   digest String
+  offer_en_v1 String?
   offered_at DateTime @db.Timestamptz(3)
   expires_at DateTime @db.Timestamptz(3)
   decision String?

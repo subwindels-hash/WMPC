@@ -1,5 +1,6 @@
 import {products as activityProducts} from './licenseActivity.service.js';
 import {products as usageProducts} from './licenseCompliance.service.js';
+import { policyProducts } from '../config/licenseRollout.js';
 import {hasBrands} from './licenseBrand.service.js';
 import { withFreshTenantContext } from '../config/database.js';
 import { Prisma } from '@prisma/client';
@@ -32,6 +33,7 @@ const permissions = [
   'extend_support',
   'review_feedback',
   'review_brand',
+  'review_policy',
   'review_compliance',
   'review_activity',
   'allocate_refund',
@@ -115,7 +117,7 @@ export async function inventory(
   await audit(tx, p, 'ADMIN_INVENTORY', undefined, { reason, results: Math.min(rows.length, 25) });
   return {
     tenantId: p.tenant,
-    permissions: actions.filter(a=>(a!=='review_activity'||reviewActivity)&&(a!=='review_brand'||hasBrands(p.tenant))&&(a!=='review_compliance'||reviewUsage)),
+    permissions: actions.filter(a=>(a!=='review_policy'||policyProducts(p.tenant).length>0)&&(a!=='review_activity'||reviewActivity)&&(a!=='review_brand'||hasBrands(p.tenant))&&(a!=='review_compliance'||reviewUsage)),
     items: rows.slice(0, 25),
     nextBefore: rows.length > 25 ? rows[24].id : null,
   };

@@ -16,6 +16,10 @@ Status: ✅ DONE (2026-08-15, session 39) — closes the audit row
 Each generic SDK exposes one method per REST operation of the
 live router tree, named from its `operationId`.
 
+## Local SDK release candidates
+
+[Build, verify and upgrade the five SDKs](release/README.md) · [Generated changelog](CHANGELOG.md). No registry publication.
+
 ## Licensing v1 (development preview)
 
 [TypeScript, PHP/WordPress, Python, Java and .NET installation clients](licensing/README.md) are separate from the generated API surface. Only the installation clients implement the signed licensing profile. Do not put owner tokens in distributed plugins.
@@ -57,8 +61,8 @@ TS typecheck, Python AST parse, regeneration lock).
 - The SDKs are contract-derived, not integration-tested: no live WMPC
   environment runs in the sandbox, so end-to-end smoke tests against a real
   deployment remain operational evidence.
-- Java/PHP/.NET have no toolchain in the sandbox — they are structurally
-  verified (balanced files, correct counts, coherent signatures); `mvn` /
-  `composer` / `dotnet` builds are operational evidence.
+- The [local licensing matrix](../docs/licensing/sdk-conformance.md) covers five native
+  client runtimes. It is not evidence for a published package, a hosted
+  deployment, or end-to-end behavior of every generated operation.
 - As REST schemas get hand-authored in the OpenAPI document, the SDKs pick up
   typed bodies/responses automatically on regeneration.

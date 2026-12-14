@@ -6041,9 +6041,9 @@ class WmpcOperations:
         """POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/pairings", path_params={"id": id}, body=body)
 
-    def licensing_get_me_licenses_id_renewals(self, id: str) -> object:
+    def licensing_get_me_licenses_id_renewals(self, id: str, query: Any = None) -> object:
         """GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", path_params={"id": id})
+        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", path_params={"id": id}, query=query)
 
     def licensing_post_me_licenses_id_renewals(self, id: str, body: object) -> object:
         """POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -7625,9 +7625,9 @@ class WmpcOperations:
         """GET /api/v1/policies/policies/{policyId}/evidence · operationId: policyManagement_listEvidence · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/policies/policies/{policyId}/evidence", path_params={"policyId": policyId})
 
-    def policyManagement_listVersions(self, policyId: str) -> object:
+    def policyManagement_listVersions(self, policyId: str, query: Any = None) -> object:
         """GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("GET", "/api/v1/policies/policies/{policyId}/versions", path_params={"policyId": policyId})
+        return self._client.request("GET", "/api/v1/policies/policies/{policyId}/versions", path_params={"policyId": policyId}, query=query)
 
     def policyManagement_createVersion(self, body: object) -> object:
         """POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS)"""

@@ -1,17 +1,22 @@
 {
   "name": "@windels/wmpc-sdk",
-  "version": "4.6.0",
+  "version": "4.7.0-rc.1",
   "description": "WINDELS MarketPlace Community — TypeScript client SDK (generated operations, hand-written runtime)",
   "type": "module",
-  "main": "src/index.ts",
+  "main": "./dist/index.js",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "files": [
-    "src"
+    "dist"
   ],
   "engines": {
     "node": ">=18"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "types": "./dist/index.d.ts",
+  "private": true
 }

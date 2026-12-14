@@ -1,0 +1,4 @@
+{
+  "java": ["-cp", "../sdk/java/target/classes:../sdk/java/target/dependency/*", "JavaSandbox"],
+  "dotnet": ["../sdk/licensing/dotnet/bin/Release/net8.0/Runner.dll", "sandbox"]
+}

@@ -3,11 +3,21 @@
 These source clients target the WMPC `/api/v1/licensing` profile only. No production enrollment, published package or offline lease. The generic generated operations cannot replace these clients.
 
 - [TypeScript](../typescript/examples/installation.ts): Node 22+, WebCrypto Ed25519 and global fetch. Build with your TypeScript application. The signer accepts UTF-8 bytes and returns a promise for a 64-byte ArrayBuffer.
-- [PHP / WordPress](../php/examples/wordpress.php): PHP 8.1+ with Sodium. Use the PHP SDK's Composer autoloader. Pass `InstallationClient::wordpress(...)` inside WordPress, or omit the transport for cURL. The signer accepts a binary string and returns a raw 64-byte signature. Use a trusted host signing service or platform key store. The example is not an installable plugin or an admin endpoint.
+- [PHP / WordPress](../php/examples/wordpress.php): PHP 8.1+ with Sodium. Use the PHP SDK's Composer autoloader. Pass `InstallationClient::wordpress(...)` inside WordPress, or omit the transport for cURL. The signer accepts a binary string and returns a raw 64-byte signature. Use a trusted host signing service or platform key store. The example is not a plugin. For the separate development ZIP and administrator workflow see the [WordPress adapter](../wordpress/README.md).
 
 - [Python](../python/examples/installation.py): `python3 -m pip install './sdk/python[licensing]'` from the repository root. Import `wmpc.installation` on Python 3.9+ with `cryptography>=44`. Supply a callable accepting and returning bytes. Use `str(uuid.uuid4())` for a new request and `download_update` for release retrieval.
 - [Java](../java/examples/InstallationExample.java): JDK 17 and `com.google.code.gson:gson:2.13.2` (declare this optional dependency in the consuming application). Supply a `JsonObject` config and an Ed25519 `InstallationClient.Signer` returning `byte[]`. Use `UUID.randomUUID().toString()` and explicitly pass `"stable"` or `"beta"` to `downloadUpdate`.
 - [.NET](../dotnet/examples/InstallationExample.cs): .NET 8, `InstallationClient.Config`, and a `Func<byte[], byte[]>` signer. Install native libsodium (`libsodium-dev` on Ubuntu, `libsodium` library name) for release verification. Use `Guid.NewGuid()`, `Descriptor()`, `ActivateAsync`, `CheckAsync`, `ReleaseAsync` and `DownloadUpdateAsync`. Check `decision.Use`; `Support` and `Updates` are nullable on an unavailable result.
+
+For local lifecycle exercises, use the [disposable sandbox console](../../docs/licensing/developer-sandbox.md#interactive-quick-start) or [browser dashboard](../../docs/licensing/developer-sandbox.md#dashboard-quick-start). It controls synthetic installations, not your application or production accounts.
+
+For local SDK packages, see the [candidate build, checksums and migration guide](../release/README.md).
+
+## Run against the local licensing service
+
+For TypeScript or Python, follow the [SDK sandbox instructions](../../docs/licensing/developer-sandbox.md#run-the-sdk-checks). From `backend/`, run `npm run -s license:sandbox -- sdk-typescript` or, after preparing `.venv`, `npm run -s license:sandbox -- sdk-python`. Each exercises the source client against real disposable API state, including a private signed download. The client never receives the synthetic owner's account session or license key. This is not a live TLS test, published-package certification or authorization for a badge.
+
+For Java and .NET, build the runners with `bash sdk/licensing/prepare.sh` from the repository root, then [link the runtimes](../../docs/licensing/developer-sandbox.md#run-java-and-net) and run `npm run -s license:sandbox -- sdk-java` or `npm run -s license:sandbox -- sdk-dotnet` from `backend/`. Rebuild after client or runner changes. These are private test workers, not application entry points.
 
 ## Provision once per installation
 
@@ -39,4 +49,12 @@ npm --prefix backend run licensing-sdk:check
 
 Rebuild after changing Java or C# sources. The dedicated SDK check requires all five runtimes; the ordinary Vitest run exercises TypeScript alone unless `WMPC_SDK_LANGUAGES` lists additional runners (`php,python,java,dotnet`).
 
-The [shared vectors](v1.json) and [runner](../../backend/tests/installationSdk.test.ts) generate ephemeral key pairs and synthetic responses. All five implementations send their own signed requests to recording transports. The backend checks the transcripts with its real request schemas and signature verifier; Redis nonce storage is stubbed and freshness is checked independently. WordPress HTTP is stubbed. No live customer, package, credential or network endpoint is required. Native cURL, real WordPress, platform storage, and live HTTPS acceptance remain deployment checks.
+The [shared vectors](v1.json) and [runner](../../backend/tests/installationSdk.test.ts) generate ephemeral key pairs and synthetic responses. All five implementations send their own signed requests to recording transports. The backend checks the transcripts with its real request schemas and signature verifier; Redis nonce storage is stubbed and freshness is checked independently. WordPress HTTP is stubbed. No live customer, package, credential or network endpoint is required. The separate [native PHP and WordPress sandbox](../../docs/licensing/developer-sandbox.md#run-php-and-wordpress) exercises real core and SQLite with an intercepted HTTP transport. The [local HTTPS matrix](../../docs/licensing/sdk-conformance.md) runs the default transports, including native cURL, against loopback TLS. Run `npm run -s license:conformance` from `backend/` after provisioning the local workers. Production host storage, published packages and hosted HTTPS remain deployment checks.
+
+### PHP release preview
+
+`InstallationClient::previewUpdate($binding, $installedVersion, $pinnedKey, 'stable')` authenticates the manifest without issuing a grant. It returns `null` for no applicable release, or a summary with `version`, `versionId` and `sha256`. Pass that same summary as the optional fifth argument of `downloadUpdate` to reject release changes before requesting a grant. A preview is not authorization. The [opt-in WordPress bridge](../wordpress/README.md#opt-in-core-updates) uses both operations and fresh online decisions before handing an archive to WordPress core. Other clients and the v1 wire contract are unchanged.
+
+### Linked replacement pilot (all five clients)
+
+Only for a participating development/test tenant and product, approve the fresh descriptor using **Pair replacement** on the old released activation. Pass the entire approval to the new installation’s activation method. Each client checks the source UUID format and destination environment and signs the complete extension. If a response is lost, use the same installation key, approval and request UUID on retry; the SDK generates a fresh proof. When recovering a restored binding, verify the source activation matches the local record before calling the client. Never strip the extension, change the environment, or fall back to a standard pairing on error. See the [protocol](../../docs/licensing/api.md#linked-installation-recovery--developmenttest-pilot) and [WordPress workflow](../wordpress/README.md#recover-a-lost-or-moved-installation).

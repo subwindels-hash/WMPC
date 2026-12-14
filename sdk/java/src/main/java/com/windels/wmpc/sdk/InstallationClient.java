@@ -171,10 +171,18 @@ public final class InstallationClient {
                 && text(pairing, "canonicalTarget").equals(target));
             String id = text(pairing, "pairingId"), challenge = text(pairing, "challenge");
             require(challenge.matches(HEX));
-            var data = json("/activations", id,
-                Map.of("pairingId", id, "productId", product, "installationId", installation, "challenge",
-                    challenge),
-                requestId);
+            Map<String, Object> fields = new LinkedHashMap<>();
+            fields.put("pairingId", id);
+            fields.put("productId", product);
+            fields.put("installationId", installation);
+            fields.put("challenge", challenge);
+            if (pairing.has("replacement")) {
+                JsonObject link = pairing.getAsJsonObject("replacement");
+                require(link.size() == 2 && text(link, "environment").equals(text(descriptor, "environment")));
+                uuid(text(link, "activationId"));
+                fields.put("replacement", link);
+            }
+            var data = json("/activations", id, fields, requestId);
             var decision = data.getAsJsonObject("decision");
             require(positive(decision, "productId") == product);
             return new Binding(uuid(text(data, "activationId")), uuid(text(decision, "licenseId")));

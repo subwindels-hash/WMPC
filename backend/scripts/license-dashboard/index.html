@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Licensing sandbox · Windels</title>
+    <link rel="stylesheet" href="/dashboard.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <aside id="rail">
+      <a href="#overview" class="brand"
+        ><svg width="36" height="32" viewBox="0 0 40 32" aria-hidden="true">
+          <path fill="#5046ef" d="M0 3h8l7 17 5-12 4 10-6 12h-7z" />
+          <path fill="#8579ff" d="M13 3h8l7 17 6-17h6L30 30h-6z" /></svg
+        >Windels</a
+      >
+      <nav id="nav"></nav>
+      <div class="foot">
+        <div class="avatar">LD</div>
+        <div><b>Local developer</b><small>Sandbox only</small></div>
+      </div>
+    </aside>
+    <button id="scrim" aria-label="Close navigation" hidden></button>
+    <div id="shell">
+      <header>
+        <button id="menu" aria-label="Toggle navigation" aria-controls="rail" aria-expanded="false"></button
+        ><span class="crumb">Developer tools</span><span class="crumb" id="arrow"></span
+        ><b>Licensing sandbox</b>
+        <div class="spacer"></div>
+        <span class="badge" id="badge">Sandbox</span><button id="docs">Quick guide</button>
+      </header>
+      <main id="main" tabindex="-1">
+        <div id="view"></div>
+        <div id="notice" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="question">
+      <h2 id="question"></h2>
+      <div id="message"></div>
+      <div class="actions">
+        <button id="cancel">Cancel</button><button class="primary" id="confirm">Confirm</button>
+      </div>
+    </dialog>
+  </body>
+</html>

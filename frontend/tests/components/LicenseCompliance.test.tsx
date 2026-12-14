@@ -108,3 +108,17 @@ it('records a bounded exception with the staff case scope and no entitlement act
     data: { action: 'EXCEPTION', days: 7, reason: 'Migration' },
   });
 });
+it('requires review of the original agreement and binds the decision to its hash', async () => {
+  const agreement = { format: 'TEXT_V1' as const, locale: 'en' as const, sha256: 'b'.repeat(64), text: 'Original terms' };
+  const refresh = setup({ ...finding, status: 'APPEAL', actions: ['OVERTURN', 'UPHOLD'], agreement }, true);
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'OVERTURN' } });
+  fireEvent.change(screen.getByLabelText(/Internal reason/), { target: { value: 'Case 21' } });
+  fireEvent.click(screen.getByText('Record decision'));
+  expect(api.request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Original agreement · English'));
+  expect(screen.getByText('Original terms')).toBeVisible();
+  fireEvent.click(screen.getByLabelText(/reviewed the archived agreement/));
+  fireEvent.click(screen.getByText('Record decision'));
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+  expect(api.request.mock.calls[0][0].data).toEqual({ action: 'OVERTURN', reason: 'Case 21', agreementSha256: agreement.sha256 });
+});

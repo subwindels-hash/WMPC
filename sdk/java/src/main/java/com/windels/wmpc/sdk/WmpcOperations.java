@@ -9057,9 +9057,9 @@ public final class WmpcOperations
     }
 
     /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
-    public Object licensing_get_me_licenses_id_renewals(String id)
+    public Object licensing_get_me_licenses_id_renewals(String id, Map<String, Object> query)
     {
-        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", WmpcClient.of("id", id), Map.of(), null);
+        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", WmpcClient.of("id", id), query == null ? Map.of() : query, null);
     }
 
     /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11433,9 +11433,9 @@ public final class WmpcOperations
     }
 
     /** GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS) */
-    public Object policyManagement_listVersions(String policyId)
+    public Object policyManagement_listVersions(String policyId, Map<String, Object> query)
     {
-        return client.request("GET", "/api/v1/policies/policies/{policyId}/versions", WmpcClient.of("policyId", policyId), Map.of(), null);
+        return client.request("GET", "/api/v1/policies/policies/{policyId}/versions", WmpcClient.of("policyId", policyId), query == null ? Map.of() : query, null);
     }
 
     /** POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS) */

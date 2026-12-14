@@ -30581,6 +30581,8 @@ paths:
                           licenseRevision: { type: integer, minimum: 1 }
                           status: { type: string, enum: [NONE, DECLARE, CLEAR, FINDING, APPEAL, UPHOLD, OVERTURN, EXCEPTION, EXPIRED] }
                           policy: { type: object, description: Purchased terms and immutable checkout digest }
+                          agreement: { type: object, description: Verified archived text and SHA-256 for eligible second reviewer during appeal only }
+                          evidenceUnavailable: { type: boolean, description: Escalate the receipt mismatch without adjudicating }
                           actions: { type: array, items: { type: string } }
                           items: { type: array, maxItems: 10, items: { type: object } }
                       ownership:
@@ -30731,7 +30733,14 @@ paths:
                   additionalProperties: false
                   required: [action, reason]
                   properties:
-                    action: { type: string, enum: [CLEAR, FINDING, UPHOLD, OVERTURN] }
+                    action: { type: string, enum: [CLEAR, FINDING] }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { type: string, enum: [UPHOLD, OVERTURN] }
+                    agreementSha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Required only when the pending appeal includes an archived agreement. }
                     reason: { type: string, minLength: 3, maxLength: 160 }
                 - type: object
                   additionalProperties: false
@@ -31112,7 +31121,38 @@ paths:
           description: Successful response
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          required: [agreementId, digest, state, revision, terms, seats, offeredAt, expiresAt]
+                          properties:
+                            agreementId: { type: string, format: uuid }
+                            digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                            state: { type: string, enum: [OFFERED, ACCEPTED, DECLINED, WITHDRAWN, EXPIRED, UNAVAILABLE] }
+                            revision: { type: integer, minimum: 1 }
+                            terms: { type: object, description: Original revision with negotiated price }
+                            seats: { type: integer, minimum: 1, maximum: 100 }
+                            offeredAt: { type: string, format: date-time }
+                            expiresAt: { type: string, format: date-time }
+                            document:
+                              type: object
+                              description: Original private text. Omitted for historical offers without an archive. Not proof of payment.
+                              required: [locale, format, text, sha256]
+                              properties:
+                                locale: { const: en }
+                                format: { const: TEXT_V1 }
+                                text: { type: string }
+                                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
@@ -31133,9 +31173,17 @@ paths:
                   additionalProperties: false
                   required: [action, agreementId, digest]
                   properties:
-                    action: { type: string, enum: [ACCEPT, DECLINE, REVIEW_TOTAL] }
+                    action: { type: string, enum: [DECLINE, REVIEW_TOTAL] }
                     agreementId: { type: string, format: uuid }
                     digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest, offerSha256]
+                  properties:
+                    action: { const: ACCEPT }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    offerSha256: { type: string, pattern: '^[a-f0-9]{64}$', description: SHA-256 of the archived negotiated document. Legacy retries use their original payload. }
                 - type: object
                   additionalProperties: false
                   required: [action, agreementId, digest, checkoutDigest, expiresAt, confirm]
@@ -31198,6 +31246,19 @@ paths:
                     type: object
                     required: [ownership]
                     properties:
+                      purchaseRecord:
+                        type: object
+                        description: Original personal payer with current access only. Never reconstruct historical text.
+                        properties:
+                          status: { type: string, enum: [HISTORICAL, REVIEW, PERSONAL_V1] }
+                          agreement:
+                            type: object
+                            required: [locale, format, text, sha256]
+                            properties:
+                              locale: { const: en }
+                              format: { const: TEXT_V1 }
+                              text: { type: string }
+                              sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
                       activityReview:
                         description: Optional independent activity summary. No IP or site identifiers. Staff previews are not findings.
                         type: object
@@ -31378,12 +31439,51 @@ paths:
       summary: GET /api/v1/licensing/me/licenses/{id}/renewals
       tags: [Licensing]
       x-schema-derived: false
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         '200':
           description: Successful response
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, offers, supportRenewal]
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 25
+                        items:
+                          type: object
+                          properties:
+                            document: { type: object, description: Verified one-time agreement or original monthly authorization when archived }
+                            acceptedAt: { type: string, format: date-time }
+                            evidenceUnavailable: { type: boolean }
+                            applied: { type: object, description: Actual rights before and after payment }
+                      offers:
+                        type: array
+                        items:
+                          type: object
+                          required: [document, quoteId, termsDigest, offer, expiresAt]
+                          properties:
+                            document:
+                              type: object
+                              required: [locale, format, text, sha256]
+                              properties:
+                                locale: { const: en }
+                                format: { const: TEXT_V1 }
+                                text: { type: string }
+                                sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+                      supportRenewal:
+                        type: [object, 'null']
+                        properties:
+                          offer: { type: object, description: Separate recurring authorization with its own document and digest }
+                          last: { type: [object, 'null'] }
+                          history: { type: array, maxItems: 10, items: { type: object } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -31392,11 +31492,23 @@ paths:
       summary: POST /api/v1/licensing/me/licenses/{id}/renewals
       tags: [Licensing]
       x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema:
+              type: object
+              description: One-time wallet charge only. Use the reviewed quote and document SHA-256. Exact pre-archive retries retain their original payload.
+              additionalProperties: false
+              required: [kind, quoteId, acceptedTermsDigest, acceptedAgreementDigest, expiresAt]
+              properties:
+                kind: { type: string, enum: [RENEW_USE, RENEW_SUPPORT, RENEW_UPDATE, ADD_SEATS, UPGRADE] }
+                quoteId: { type: string, pattern: '^[0-9a-f]{64}$' }
+                acceptedTermsDigest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                acceptedAgreementDigest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                expiresAt: { type: string, format: date-time }
       responses:
         '200':
           description: Successful response
@@ -31488,10 +31600,11 @@ paths:
               oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [action, confirm, authorization, expiresAt]
+                  required: [action, confirm, authorization, expiresAt, acceptedAgreementDigest]
                   properties:
                     action: { const: START }
                     confirm: { const: true }
+                    acceptedAgreementDigest: { type: string, pattern: '^[0-9a-f]{64}$', description: SHA-256 of the separate recurring authorization document }
                     authorization: { type: string, pattern: '^[a-f0-9]{64}$' }
                     expiresAt: { type: string, format: date-time }
                 - type: object
@@ -32178,7 +32291,38 @@ paths:
           description: Successful response
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          required: [agreementId, digest, state, revision, terms, seats, offeredAt, expiresAt]
+                          properties:
+                            agreementId: { type: string, format: uuid }
+                            digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                            state: { type: string, enum: [OFFERED, ACCEPTED, DECLINED, WITHDRAWN, EXPIRED, UNAVAILABLE] }
+                            revision: { type: integer, minimum: 1 }
+                            terms: { type: object, description: Original revision with negotiated price }
+                            seats: { type: integer, minimum: 1, maximum: 100 }
+                            offeredAt: { type: string, format: date-time }
+                            expiresAt: { type: string, format: date-time }
+                            document:
+                              type: object
+                              description: Original private text. Omitted for historical offers without an archive. Not proof of payment.
+                              required: [locale, format, text, sha256]
+                              properties:
+                                locale: { const: en }
+                                format: { const: TEXT_V1 }
+                                text: { type: string }
+                                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -39572,12 +39716,36 @@ paths:
       description: Handled by policyManagement.controller.addApproval
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }
+        - { name: If-Match, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema:
+              oneOf:
+                - type: object
+                  required: [policyId, approverId]
+                  not: { required: [subject] }
+                  properties:
+                    policyId: { type: number }
+                    approverId: { type: number }
+                    level: { type: number }
+                    comments: { type: string }
+                - type: object
+                  description: Independent terminal decision on a license plan draft. Reviewer comes from the authenticated account. Approval does not publish.
+                  additionalProperties: false
+                  required: [subject, policyId, digest, decision, reason]
+                  properties:
+                    subject: { const: LICENSE_PLAN }
+                    policyId: { type: integer, minimum: 1, maximum: 2147483647 }
+                    digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                    decision: { type: string, enum: [APPROVED, REJECTED] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
       responses:
+        '200': { description: LICENSE_PLAN decision recorded or idempotently replayed }
         '201':
           description: Successful response
           content:
@@ -39720,6 +39888,10 @@ paths:
       tags: [Policy Management]
       description: Handled by policyManagement.controller.listVersions
       x-schema-derived: false
+      parameters:
+        - { name: subject, in: query, description: LICENSE_PLAN selects a tenant-scoped license revision by review number. Requires independent review authority., schema: { type: string, enum: [LICENSE_PLAN] } }
+        - { name: X-Tenant-ID, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, description: Required for the LICENSE_PLAN subject, schema: { type: string } }
       responses:
         '200':
           description: Successful response

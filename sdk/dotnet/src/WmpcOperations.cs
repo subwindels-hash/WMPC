@@ -6047,8 +6047,8 @@ public sealed class WmpcOperations
         _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/pairings", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> LicensingGetMeLicensesIdRenewals(string id) =>
-        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", new Dictionary<string, object?> { ["id"] = id });
+    public Task<object?> LicensingGetMeLicensesIdRenewals(string id, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", new Dictionary<string, object?> { ["id"] = id }, query: query);
 
     /// <summary>POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> LicensingPostMeLicensesIdRenewals(string id, object? body) =>
@@ -7631,8 +7631,8 @@ public sealed class WmpcOperations
         _client.Request("GET", "/api/v1/policies/policies/{policyId}/evidence", new Dictionary<string, object?> { ["policyId"] = policyId });
 
     /// <summary>GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PolicyManagementListVersions(string policyId) =>
-        _client.Request("GET", "/api/v1/policies/policies/{policyId}/versions", new Dictionary<string, object?> { ["policyId"] = policyId });
+    public Task<object?> PolicyManagementListVersions(string policyId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/policies/policies/{policyId}/versions", new Dictionary<string, object?> { ["policyId"] = policyId }, query: query);
 
     /// <summary>POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PolicyManagementCreateVersion(object? body) =>

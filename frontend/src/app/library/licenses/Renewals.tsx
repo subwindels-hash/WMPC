@@ -1,3 +1,6 @@
+import { AgreementText, type Agreement } from '@/components/licensing/AgreementText';
+import { PolicySummary } from '@/components/licensing/LegalPolicy';
+import type { LegalPolicy } from '@/components/licensing/terms';
 import MonthlySupport, { type SupportRenewal } from './MonthlySupport';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -26,7 +29,8 @@ type Upgrade = {
   targetPrice: string;
   coverage: { kind: 'SUPPORT' | 'UPDATE'; before: string; after: string }[];
 };
-const title = (o: AddOn | Upgrade) => (o.kind === 'UPGRADE' ? `Upgrade: ${o.source} → ${o.target}` : names[o.kind]);
+const title = (o: AddOn | Upgrade) =>
+  o.kind === 'UPGRADE' ? `Upgrade: ${o.source} → ${o.target}` : names[o.kind];
 const extra = (o: AddOn | Upgrade) => (o.kind === 'UPGRADE' ? `${o.count} slots` : quantity(o));
 const coverage = (value: string) =>
   value === 'NONE' ? 'Not included' : value === 'PERPETUAL' ? 'Perpetual' : new Date(value).toLocaleString();
@@ -42,22 +46,33 @@ function UpgradeDetails({ offer: o, currency }: { offer: Upgrade; currency: stri
         </p>
       ))}
       <p>
-        Coverage is measured from your original purchase. Existing renewals, extra slots, installations and perpetual
-        use stay in place. Download limits do not reset.
+        Coverage is measured from your original purchase. Existing renewals, extra slots, installations and
+        perpetual use stay in place. Download limits do not reset.
       </p>
     </div>
   );
 }
 type Summary = { offer: AddOn | Upgrade; currency: string; total: string; inclusive: boolean; tax: string };
 type Quote = Summary & {
+  document?: Agreement;
   preview: Effect;
   quoteId: string;
   expiresAt: string;
   termsDigest: string;
   terms: string;
+  legalPolicy?: LegalPolicy;
   refundPolicy: string;
 };
-type Receipt = Summary & { orderId: number; orderNumber: string; paidAt: string; applied: Effect };
+type Receipt = Summary & {
+  document?: Agreement;
+  evidenceUnavailable?: boolean;
+  cycle?: number;
+  orderId: number;
+  orderNumber: string;
+  paidAt: string;
+  acceptedAt?: string;
+  applied: Effect;
+};
 const format = (value: Effect['before']) =>
   typeof value === 'number' ? `${value} slots` : value ? new Date(value).toLocaleString() : 'Not included';
 export default function Renewals({ licenseId, refresh }: { licenseId: string; refresh: () => void }) {
@@ -89,7 +104,9 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
           Payment confirmed · {title(paid.offer)}: {format(paid.applied.after)}
         </p>
       )}
-      {!page.data.offers.length && <p className={muted}>No paid changes are currently available for this license.</p>}
+      {!page.data.offers.length && (
+        <p className={muted}>No paid changes are currently available for this license.</p>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {page.data.offers.map((q) => (
           <article key={q.quoteId} className="space-y-3 rounded-xl border p-4">
@@ -129,6 +146,22 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
             <p className={muted}>
               {date(r.paidAt)} · {r.currency} {r.total}
             </p>
+            <p>
+              {format(r.applied.before)} → {format(r.applied.after)}
+            </p>
+            {r.acceptedAt && <p className={muted}>Authorized {date(r.acceptedAt)}</p>}
+            {r.cycle && <p>Monthly support · Cycle {r.cycle}</p>}
+            {r.document ? (
+              <AgreementText
+                archived
+                agreement={r.document}
+                title={r.cycle ? 'Original monthly authorization' : 'Accepted amendment'}
+              />
+            ) : r.evidenceUnavailable ? (
+              <p role="alert">Agreement verification failed. Contact support with the order number.</p>
+            ) : (
+              <p className={muted}>No separate text archive was saved for this payment.</p>
+            )}
             {r.offer.kind === 'UPGRADE' && (
               <details>
                 <summary>Upgrade details</summary>
@@ -153,8 +186,8 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
             ) : (
               quote.offer.kind !== 'ADD_SEATS' && (
                 <p>
-                  Coverage starts at payment or the current expiry, whichever is later. The date shown is an estimate.
-                  This does not reset download limits.
+                  Coverage starts at payment or the current expiry, whichever is later. The date shown is an
+                  estimate. This does not reset download limits.
                 </p>
               )
             )}
@@ -170,8 +203,14 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
               </strong>
               <p className={muted}>Quote expires at {new Date(quote.expiresAt).toLocaleTimeString()}</p>
             </div>
+            <PolicySummary policy={quote.legalPolicy} />
             <p className="whitespace-pre-wrap">{quote.terms}</p>
             <p className="whitespace-pre-wrap">Refund policy: {quote.refundPolicy}</p>
+            {quote.document ? (
+              <AgreementText agreement={quote.document} title="One-time amendment" />
+            ) : (
+              <p role="alert">Agreement unavailable. Refresh prices before paying.</p>
+            )}
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={accepted} onChange={(e) => accept(e.target.checked)} />I accept these
               terms and authorize this one-time wallet payment.
@@ -179,7 +218,7 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
             <Notice error={action.error} />
             <button
               className={primary}
-              disabled={action.busy || !accepted}
+              disabled={action.busy || !accepted || !quote.document}
               onClick={() =>
                 action.run(async () => {
                   const result = await write<Receipt>(path, {
@@ -187,6 +226,7 @@ export default function Renewals({ licenseId, refresh }: { licenseId: string; re
                     kind: quote.offer.kind,
                     expiresAt: quote.expiresAt,
                     acceptedTermsDigest: quote.termsDigest,
+                    acceptedAgreementDigest: quote.document?.sha256,
                   });
                   setPaid(result);
                   choose(undefined);

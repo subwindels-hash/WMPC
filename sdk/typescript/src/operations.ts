@@ -7,7 +7,7 @@
 // its operationId. Operations whose OpenAPI shapes are untyped
 // (x-schema-derived: false) accept/return untyped values.
 
-import { WmpcClient } from './runtime';
+import { WmpcClient } from './runtime.js';
 
 export class WmpcOperations {
   constructor(private readonly client: WmpcClient) {}
@@ -7543,8 +7543,8 @@ export class WmpcOperations {
   }
 
   /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
-  async licensing_get_me_licenses_id_renewals(id: string): Promise<unknown> {
-    return this.client.request('/api/v1/licensing/me/licenses/{id}/renewals', { method: 'GET', pathParams: { id } });
+  async licensing_get_me_licenses_id_renewals(id: string, query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/renewals', { method: 'GET', pathParams: { id }, query });
   }
 
   /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9523,8 +9523,8 @@ export class WmpcOperations {
   }
 
   /** GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS) */
-  async policyManagement_listVersions(policyId: string): Promise<unknown> {
-    return this.client.request('/api/v1/policies/policies/{policyId}/versions', { method: 'GET', pathParams: { policyId } });
+  async policyManagement_listVersions(policyId: string, query?: { "subject"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/policies/policies/{policyId}/versions', { method: 'GET', pathParams: { policyId }, query });
   }
 
   /** POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS) */

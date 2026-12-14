@@ -7,7 +7,7 @@ import { type LicenseAgreement, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
 import { audit, receipt, type Principal } from './licenseActivation.service.js';
-import { planInput, termsDigest, stableRelease, keyMaterial } from './licensing.service.js';
+import { archivedAgreement, enterpriseOfferText, policyScopeReady, policyAvailable, agreementDigest, planInput, termsDigest, stableRelease, keyMaterial } from './licensing.service.js';
 
 type Tx = Prisma.TransactionClient;
 const id = z.number().int().positive().max(2147483647);
@@ -64,6 +64,7 @@ async function checkout(
   input: z.infer<typeof checkoutInput>,
   token: string,
   terms: Prisma.JsonValue,
+  available: boolean,
 ) {
   const tenant_id = c.tenant;
   if (
@@ -71,15 +72,18 @@ async function checkout(
     p.scope !== 'OWNER' ||
     row.decision !== 'ACCEPTED' ||
     input.digest !== row.digest ||
-    fingerprint(row, termsDigest(c), terms) !== row.digest
+    agreementDigest(row, termsDigest(c), terms) !== row.digest
   )
     throw conflict();
   const replay =
     input.action === 'PAY_WALLET' &&
     (await receipt(tx, p, 'AGREEMENT_PAYMENT', token, JSON.stringify(input), row.public_id));
   const existing = await tx.licenseLine.findFirst({ where: { tenant_id, agreement_id: row.id } });
-  if (replay && existing) return { orderId: existing.order_id };
-  if (existing || replay) throw conflict();
+  // A lost response may be retried after the seller retires the plan.
+  // Only the original committed request can bypass new-sale availability.
+  if (replay === row.public_id && existing && input.action === 'PAY_WALLET' &&
+      input.checkoutDigest === existing.checkout_digest) return { orderId: existing.order_id };
+  if (!available || existing || replay) throw conflict();
   // Serialized across checkout requests, including different agreements for this tenant.
   const allocations = await tx.$queryRaw<
     { holder_id: number; owner_member_id: number }[]
@@ -206,7 +210,8 @@ async function checkout(
 
 export const ownerDecision = z.union([
   checkoutInput,
-  z.object({ ...decision, action: z.enum(['ACCEPT', 'DECLINE']) }).strict(),
+  z.object({ ...decision, action: z.literal('ACCEPT'), offerSha256: hash.optional() }).strict(),
+  z.object({ ...decision, action: z.literal('DECLINE') }).strict(),
 ]);
 export const vendorDecision = z.discriminatedUnion('action', [
   z.object({ ...decision, action: z.literal('WITHDRAW') }).strict(),
@@ -230,27 +235,6 @@ async function clock(tx: Tx) {
 }
 // Only the negotiated unit price replaces the published base price. Never
 // create a public revision, order, or payment from a negotiation response.
-function fingerprint(
-  row: Pick<
-    LicenseAgreement,
-    'public_id' | 'amount' | 'seats' | 'currency' | 'offered_at' | 'expires_at' | 'revision_id'
-  >,
-  channel: string,
-  terms: Prisma.JsonValue,
-) {
-  return termsDigest({
-    version: 1,
-    channel,
-    agreementId: row.public_id,
-    revisionId: row.revision_id,
-    terms,
-    amount: row.amount.toFixed(2),
-    currency: row.currency,
-    seats: row.seats,
-    offeredAt: row.offered_at.toISOString(),
-    expiresAt: row.expires_at.toISOString(),
-  });
-}
 export async function agreements(
   tx: Tx,
   p: Principal,
@@ -290,10 +274,10 @@ export async function agreements(
     take: 101,
     orderBy: { id: 'desc' },
   });
-  const available = product.active
+  const available = product.active && await policyScopeReady(tx, c.tenant, product.id, c.product)
     ? plans.flatMap((plan) => {
         const t = planInput.safeParse(plan.terms);
-        return t.success &&
+        return t.success && policyAvailable(plan, c.product, true) &&
           t.data.type === 'ENTERPRISE' &&
           t.data.price.currency === 'NGN' &&
           t.data.activation.limit !== null &&
@@ -311,9 +295,12 @@ export async function agreements(
       if (!lock) throw missing();
       const row = await tx.licenseAgreement.findFirst({ where: { ...where, id: lock.id } });
       if (!row) throw missing();
-      const plan = plans.find((plan) => plan.id === row.revision_id);
-      if (!plan || !available.some((a) => a.revisionId === plan.id)) throw conflict();
-      return checkout(tx, p, c, row, product, input, token, plan.terms);
+      const active = available.some((a) => a.revisionId === row.revision_id);
+      if (!active && input.action !== 'PAY_WALLET') throw conflict();
+      const plan = plans.find((r) => r.id === row.revision_id) ??
+        await tx.licensePlanRevision.findFirst({ where: { ...planKey, id: row.revision_id } });
+      if (!plan) throw conflict();
+      return checkout(tx, p, c, row, product, input, token, plan.terms, active);
     }
     const candidate = input.action === 'OFFER' ? randomUUID() : input.agreementId;
     const prior = await receipt(tx, p, 'AGREEMENT', token, JSON.stringify([channel, input]), candidate);
@@ -332,7 +319,8 @@ export async function agreements(
         offered_at: now,
         expires_at: new Date(+now + 86400000 * input.validDays),
       };
-      await tx.licenseAgreement.create({ data: { ...offer, digest: fingerprint(offer, channel, plan.terms) } });
+      const snapshot = { ...offer, offer_en_v1: enterpriseOfferText(offer, plan, org.name, product.name) };
+      await tx.licenseAgreement.create({ data: { ...snapshot, digest: agreementDigest(snapshot, channel, plan.terms) } });
     } else {
       const [lock] = await tx.$queryRaw<
         { id: number }[]
@@ -346,8 +334,10 @@ export async function agreements(
         const plan = plans.find((plan) => plan.id === row.revision_id);
         if (
           !plan ||
+          !row.offer_en_v1 ||
+          archivedAgreement(row.offer_en_v1).sha256 !== input.offerSha256 ||
           !available.some((a) => a.revisionId === plan.id) ||
-          fingerprint(row, channel, plan.terms) !== row.digest
+          agreementDigest(row, channel, plan.terms) !== row.digest
         )
           throw conflict();
       }
@@ -362,6 +352,7 @@ export async function agreements(
     }
     await audit(tx, p, `AGREEMENT_${input.action}`, undefined, {
       agreementId: candidate,
+      ...(input.action === 'ACCEPT' ? { offerSha256: input.offerSha256 } : {}),
       org: c.org,
       product: c.product,
     });
@@ -382,11 +373,11 @@ export async function agreements(
   const now = await clock(tx);
   const items = rows.slice(0, 20).map((row) => {
     const plan = revisions.find((r) => r.id === row.revision_id);
-    if (!plan || fingerprint(row, channel, plan.terms) !== row.digest) throw conflict();
+    if (!plan || agreementDigest(row, channel, plan.terms) !== row.digest) throw conflict();
     const terms = planInput.parse(plan.terms);
     const state =
       row.decision ??
-      (row.expires_at <= now ? 'EXPIRED' : available.some((a) => a.revisionId === plan.id) ? 'OFFERED' : 'UNAVAILABLE');
+      (row.expires_at <= now ? 'EXPIRED' : row.offer_en_v1 && available.some((a) => a.revisionId === plan.id) ? 'OFFERED' : 'UNAVAILABLE');
     const paid = redemptions.find((r) => r.agreement_id === row.id);
     return {
       ...(paid ? { redeemed: true, ...(!vendor ? { orderId: paid.order_id } : {}) } : {}),
@@ -399,6 +390,7 @@ export async function agreements(
         ? { canCheckout: true }
         : {}),
       agreementId: row.public_id,
+      ...(row.offer_en_v1 ? { document: archivedAgreement(row.offer_en_v1) } : {}),
       digest: row.digest,
       revision: plan.revision,
       terms: { ...terms, price: { amount: row.amount.toFixed(2), currency: row.currency } },

@@ -1,4 +1,6 @@
 'use client';
+import { AgreementText, type Agreement } from './AgreementText';
+import { PolicySummary } from './LegalPolicy';
 import Compatibility, { type Matrix } from '@/components/licensing/Compatibility';
 import { useEffect, useState } from 'react';
 import { field, human, label, Loading, muted, period, usePages } from './shared';
@@ -40,6 +42,7 @@ export function TermsView({ terms: t }: { terms: Terms }) {
           <p className={muted}>Only eligible rights can be renewed. Prices can change before renewal.</p>
         </div>
       )}
+      <PolicySummary policy={t.legalPolicy} />
       <p>{t.responsePolicy}</p>
       {t.delivery && (
         <p>
@@ -69,8 +72,8 @@ export function TermsView({ terms: t }: { terms: Terms }) {
     </div>
   );
 }
-export type Acceptance = { licenseRevisionId: number; acceptedTermsDigest: string };
-type Offer = { licenseRevisionId: number; termsDigest: string; terms: Terms; revision: number };
+export type Acceptance = { acceptedAgreementDigest?: string; licenseAcceptance: 'PERSONAL_V1'; licenseRevisionId: number; acceptedTermsDigest: string };
+type Offer = { agreement?: Agreement; licenseRevisionId: number; termsDigest: string; terms: Terms; revision: number };
 export type PackageChoice = { productId: number; licenseRevisionId: number; label: string; amount: number };
 export function licenseLineKey(i: CartItem) {
   return `${i.productId}:${i.licenseRevisionId ?? ''}`;
@@ -182,8 +185,11 @@ export function Offers({
             <Compatibility version={page.data.stable.version} matrix={page.data.stable.compatibility} />
           )}
           <TermsView terms={selected.terms} />
+          {accept && selected.agreement && <AgreementText agreement={selected.agreement} />}
           {(!packages || accept) && price !== Number(selected.terms.price.amount) ? (
             <p role="alert">This price does not match the license. Review the listing before checkout.</p>
+          ) : accept && selected.terms.legalPolicy && !selected.agreement ? (
+            <p role="alert">Agreement unavailable. Refresh before accepting these terms.</p>
           ) : accept ? (
             <label className="flex items-start gap-2 rounded-lg bg-orange-50 p-3 text-sm font-semibold">
               <input
@@ -191,12 +197,18 @@ export function Offers({
                 type="checkbox"
                 checked={
                   accepted?.licenseRevisionId === selected.licenseRevisionId &&
+                  accepted.acceptedAgreementDigest === selected.agreement?.sha256 &&
                   accepted.acceptedTermsDigest === selected.termsDigest
                 }
                 onChange={(e) =>
                   accept(
                     e.target.checked
-                      ? { licenseRevisionId: selected.licenseRevisionId, acceptedTermsDigest: selected.termsDigest }
+                      ? {
+                          licenseAcceptance: 'PERSONAL_V1',
+                          licenseRevisionId: selected.licenseRevisionId,
+                          acceptedTermsDigest: selected.termsDigest,
+                          ...(selected.agreement ? { acceptedAgreementDigest: selected.agreement.sha256 } : {}),
+                        }
                       : undefined,
                   )
                 }

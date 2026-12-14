@@ -144,4 +144,4 @@ Implemented one-time, two-party operator succession between existing verified co
 
 ### Wave D — external webhook pilot
 
-The separate [webhook outbox](database.md#migration-188--external-webhook-outbox), seller controls and [receiver contract](api.md#receiver-contract) are implemented for operator-approved development/test integrations. At-least-once processing with a finite failure queue, not exactly-once delivery. Live TLS, independent interoperability, retention, restore and production approvals remain open. No offline authorization was implemented; the offline revocation window still requires separate written approval.
+The separate [webhook outbox](database.md#migration-189--external-webhook-outbox), seller controls and [receiver contract](api.md#receiver-contract) are implemented for operator-approved development/test integrations. At-least-once processing with a finite failure queue, not exactly-once delivery. Live TLS, independent interoperability, retention, restore and production approvals remain open. No offline authorization was implemented; the offline revocation window still requires separate written approval.

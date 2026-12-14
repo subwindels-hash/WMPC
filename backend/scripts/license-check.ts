@@ -42,6 +42,10 @@ const migrations = [
   '20261213235959_license_workflow_compliance',
   '20261213235959_license_workflow_signals',
   '20261213235959_license_workflow_snapshots',
+  '20261214000000_license_acceptance',
+  '20261214001000_license_policy_review',
+  '20261214002000_license_archive',
+  '20261214003000_license_enterprise_archive',
 ];
 const tables = [
   'license_daily_observations',
@@ -77,6 +81,7 @@ const guards = [
   'license_support_cycles.support_cycle_guard',
   'license_changes.license_hook_outbox',
   'license_agreements.preserve_agreement',
+  'license_agreements.enterprise_archive',
   'license_keys.complete_license',
   'license_keys.preserve_license_unit',
   'license_changes.require_payment',
@@ -92,6 +97,8 @@ const guards = [
   'license_changes.seat_steward_guard',
   'license_changes.successor_guard',
   'license_lines.immutable_line',
+  'license_plan_revisions.policy_draft_only',
+  'license_plan_revisions.immutable_revision',
   'license_activations.activation_integrity',
   'product_download_records.preserve_delivery',
   'license_changes.enqueue_license_change',
@@ -152,7 +159,7 @@ async function schema(db: Client) {
   };
 }
 
-export async function health(db: Client, tenant: string) {
+async function runtimeScope(db: Client, tenant: string) {
   await db.query('SET LOCAL ROLE wmpc_runtime');
   await db.query(`SELECT set_config('app.tenant_id',$1,true), set_config('app.platform_role','',true)`, [tenant]);
   const role = await db.query(
@@ -161,6 +168,11 @@ export async function health(db: Client, tenant: string) {
   if (!role.rowCount) return { ok: false, issue: 'runtime_role' };
   const scope = await db.query('SELECT 1 FROM tenants WHERE id=$1', [tenant]);
   if (!scope.rowCount) return { ok: false, issue: 'tenant_not_visible' };
+}
+
+export async function health(db: Client, tenant: string) {
+  const issue = await runtimeScope(db, tenant);
+  if (issue) return issue;
   const {
     rows: [metrics],
   } = await db.query(
@@ -301,19 +313,20 @@ async function main() {
   if (
     mode === 'readiness'
       ? args.length !== 4 || !validId(tenant) || !validId(product) || !directory?.trim()
-      : mode === 'health'
+      : mode === 'health' || mode === 'contracts'
         ? args.length !== 2 || !validId(tenant)
         : args.length !== 1
   )
     return { ok: false, issue: 'arguments' };
   if (mode === 'config') return config();
-  if (mode !== 'schema' && mode !== 'health' && mode !== 'readiness') return { ok: false, issue: 'unknown_mode' };
+  if (mode !== 'schema' && mode !== 'health' && mode !== 'contracts' && mode !== 'readiness')
+    return { ok: false, issue: 'unknown_mode' };
   if (!process.env.DATABASE_URL) return { ok: false, issue: 'database_url_required' };
   return databaseCheck(mode, tenant, product, directory);
 }
 
 export async function databaseCheck(
-  mode: 'health' | 'schema' | 'readiness',
+  mode: 'health' | 'schema' | 'readiness' | 'contracts',
   tenant: string,
   product = '',
   directory = '',
@@ -328,6 +341,12 @@ export async function databaseCheck(
     await db.connect();
     await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     await db.query('SET LOCAL search_path = pg_catalog, public');
+    if (mode === 'contracts') {
+      const issue = await runtimeScope(db, tenant);
+      if (issue) return issue;
+      const { contractInventory } = await import('./license-contracts.js');
+      return await contractInventory(db, Number(tenant));
+    }
     if (mode === 'readiness') return await readiness(db, tenant, product, directory);
     return mode === 'schema' ? await schema(db) : await health(db, tenant);
   } finally {

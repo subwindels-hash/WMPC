@@ -1,3 +1,5 @@
+<?php
+
 // GENERATED FILE — DO NOT EDIT BY HAND.
 // Regenerate with:   npm --prefix backend run sdk:generate
 // Verify in CI with: npm --prefix backend run sdk:check
@@ -9050,9 +9052,9 @@ final class WmpcOperations
     }
 
     /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
-    public function licensing_get_me_licenses_id_renewals(string $id): mixed
+    public function licensing_get_me_licenses_id_renewals(string $id, array $query = []): mixed
     {
-        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/renewals', ['id' => $id]);
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/renewals', ['id' => $id], query: $query);
     }
 
     /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11426,9 +11428,9 @@ final class WmpcOperations
     }
 
     /** GET /api/v1/policies/policies/{policyId}/versions · operationId: policyManagement_listVersions · requires bearer JWT (tenant scoping server-side via RLS) */
-    public function policyManagement_listVersions(string $policyId): mixed
+    public function policyManagement_listVersions(string $policyId, array $query = []): mixed
     {
-        return $this->client->request('GET', '/api/v1/policies/policies/{policyId}/versions', ['policyId' => $policyId]);
+        return $this->client->request('GET', '/api/v1/policies/policies/{policyId}/versions', ['policyId' => $policyId], query: $query);
     }
 
     /** POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS) */

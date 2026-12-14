@@ -36,12 +36,11 @@ class Runner : HttpMessageHandler
             (HttpStatusCode)r[0].GetInt32()) { Content = new StringContent(r[1].GetString()!) };
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         var options =
             new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                                         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-        var suite = JsonSerializer.Deserialize<JsonElement>(Console.In.ReadToEnd());
         var pk = new byte[32];
         var sk = new byte[64];
         if (sodium_init() < 0 || crypto_sign_keypair(pk, sk) != 0)
@@ -54,6 +53,12 @@ class Runner : HttpMessageHandler
             return sig;
         }
         string publicKey = Convert.ToBase64String(pk).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        if (args.Length == 1 && args[0] == "sandbox")
+        {
+            Sandbox.Run(options, publicKey, Sign).GetAwaiter().GetResult();
+            return;
+        }
+        var suite = JsonSerializer.Deserialize<JsonElement>(Console.In.ReadToEnd());
         var config = suite.GetProperty("config").Deserialize<InstallationClient.Config>(
             options)! with { PublicKey = publicKey };
         if (!publicKey.Equals(InstallationExample.Connect(config, Sign).Descriptor()["publicKey"]))

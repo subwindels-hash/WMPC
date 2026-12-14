@@ -1,4 +1,4 @@
-import { installationUse } from './licensing';
+import { installationUse } from './licensing.js';
 
 export interface InstallationConfig {
   origin: string;
@@ -159,11 +159,24 @@ export class InstallationClient {
           typeof p.challenge === 'string' &&
           /^[a-f0-9]{64}$/.test(p.challenge),
       );
+      const replacement = 'replacement' in p ? record(p.replacement) : undefined;
+      if (replacement)
+        requireValid(
+          Object.keys(replacement).length === 2 &&
+            uuid(replacement.activationId) &&
+            replacement.environment === this.#config.environment,
+        );
       const data = record(
         await this.#post(
           '/activations',
           p.pairingId,
-          { pairingId: p.pairingId, installationId, productId, challenge: p.challenge },
+          {
+            pairingId: p.pairingId,
+            installationId,
+            productId,
+            challenge: p.challenge,
+            replacement,
+          },
           token,
         ),
       );

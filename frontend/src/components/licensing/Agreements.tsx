@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { AgreementText, type Agreement } from './AgreementText';
 import { TermsView } from './Offer';
 import {
   card,
@@ -19,6 +20,7 @@ import type { Terms } from './terms';
 
 type Revision = { revisionId: number; revision: number; terms: Terms };
 type Quote = {
+  document?: Agreement;
   agreementId: string;
   digest: string;
   revision: number;
@@ -245,7 +247,7 @@ export default function Agreements({ productId, onPurchase }: { productId?: numb
       {!data.items.length && <p className={muted}>No quotes yet.</p>}
       {data.items.map((q) => {
         const open = ['OFFERED', 'UNAVAILABLE'].includes(q.state);
-        const actions = vendor ? ['WITHDRAW'] : q.state === 'OFFERED' ? ['ACCEPT', 'DECLINE'] : ['DECLINE'];
+        const actions = vendor ? ['WITHDRAW'] : q.state === 'OFFERED' && q.document ? ['ACCEPT', 'DECLINE'] : ['DECLINE'];
         return (
           <article className="space-y-3 border-t pt-4" key={q.agreementId}>
             <div className="flex flex-wrap justify-between gap-2">
@@ -265,6 +267,12 @@ export default function Agreements({ productId, onPurchase }: { productId?: numb
               <summary className="cursor-pointer text-sm font-semibold">Review terms and coverage</summary>
               <TermsView terms={q.terms} />
             </details>
+            {q.document ? (
+              <AgreementText agreement={q.document} archived={confirm !== q.agreementId + 'ACCEPT'}
+                title={q.state === 'ACCEPTED' ? 'Accepted enterprise agreement' : 'Original enterprise offer'} />
+            ) : (
+              <p className={muted}>No text archive was saved for this quote.{open && ' Request a new quote to accept.'}</p>
+            )}
             {!vendor && q.orderId && (
               <p>
                 Purchased for {data.organization} ·{' '}
@@ -291,7 +299,8 @@ export default function Agreements({ productId, onPurchase }: { productId?: numb
                     <div key={kind} className="space-y-2 text-sm">
                       <p>
                         {human(kind)} the {q.terms.price.currency} {q.terms.price.amount} quote for {data.organization}?
-                        This decision cannot be changed.
+                        {kind === 'ACCEPT' && ' I accept this offer and refund policy on behalf of the organization.'}
+                        {' '}This decision cannot be changed.
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <button className={secondary} disabled={action.busy} onClick={() => setConfirm('')}>
@@ -300,7 +309,10 @@ export default function Agreements({ productId, onPurchase }: { productId?: numb
                         <button
                           className={primary}
                           disabled={action.busy}
-                          onClick={() => submit({ action: kind, agreementId: q.agreementId, digest: q.digest })}
+                          onClick={() => submit({
+                            action: kind, agreementId: q.agreementId, digest: q.digest,
+                            ...(kind === 'ACCEPT' ? { offerSha256: q.document?.sha256 } : {}),
+                          })}
                         >
                           Confirm {kind.toLowerCase()}
                         </button>

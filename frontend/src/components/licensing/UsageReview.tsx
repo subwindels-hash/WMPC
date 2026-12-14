@@ -1,4 +1,7 @@
 'use client';
+import { AgreementText, type Agreement } from './AgreementText';
+import { PolicySummary } from './LegalPolicy';
+import type { LegalPolicy } from './terms';
 import { useState } from 'react';
 import { type CaseHeaders, field, human, label, muted, Notice, primary, secondary, useAction, write } from './shared';
 
@@ -35,6 +38,7 @@ type Event = {
   reason?: string;
   grounds?: keyof typeof grounds;
   actorId?: number;
+  agreementSha256?: string;
   snapshot: {
     usage: { installations: number; environments: string[] };
     issues: string[];
@@ -44,12 +48,14 @@ type Event = {
   };
 };
 export type UsageCase = {
+  agreement?: Agreement;
+  evidenceUnavailable?: boolean;
   version: number;
   status: keyof typeof names;
   actions: Action[];
   licenseRevision: number;
   limit: number;
-  policy: { terms: string; originalLimit: number; planRevision: number; allowed: string[]; acceptedDigest: string };
+  policy: { legalPolicy?: LegalPolicy; terms: string; originalLimit: number; planRevision: number; allowed: string[]; acceptedDigest: string };
   items: Event[];
 };
 const list = (values: string[]) => values.map(human).join(', ') || 'None';
@@ -66,6 +72,7 @@ function Evidence({ event }: { event: Event }) {
       )}
       {event.expiresAt && <p>Exception ends {new Date(event.expiresAt).toLocaleString()}.</p>}
       {event.grounds && <p>Appeal: {grounds[event.grounds]}</p>}
+      {event.agreementSha256 && <p>Reviewed document SHA-256: <code>{event.agreementSha256}</code></p>}
       {event.actorId && (
         <p className={muted}>
           Actor #{event.actorId}
@@ -109,6 +116,7 @@ export default function UsageReview({
       </p>
       <div className="space-y-2 rounded-xl bg-slate-50 p-4">
         <h4 className="font-semibold">Purchased terms · revision {policy.planRevision}</h4>
+        <PolicySummary policy={policy.legalPolicy} />
         <p className="whitespace-pre-wrap">{policy.terms}</p>
         <p>
           Original slots: {policy.originalLimit} · Current slots: {data.limit}
@@ -195,7 +203,10 @@ export default function UsageReview({
           </button>
         </form>
       )}
-      {headers && status === 'APPEAL' && !actions.length && (
+      {headers && data.evidenceUnavailable && (
+        <p role="alert">The purchase receipt could not be verified. Escalate the evidence mismatch before deciding.</p>
+      )}
+      {headers && status === 'APPEAL' && !actions.length && !data.evidenceUnavailable && (
         <p>A different authorized reviewer must decide this appeal.</p>
       )}
       {headers && actions.length > 0 && (
@@ -206,11 +217,20 @@ export default function UsageReview({
             const form = new FormData(e.currentTarget);
             void submit({
               action: decision,
+              ...(data.agreement ? { agreementSha256: data.agreement.sha256 } : {}),
               reason: form.get('reason'),
               ...(decision === 'EXCEPTION' ? { days: Number(form.get('days')) } : {}),
             });
           }}
         >
+          {data.agreement && (
+            <div key={data.agreement.sha256} className="space-y-3">
+              <AgreementText agreement={data.agreement} archived />
+              <label className="flex items-start gap-2">
+                <input type="checkbox" required /> I reviewed the archived agreement for this appeal.
+              </label>
+            </div>
+          )}
           <label className={label}>
             Review decision
             <select required className={field} value={decision} onChange={(e) => setDecision(e.target.value)}>

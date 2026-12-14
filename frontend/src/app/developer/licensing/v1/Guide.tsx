@@ -1,21 +1,51 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { installationUse } from '../../../../../../sdk/typescript/src/licensing';
+import Bundle from './Bundle';
+import { catalogue, type Language } from './packages';
 import ref from './reference.json';
 import styles from './guide.module.css';
 
 const sections = [
+  ['sdk', 'Installation SDKs'],
   ['start', 'Quickstart'],
   ['sandbox', 'Decision simulator'],
-  ['sdk', 'Installation SDKs'],
   ['auth', 'Request signing'],
   ['reference', 'Endpoint reference'],
   ['webhooks', 'Webhooks'],
-  ['errors', 'Error recovery'],
+  ['errors', 'Troubleshooting'],
   ['changes', 'Changelog'],
 ];
+
+function Navigation() {
+  const [active, setActive] = useState('sdk');
+  useEffect(() => {
+    const targets = sections.map(([id]) => document.getElementById(id));
+    const update = () => {
+      const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
+      const past = targets.filter((el) => el && el.getBoundingClientRect().top < 120);
+      setActive(bottom && window.scrollY > 0 ? 'changes' : (past.at(-1)?.id ?? 'sdk'));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+  return (
+    <nav aria-label="Licensing guide">
+      <b>
+        Licensing <span>v1</span>
+      </b>
+      {sections.map(([id, title]) => (
+        <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined}>
+          {title}
+        </a>
+      ))}
+      <Link href="/support">Get support ↗</Link>
+    </nav>
+  );
+}
 
 function Layers() {
   return (
@@ -51,7 +81,7 @@ function Layers() {
   );
 }
 
-function Code({ text, label }: { text: string; label: string }) {
+function Code({ text, label, filename }: { text: string; label: string; filename?: string }) {
   const [feedback, setFeedback] = useState('Copy');
   async function copy() {
     try {
@@ -64,7 +94,16 @@ function Code({ text, label }: { text: string; label: string }) {
   return (
     <div className={styles.code}>
       <div>
-        {label}
+        <span>{label}</span>
+        {filename && (
+          <a
+            download={filename}
+            href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
+            aria-label={`Download ${filename}`}
+          >
+            Download example ↓
+          </a>
+        )}
         <button type="button" onClick={copy} aria-live="polite">
           {feedback}
         </button>
@@ -83,7 +122,9 @@ const outcomes = {
 };
 function Simulator() {
   const [scenario, setScenario] = useState('Active');
-  const active = scenario === 'Active';
+  const active = scenario === 'Active' || scenario === 'Use only';
+  const [showRequest, setShowRequest] = useState(false);
+  const check = ref.operations.find((op) => op.id === 'check')!;
   const status = scenario === 'Outage' ? 503 : 200;
   const body =
     status === 503
@@ -96,6 +137,8 @@ function Simulator() {
             status: active ? 'ACTIVE' : 'EXPIRED',
             use: { allowed: active },
             activation: { bindingValid: active },
+            support: { allowed: scenario === 'Active' },
+            updates: { allowed: scenario === 'Active' },
           },
         };
   const result = installationUse(status, body, ref);
@@ -107,16 +150,43 @@ function Simulator() {
         credentials or network requests.
       </p>
       <div className={styles.switch} role="group" aria-label="Response fixture">
-        {['Active', 'Expired', 'Outage'].map((name) => (
+        {['Active', 'Use only', 'Expired', 'Outage'].map((name) => (
           <button key={name} aria-pressed={scenario === name} onClick={() => setScenario(name)}>
             {name}
           </button>
         ))}
       </div>
       <div className={styles.result} role="status">
-        <strong>{result}</strong> {outcomes[result]}
+        <strong>{result}</strong>{' '}
+        {scenario === 'Use only' ? 'Allow use, but do not offer support or updates.' : outcomes[result]}
       </div>
-      <Code key={scenario} label={`HTTP ${status} · Response excerpt`} text={JSON.stringify(body, null, 2)} />
+      <div className={styles.switch} role="group" aria-label="Example message">
+        <button type="button" aria-pressed={showRequest} onClick={() => setShowRequest(true)}>
+          Request
+        </button>
+        <button type="button" aria-pressed={!showRequest} onClick={() => setShowRequest(false)}>
+          Response
+        </button>
+      </div>
+      {showRequest ? (
+        <Code
+          key="request"
+          label={`${check.method} ${ref.base}${check.path}`}
+          text={JSON.stringify(check.body, null, 2)}
+        />
+      ) : (
+        <Code
+          key={scenario}
+          label={`HTTP ${status} · Response excerpt`}
+          text={JSON.stringify(body, null, 2)}
+        />
+      )}
+      {showRequest && (
+        <p>
+          Body only. A live call requires <a href="#auth">installation proof</a>. Changing scenarios changes
+          the response, not the request.
+        </p>
+      )}
       <details>
         <summary>TypeScript decision reader</summary>
         <p>
@@ -130,24 +200,117 @@ function Simulator() {
 }
 
 function SdkExamples() {
-  const [language, setLanguage] = useState<keyof typeof ref.examples>('TypeScript');
+  // The static guide is readable before hydration, but SDK changes need React.
+  const [ready, setReady] = useState(false);
+  const [language, setLanguage] = useState<Language>('TypeScript');
+  useEffect(() => {
+    // Preserve only a public SDK slug across reloads and locale-provider remounts.
+    const readLanguage = () => {
+      const id = new URLSearchParams(window.location.search).get('sdk');
+      setLanguage(
+        (Object.keys(catalogue) as Language[]).find((name) => catalogue[name].id === id) ?? 'TypeScript',
+      );
+    };
+    readLanguage();
+    setReady(true);
+    window.addEventListener('popstate', readLanguage);
+    return () => window.removeEventListener('popstate', readLanguage);
+  }, []);
+  function choose(name: Language) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('sdk', catalogue[name].id);
+    window.history.replaceState(null, '', url);
+    setLanguage(name);
+  }
   const example = ref.examples[language];
+  const sdk = catalogue[language];
+  const version = language === 'Python' ? ref.release.wheelVersion : ref.release.version;
   return (
     <section id="sdk">
-      <h2>Installation SDKs</h2>
+      <div className={styles.heading}>
+        <h2>Installation SDKs</h2>
+        <a href="#changes">Release history ↗</a>
+      </div>
       <p>
-        Choose a server-side example from the SDK source tree. Each client uses an installation signer, not a
-        customer login.
+        Choose your server runtime. All five clients sign requests with an installation key, not a customer
+        login.
       </p>
-      <div className={styles.switch} role="group" aria-label="SDK language">
-        {(Object.keys(ref.examples) as (keyof typeof ref.examples)[]).map((name) => (
-          <button key={name} aria-pressed={language === name} onClick={() => setLanguage(name)}>
+      <div className={styles.languages} role="group" aria-label="SDK language">
+        {(Object.keys(catalogue) as Language[]).map((name) => (
+          <button
+            type="button"
+            disabled={!ready}
+            key={name}
+            aria-pressed={language === name}
+            onClick={() => choose(name)}
+          >
+            <span aria-hidden="true" data-id={catalogue[name].id}>
+              {catalogue[name].mark}
+            </span>
             {name}
           </button>
         ))}
       </div>
-      <p aria-live="polite">{example.runtime}</p>
-      <Code key={language} label={example.path} text={example.code} />
+      <div className={styles.package}>
+        <div aria-live="polite">
+          <div className={styles.identity}>
+            <h3>{sdk.name}</h3>
+            <span>
+              {sdk.format} · {version}
+            </span>
+            <b>Unpublished</b>
+          </div>
+          <p>{example.runtime}</p>
+        </div>
+        <Code
+          key={language}
+          label={
+            language === '.NET' ? 'Install from a verified native bundle' : 'Use a verified local package'
+          }
+          text={sdk.install}
+        />
+        <p>{sdk.note}</p>
+        <Bundle language={language} />
+      </div>
+      <details>
+        <summary>Run {language} in the local sandbox</summary>
+        <p>
+          Use a clean, non-root Linux x64 development checkout. These commands test the source clients, not an
+          uploaded package. Install backend dependencies and generate the Prisma client first. Do not use
+          production settings or dotenv files.
+        </p>
+        <p>{sdk.setup}</p>
+        <p>
+          For guided checks, run <code>npm run -s license:dashboard</code> from <code>backend/</code> with
+          OpenSSL installed. Open port 4173 at <code>/?sdk={sdk.id}#integration</code>. Start the five-minute
+          run, follow each check and download the diagnostic report before ending the session.
+        </p>
+        <p>
+          To track checks for a test application, start at <code>/?sdk={sdk.id}#applications</code> on the
+          same dashboard instead. Register a synthetic product configuration, run its checks and end the
+          session to verify cleanup. Reviews are temporary and cannot grant production access.
+        </p>
+        <Code
+          key={sdk.id}
+          label="Repository root · two independent runs"
+          text={`cd backend\nnpm run -s license:sandbox -- sdk-${sdk.id}\nnpm run -s license:sandbox -- https-${sdk.id}`}
+        />
+        <p>
+          For all five clients, run <code>npm run -s license:conformance</code> from <code>backend/</code>{' '}
+          after preparing every runtime.
+        </p>
+        <p>
+          The first run injects a test transport. The second uses local HTTPS and requires OpenSSL. Check for
+          exit zero, the requested name in <code>passed</code>, <code>reset: true</code> and{' '}
+          <code>productionAuthorized: false</code>. <a href="#errors">Diagnose failures</a>.
+        </p>
+      </details>
+      <Code
+        key={example.path}
+        label={example.path}
+        filename={example.path.split('/').at(-1)}
+        text={example.code}
+      />
       <details>
         <summary>Configure and use the client</summary>
         <p>
@@ -240,6 +403,57 @@ function Reference() {
   );
 }
 
+const issues = {
+  '401 · Invalid proof':
+    'Compare the clock, tenant, request URL and exact signed bytes. Use the pairing ID at activation and the activation ID afterward.',
+  '409 · Conflict or replay':
+    'For REPLAY sign again with a fresh nonce, keeping the same body and idempotency key. For a seat conflict, check activation history before releasing or replacing a binding.',
+  '410 · Expired or consumed':
+    'Start a new pairing for an expired challenge. For interrupted downloads, reconcile history before requesting a new grant. Never reuse a consumed grant.',
+  '429 / 503 · Temporarily unavailable':
+    'Honor Retry-After. Use bounded backoff with jitter. Do not infer a denial or grant offline access.',
+  'Package checksum mismatch':
+    'Stop installation. Confirm the exact version and trusted manifest digest with the build owner. Replace the whole bundle before trying again.',
+  CHECK_VECTORS_AND_BUILD:
+    'Rebuild the runners and run npm run licensing-sdk:check in backend. A missing or skipped client does not count as a pass.',
+  CHECK_RUNTIME_AND_WORKER:
+    'Confirm the runtime link or Python virtual environment works without shell settings. Rebuild the Java and .NET runners after source changes.',
+  CHECK_LOCAL_STORAGE:
+    'Check the embedded PostgreSQL dependency, migrations, loopback queue and temporary directory permissions.',
+  CHECK_HTTPS_AND_LIFECYCLE:
+    'Compare the sdk and https scenarios for the same language. Check OpenSSL and runtime trust settings. Never disable certificate verification.',
+  RESET_NOT_CONFIRMED:
+    'Check whether provisioning started. If it did, confirm that temporary storage and worker processes were removed before retrying.',
+};
+
+function Diagnostics() {
+  const [issue, setIssue] = useState<keyof typeof issues>('401 · Invalid proof');
+  return (
+    <section id="errors">
+      <h2>Troubleshooting</h2>
+      <p>
+        Choose the status or diagnostic from your run. Never paste license keys, signed requests or session
+        tokens into support reports.
+      </p>
+      <label>
+        Integration issue
+        <select value={issue} onChange={(event) => setIssue(event.target.value as keyof typeof issues)}>
+          {Object.keys(issues).map((key) => (
+            <option key={key}>{key}</option>
+          ))}
+        </select>
+      </label>
+      <div className={styles.result} role="status">
+        {issues[issue]}
+      </div>
+      <p>
+        Use, support and updates can expire separately. Send the owner to{' '}
+        <Link href="/library/licenses">My Licenses</Link> to renew, then check again.
+      </p>
+    </section>
+  );
+}
+
 export default function Guide() {
   return (
     <div className={styles.guide}>
@@ -252,17 +466,7 @@ export default function Guide() {
         </div>
       </header>
       <div className={styles.layout}>
-        <nav aria-label="Licensing guide">
-          <b>
-            Licensing <span>v1</span>
-          </b>
-          {sections.map(([id, title]) => (
-            <a key={id} href={`#${id}`}>
-              {title}
-            </a>
-          ))}
-          <Link href="/support">Get support ↗</Link>
-        </nav>
+        <Navigation />
         <main>
           <div className={styles.hero}>
             <div>
@@ -272,11 +476,12 @@ export default function Guide() {
                 Connect your software to WMPC, bind a license to an installation and check what the customer
                 can use.
               </p>
-              <a href="#sandbox">Try simulator →</a>
-              <a href="#reference">View endpoints</a>
+              <a href="#sdk">Explore SDKs →</a>
+              <a href="#sandbox">Try simulator</a>
             </div>
             <Layers />
           </div>
+          <SdkExamples />
           <section id="start">
             <h2>Quickstart</h2>
             <p>
@@ -306,7 +511,6 @@ export default function Guide() {
             </ol>
           </section>
           <Simulator />
-          <SdkExamples />
           <section id="auth">
             <h2>Request signing</h2>
             <p>
@@ -375,26 +579,16 @@ export default function Guide() {
               redeliver. Manual replays keep the same delivery ID.
             </p>
           </section>
-          <section id="errors">
-            <h2>Error recovery</h2>
-            <p>
-              <b>401 / 409</b> — Check identity, clock and exact bytes. For REPLAY use fresh proof. Reconcile
-              other conflicts before retrying.
-            </p>
-            <p>
-              <b>410</b> — Start a new pairing or request a new download grant. Never reuse a consumed grant.
-            </p>
-            <p>
-              <b>429 / 503</b> — Honor Retry-After and use bounded backoff with jitter. A timeout is not a
-              license decision. Never log tokens, keys, grants or signed requests.
-            </p>
-            <p>
-              Use, support and updates can expire separately. Send the owner to{' '}
-              <Link href="/library/licenses">My Licenses</Link> to renew, then check again.
-            </p>
-          </section>
+          <Diagnostics />
           <section id="changes">
             <h2>Changelog</h2>
+            {ref.release.history.map((entry) => (
+              <div key={entry.version}>
+                <h3>SDK {entry.version} · Release candidate</h3>
+                <p>{entry.summary}</p>
+                <p>{entry.upgrade}</p>
+              </div>
+            ))}
             <p>
               <b>13 December 2026 · v1 preview</b> — Online installation clients for TypeScript,
               PHP/WordPress, Python, Java and .NET. No listed operations are deprecated.

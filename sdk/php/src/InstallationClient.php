@@ -140,9 +140,15 @@ final class InstallationClient
             self::ensure(($pairing['canonicalTarget'] ?? null) === ($c['host'] ?? 'device:' . $c['installationId'])
                 && self::matches(self::UUID, $pairing['pairingId'] ?? null)
                 && self::matches(self::HEX, $pairing['challenge'] ?? null));
+            $link = $pairing['replacement'] ?? null;
+            if (array_key_exists('replacement', $pairing)) {
+                self::ensure(is_array($link) && count($link) === 2 && self::matches(self::UUID, $link['activationId'] ?? null)
+                    && ($link['environment'] ?? null) === $c['environment']);
+            }
             $d = $this->post('/activations', $pairing['pairingId'], [
                 'pairingId' => $pairing['pairingId'], 'installationId' => $c['installationId'],
                 'productId' => $c['productId'], 'challenge' => $pairing['challenge'],
+                ...($link === null ? [] : ['replacement' => $link]),
             ], $token);
             self::ensure(($d['decision']['productId'] ?? null) === $c['productId']
                 && self::matches(self::UUID, $d['activationId'] ?? null)
@@ -203,8 +209,19 @@ final class InstallationClient
         return $m;
     }
 
-    /** No extraction, execution, redirects or automatic retries. */
-    public function downloadUpdate(array $binding, string $installedVersion, string $pinnedKey, string $channel = 'stable'): ?array
+    private static function summary(array $m): array
+    {
+        return ['version' => $m['version'], 'versionId' => $m['versionId'], 'sha256' => $m['sha256']];
+    }
+
+    /** Verify availability without issuing or consuming a download grant. */
+    public function previewUpdate(array $binding, string $installedVersion, string $pinnedKey, string $channel = 'stable'): ?array
+    {
+        $m = $this->verifiedUpdate($binding, $installedVersion, $pinnedKey, $channel);
+        return $m === null ? null : self::summary($m);
+    }
+
+    private function verifiedUpdate(array $binding, string $installedVersion, string $pinnedKey, string $channel = 'stable'): ?array
     {
         try {
             $activationId = $binding['activationId'] ?? '';
@@ -217,7 +234,20 @@ final class InstallationClient
             foreach (['available','compatible','eligible'] as $field) self::ensure(is_bool($d[$field] ?? null));
             self::ensure(($d['updates']['allowed'] ?? null) === $d['eligible']);
             if (!$d['available'] || !$d['compatible'] || !$d['eligible']) return null;
-            $m = $this->manifest($d, $installedVersion, $pinnedKey, $channel);
+            return $this->manifest($d, $installedVersion, $pinnedKey, $channel);
+        } catch (Throwable) { throw new RuntimeException(self::ERROR); }
+    }
+
+    /** Revalidate a previously displayed release before requesting its grant. */
+    public function downloadUpdate(array $binding, string $installedVersion, string $pinnedKey,
+        string $channel = 'stable', ?array $expected = null): ?array
+    {
+        try {
+            $m = $this->verifiedUpdate($binding, $installedVersion, $pinnedKey, $channel);
+            if ($m === null) return null;
+            if ($expected !== null) self::ensure(self::summary($m) === $expected);
+            $activationId = $binding['activationId'];
+            $licenseId = $binding['licenseId'];
             $versionId = $m['versionId'];
             $g = $this->post('/downloads', $activationId, compact('licenseId','versionId','activationId'), self::requestId());
             foreach (['size','sha256','version'] as $field) self::ensure(($g[$field] ?? null) === $m[$field]);

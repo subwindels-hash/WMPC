@@ -181,7 +181,7 @@ export default function DeveloperPortal() {
 
     {/* ---------------- Gift Card API ---------------- */}
     <Section id="gift-card-api" title="Gift Card API Documentation">
-      <p className={P}><Link href="/developer/licensing/v1" className="font-semibold underline">Licensing API v1</Link> — installation quickstart, signed requests and decision simulator.</p>
+      <p className={P}><Link href="/developer/licensing/v1" className="font-semibold underline">Licensing API v1</Link> — explore the <Link href="/developer/licensing/v1#sdk" className="font-semibold underline">SDK catalogue</Link>, sandbox commands and decision simulator.</p>
       <p className={P}>The complete reviewed contract — request/response schemas, parameters and copy-ready examples — is in the <Link href="/developer/api" className="font-semibold underline">API Documentation</Link>. An importable OpenAPI artifact is served at <code className="rounded bg-slate-100 px-1">/developer/api/openapi.json</code> (usable in Postman, Swagger UI and similar tools).</p>
       <div className={`${CODE} whitespace-pre`}>{`POST   /api/v1/gift-cards                          issue a card (Idempotency-Key required)
 GET    /api/v1/gift-cards/{id}                  permitted card details (never the code)

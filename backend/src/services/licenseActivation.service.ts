@@ -1,4 +1,5 @@
-import { rotationEnabled } from '../config/licenseRollout.js';
+import { licensePattern } from '../config/licenseProfile.js';
+import { replacementEnabled, rotationEnabled } from '../config/licenseRollout.js';
 import type { StepUpClaims } from './identitySecurity/stepUp.service.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { domainToASCII } from 'node:url';
@@ -7,7 +8,7 @@ import { z } from 'zod';
 import { type LicenseActivation, Prisma } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { installationKey } from '../middleware/installationProof.middleware.js';
-import { sealKey, keyMaterial, paid, scanStates, termsSchema } from './licensing.service.js';
+import { archivedAgreement, acceptanceStatement, checkoutDigest, packageDigest, planInput, personalReceipt, sealKey, keyMaterial, paid, scanStates, termsSchema } from './licensing.service.js';
 
 type Tx = Prisma.TransactionClient;
 export type Principal = {
@@ -31,15 +32,18 @@ export const verification = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^WIND(-[A-Z2-7]{4}){8}$/),
+      .regex(licensePattern),
     productId: z.number().int().positive(),
   })
   .strict();
+const environment = z.enum(['PRODUCTION', 'STAGING', 'DEVELOPMENT', 'LOCALHOST']);
+const replacement = z.object({ activationId: z.string().uuid().toLowerCase(), environment }).strict();
 export const pairing = verification
   .extend({
     installationId: z.string().uuid().toLowerCase(),
     publicKey: z.string().length(43),
-    environment: z.enum(['PRODUCTION', 'STAGING', 'DEVELOPMENT', 'LOCALHOST']),
+    environment,
+    replacesActivationId: z.string().uuid().toLowerCase().optional(),
     host: z.string().min(1).max(254).optional(),
     installedVersion: z.string().min(1).max(80).optional(),
   })
@@ -48,6 +52,7 @@ export const redemption = z
   .object({
     pairingId: z.string().uuid(),
     challenge: z.string().length(64),
+    replacement: replacement.optional(),
     installationId: z.string().uuid().toLowerCase(),
     productId: z.number().int().positive(),
   })
@@ -178,7 +183,9 @@ export async function licenseState(
     ).length
   )
     throw missing();
-  const line = await tx.licenseLine.findUniqueOrThrow({ where: { id: ref.base_line_id, tenant_id } });
+  // Installation and entitlement checks do not need the archived document.
+  const line = await tx.licenseLine.findUniqueOrThrow({ where: { id: ref.base_line_id, tenant_id },
+    omit: { agreement_en_v1: true } });
   await tx.$queryRaw`SELECT id FROM orders WHERE tenant_id=${tenant_id} AND id=${line.order_id} FOR SHARE`;
   await tx.$queryRaw`SELECT id FROM license_keys WHERE tenant_id=${tenant_id} AND id=${ref.id} FOR UPDATE`;
   const key = await tx.licenseKey.findFirst({
@@ -435,6 +442,13 @@ export async function receipt(
   return prior.resource_id;
 }
 
+// Keep existing challenges compatible. A linked pairing cannot be redeemed
+// as an ordinary one or relabelled for a different environment.
+function challengeDigest(challenge: string, link?: z.infer<typeof replacement>) {
+  return sha(link ? JSON.stringify(['replace:v1', challenge, link.activationId, link.environment]) : challenge);
+}
+const replacementReceipt = { principal: 'INSTALLATION:0', operation: 'REPLACEMENT_V1' };
+
 export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<typeof pairing>, token: string) {
   const state = await licenseState(tx, p, { publicId: id, key: input.key, productId: input.productId });
   if (!state.decision.use.allowed) throw blocked();
@@ -442,6 +456,21 @@ export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<type
     throw createError(403, 'ENVIRONMENT_DENIED', 'Environment not permitted');
   installationKey(input.publicKey);
   const target = canonicalTarget(input, ['SINGLE_SITE', 'MULTI_SITE'].includes(state.terms.type));
+  const link = input.replacesActivationId
+    ? { activationId: input.replacesActivationId, environment: input.environment }
+    : undefined;
+  if (link) {
+    if (!replacementEnabled(p.tenant, input.productId)) throw missing();
+    const source = await tx.licenseActivation.findFirst({
+      where: { ...state.epochScope, id: link.activationId, opened_at: { not: null } },
+      select: { closed_at: true, installation_id: true, public_key: true },
+    });
+    if (!source) throw missing();
+    if (!source.closed_at || source.installation_id === input.installationId || source.public_key === input.publicKey)
+      throw conflict();
+    if (await tx.licenseRequest.findFirst({ where: { ...state.epochScope, ...replacementReceipt, token: link.activationId } }))
+      throw createError(409, 'ALREADY_REPLACED', 'Refresh the installation history');
+  }
   const candidate = randomUUID();
   const previous = await receipt(tx, p, 'PAIR', token, JSON.stringify([id, input]), candidate);
   const pairingId = previous ?? candidate;
@@ -462,12 +491,12 @@ export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<type
           installed_version: input.installedVersion,
           target_digest: hmac(`target:${id}:${target}`),
           target_envelope: sealTarget(target, pairingId),
-          challenge_digest: sha(challenge),
+          challenge_digest: challengeDigest(challenge, link),
           expires_at: new Date(+now + 300000),
         },
       });
   if (!row || row.opened_at || row.expires_at <= now) throw createError(410, 'GRANT_EXPIRED', 'Request a new pairing');
-  if (!previous) await audit(tx, p, 'PAIR', state.key.id, { pairingId });
+  if (!previous) await audit(tx, p, 'PAIR', state.key.id, { pairingId, ...(link ? { replacesActivationId: link.activationId } : {}) });
   return {
     tenantId: p.tenant,
     productId: input.productId,
@@ -475,6 +504,7 @@ export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<type
     pairingId,
     challenge,
     canonicalTarget: target,
+    ...(link ? { replacement: link } : {}),
     expiresAt: row.expires_at,
   };
 }
@@ -486,17 +516,19 @@ export async function redeem(tx: Tx, p: Principal, unit: number, input: z.infer<
   });
   if (!row || row.closed_at) throw missing();
   if (!state.decision.use.allowed) throw blocked();
+  if (input.replacement && !replacementEnabled(p.tenant, input.productId)) throw missing();
   const previous = await receipt(tx, p, `ACTIVATE:${row.id}`, token, JSON.stringify(input), row.id);
   if (row.opened_at) {
     if (!previous) throw createError(409, 'REPLAY', 'Pairing already consumed');
     return { activationId: row.id, decision: state.decision };
   }
-  if (row.expires_at <= state.decision.asOf || row.challenge_digest !== sha(input.challenge))
+  if (row.expires_at <= state.decision.asOf || row.challenge_digest !== challengeDigest(input.challenge, input.replacement))
     throw createError(410, 'GRANT_EXPIRED', 'Invalid or expired challenge');
   const existing = await tx.licenseActivation.findFirst({
     where: { ...state.open, OR: [{ installation_id: row.installation_id }, { target_digest: row.target_digest }] },
   });
   if (existing) {
+    if (input.replacement) throw conflict();
     if (
       existing.installation_id !== row.installation_id ||
       existing.target_digest !== row.target_digest ||
@@ -508,6 +540,14 @@ export async function redeem(tx: Tx, p: Principal, unit: number, input: z.infer<
   }
   if (!state.decision.activation.canAdd)
     throw createError(409, 'ACTIVATION_LIMIT', 'Deactivate an installation before adding another');
+  if (input.replacement) {
+    // One successor across all competing proof holders. A rolled-back
+    // redemption must not consume the link. Normal activation retries exit above.
+    await receipt(tx, { ...p, actor: 0 }, replacementReceipt.operation, input.replacement.activationId, row.id, row.id);
+    await audit(tx, p, 'INSTALLATION_REPLACED', unit, {
+      priorActivationId: input.replacement.activationId, activationId: row.id, environment: row.environment,
+    });
+  }
   await tx.licenseActivation.update({
     where: { id: row.id },
     data: { opened_at: state.decision.asOf, challenge_digest: null },
@@ -547,6 +587,36 @@ export async function release(tx: Tx, p: Principal, id: string, reason: string, 
   };
 }
 
+// Only the original personal purchaser sees the receipt. Effective terms can
+// differ after a paid upgrade, so resolve the base revision independently.
+export async function purchaseRecord(tx: Tx, state: State) {
+  const { line } = state;
+  const tenant_id = line.tenant_id;
+  const plan = await tx.licensePlanRevision.findUniqueOrThrow({ where: { tenant_id, id: line.revision_id } });
+  const parsed = planInput.safeParse(plan.terms);
+  const terms = parsed.success ? parsed.data : termsSchema.parse(plan.terms);
+  const base = { revision: plan.revision, units: line.units, terms };
+  if (!line.acceptance_v1 && !line.accepted_at) return { ...base, status: 'HISTORICAL' as const };
+  if (!line.acceptance_v1 || !line.accepted_at) return { ...base, status: 'REVIEW' as const };
+  const item = await tx.orderItem.findUniqueOrThrow({
+    where: { tenant_id, id: line.order_item_id }, select: { license_quote_digest: true },
+  });
+  const release = line.purchased_version_id ? await tx.productVersion.findUniqueOrThrow({
+    where: { tenant_id, id: line.purchased_version_id }, select: { id: true, compatibility: true },
+  }) : null;
+  const quote = item.license_quote_digest
+    ? packageDigest(state.decision.productId, line.revision_id, plan.terms, release)
+    : checkoutDigest(plan.terms, release);
+  if (item.license_quote_digest && item.license_quote_digest !== quote) return { ...base, status: 'REVIEW' as const };
+  const { agreement_en_v1 } = await tx.licenseLine.findUniqueOrThrow({
+    where: { tenant_id, id: line.id }, select: { agreement_en_v1: true },
+  });
+  const digest = personalReceipt({ ...line, agreement_en_v1, accepted_at: line.accepted_at }, quote);
+  if (digest !== line.acceptance_v1) return { ...base, status: 'REVIEW' as const };
+  return { ...base, status: 'PERSONAL_V1' as const, acceptedAt: line.accepted_at, statement: acceptanceStatement, digest,
+    ...(agreement_en_v1 ? { agreement: archivedAgreement(agreement_en_v1) } : {}) };
+}
+
 export async function history(tx: Tx, p: Principal, id: string, cursor?: string) {
   const state = await licenseState(tx, p, { publicId: id });
   if (
@@ -560,6 +630,12 @@ export async function history(tx: Tx, p: Principal, id: string, cursor?: string)
     take: 26,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
+  const links = p.scope === 'OWNER' && replacementEnabled(p.tenant, state.decision.productId)
+    ? await tx.licenseRequest.findMany({
+        where: { ...state.epochScope, ...replacementReceipt, token: { in: rows.map((r) => r.id) } },
+        select: { token: true, resource_id: true },
+      })
+    : undefined;
   const admin =
     p.scope === 'ADMIN'
       ? {
@@ -624,6 +700,8 @@ export async function history(tx: Tx, p: Principal, id: string, cursor?: string)
             rotationEnabled(p.tenant) && state.standing
               ? { availableAt: availableAt(state), verified: !!(await verifiedOwner(tx, p)) }
               : null,
+          ...(state.line.customer_id === p.actor && !state.line.agreement_id
+            ? { purchaseRecord: await purchaseRecord(tx, state) } : {}),
           terms: state.snapshot,
           revision: state.planRevision,
           paymentHold: !state.validPayment,
@@ -633,6 +711,7 @@ export async function history(tx: Tx, p: Principal, id: string, cursor?: string)
     nextCursor: rows.length > 25 ? rows[24].id : null,
     items: rows.slice(0, 25).map((row) => ({
       activationId: row.id,
+      ...(links && row.closed_at ? { replacedBy: links.find((link) => link.token === row.id)?.resource_id ?? null } : {}),
       installationId: p.scope === 'ADMIN' ? undefined : row.installation_id,
       target: readTarget(row),
       environment: row.environment,

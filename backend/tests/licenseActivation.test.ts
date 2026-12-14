@@ -1,6 +1,7 @@
+import { sandbox } from '../src/config/licenseProfile.js';
 import { Client } from 'pg';
-import { health, readiness } from '../scripts/license-check.js';
-import {sweep} from '../src/services/licenseMandate.service.js';
+import { databaseCheck, health, readiness } from '../scripts/license-check.js';
+import {sweep, supportDocument} from '../src/services/licenseMandate.service.js';
 import { verifyLicenseWebhook } from '../../sdk/typescript/src/webhook';
 import {dispatchLicenseWebhooks,type WebhookRequest} from '../src/services/licenseWebhook.service.js';
 import { reconcileRefunds } from '../src/services/adminLicensing.service.js';
@@ -22,8 +23,9 @@ import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from '../src/middleware/databaseContext.middleware.js';
 import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { customer360Routes } from '../src/routes/customer360.routes.js';
+import { policyManagementRoutes } from '../src/routes/policyManagement.routes.js';
 import { licensingRoutes } from '../src/routes/licensing.routes.js';
-import { packageDigest as quoteDigest, bindLicenseLines, checkLicenseReplay, issuePaidLicenses, termsDigest } from '../src/services/licensing.service.js';
+import { enterpriseOfferText, agreementDigest, packageDigest as quoteDigest, bindLicenseLines, checkLicenseReplay, issuePaidLicenses, termsDigest } from '../src/services/licensing.service.js';
 import { canonicalTarget } from '../src/services/licenseActivation.service.js';
 import { signStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
 import { signAccessToken } from '../src/utils/token.js';
@@ -37,12 +39,15 @@ it('canonicalizes IDNA and enforces distinct localhost policy', () => {
   expect(canonicalTarget({ ...input, host: 'localhost', environment: 'LOCALHOST' },true)).toBe('localhost');
 });
 
-const origin = 'https://licensing.example.org';
+const enterpriseSource = sandbox && process.env.WMPC_ENTERPRISE_PHASE === 'source';
+const ordinaryOrigin = 'https://licensing.example.org';
+const sandboxOrigin = 'https://sandbox.windels.invalid';
+const origin = sandbox ? sandboxOrigin : ordinaryOrigin;
 const prefix = '/api/v1/licensing';
 const context = (tenantId: number) => getServiceContext('activation.test', { tenantId });
 const packageBytes=Buffer.from('Private base release');
 const packageDigest=createHash('sha256').update(packageBytes).digest('hex');
-async function fixture(limit: number, encryption: Buffer, downloads?:number, ageDays=0, additional=0, quantity=1, fixed=false,deliveryDays=1) {
+async function fixture(limit: number, encryption: Buffer, downloads?:number, ageDays=0, additional=0, quantity=1, fixed=false,deliveryDays=1, consoleDays?: number, mixed=false) {
   const suffix = randomUUID();
   const tenant = await withTenantContext(getServiceContext('activation.setup', { platformRole: 'SUPER_ADMIN' }), tx =>
     tx.tenant.create({ data: { name: suffix, slug: suffix } }));
@@ -72,7 +77,9 @@ async function fixture(limit: number, encryption: Buffer, downloads?:number, age
       const draft=await versions.prepare(tx,p,product.id,{version:'1.0.0',channel:'stable',kind:'FEATURE',changelog:'Original',size:packageBytes.length,
         sha256:packageDigest,contentType:'application/octet-stream'},randomUUID());
       baseVersion=draft.versionId;
-      const scan=await storePrivateFile(packageBytes,tenant_id,baseVersion,packageDigest,'releases');
+      // The cold database drill does not create or restore private object storage.
+      const scan = enterpriseSource ? 'TEST_ONLY' as const
+        : await storePrivateFile(packageBytes, tenant_id, baseVersion, packageDigest, 'releases');
       await versions.markUploaded(tx,p,baseVersion,scan);
       await versions.publish(tx,p,baseVersion,{},randomUUID());
       await tx.digitalAccess.create({data:{tenant_id,user_id:buyer.id,digital_product_id:dp.id}});
@@ -81,20 +88,30 @@ async function fixture(limit: number, encryption: Buffer, downloads?:number, age
       ...(downloads?{delivery:{days:deliveryDays,maxDownloads:downloads}}:{}),
       ...(fixed?{name:'Basic',addOns:[{kind:'ADD_SEATS',amount:'5.00',count:2},{kind:'RENEW_SUPPORT',amount:'7.00',count:12,unit:'MONTH'}]}:{}),
       offer: 'BASE', type: limit === 1 ? 'SINGLE_SITE' : 'MULTI_SITE', activation: { ...(fixed?{required:true}:{}), limit, unlimited: false, environments: ['PRODUCTION','STAGING','LOCALHOST'] },
-      terms: 'Licensed', refundPolicy: 'Marketplace', price: { currency: 'NGN', amount: '49.00' },
-      use: { mode: 'PERPETUAL' }, support: { mode: 'FINITE', unit: 'MONTH', count: 12 }, updates: { mode: 'NONE' },
+      terms: sandbox ? 'SANDBOX · Test license only' : 'Licensed', refundPolicy: 'Marketplace', price: { currency: 'NGN', amount: '49.00' },
+      use: consoleDays ? { mode: 'FINITE', unit: 'DAY', count: consoleDays } : { mode: 'PERPETUAL' },
+      support: { mode: 'FINITE', unit: 'MONTH', count: 12 }, updates: { mode: 'NONE' },
+      ...(consoleDays ? { addOns: ['USE','SUPPORT','UPDATE'].map(right => ({
+        kind: `RENEW_${right}`, amount: '5.00', unit: 'DAY', count: 30,
+      })) } : {}),
     };
     const plan = await tx.licensePlanRevision.create({ data: { tenant_id, digital_product_id: dp.id, seller_id: vendor_id, plan_id: randomUUID(), revision: 1, terms } });
     if(fixed)vi.stubEnv('LICENSE_PACKAGE_ALLOWLIST',`${tenant_id}:${product.id}`);
     const digest=fixed?quoteDigest(product.id,plan.id,terms,null):termsDigest(terms);
+    const unrelated = mixed ? await tx.product.create({ data: {
+      tenant_id, vendor_id, name: 'Printed guide', slug: randomUUID(), price: 20, product_type: 'PHYSICAL',
+    } }) : null;
+    const total = 49 * quantity + (unrelated ? 20 : 0);
     const buy=async(buyer:{id:number})=>{
       const order = await tx.order.create({ data: {
-        tenant_id, vendor_id, customer_id: buyer.id, payment_method: 'WALLET', order_number: randomUUID(), subtotal: 49*quantity, total_amount: 49*quantity,
-        items: { create: { tenant_id, product_id: product.id, product_name: product.name, ...(fixed?{license_revision_id:plan.id,license_quote_digest:digest}:{}), quantity, unit_price: 49, total_price: 49*quantity } },
+        tenant_id, vendor_id, customer_id: buyer.id, payment_method: 'WALLET', order_number: randomUUID(), subtotal: total, total_amount: total,
+        items: { create: [{ tenant_id, product_id: product.id, product_name: product.name, ...(fixed?{license_revision_id:plan.id,license_quote_digest:digest}:{}), quantity, unit_price: 49, total_price: 49*quantity },
+          ...(unrelated ? [{ tenant_id, product_id: unrelated.id, product_name: unrelated.name, quantity: 1, unit_price: 20, total_price: 20 }] : []),
+        ] },
       }, include: { items: true } });
-      await bindLicenseLines(tx, order, [{ productId: product.id, licenseRevisionId: plan.id, quantity, acceptedTermsDigest: digest }]);
+      await bindLicenseLines(tx, order, [{ productId: product.id, licenseRevisionId: plan.id, licenseAcceptance: 'PERSONAL_V1', quantity, acceptedTermsDigest: digest }, ...(unrelated ? [{ productId: unrelated.id, quantity: 1 }] : [])]);
       const wallet = await tx.wallet.create({ data: { tenant_id, user_id: buyer.id } });
-      const debit = await tx.walletLedger.create({ data: { tenant_id, wallet_id: wallet.id, type: 'DEBIT', category: 'PURCHASE', amount: 49*quantity, balance_before: 49*quantity, balance_after: 0,
+      const debit = await tx.walletLedger.create({ data: { tenant_id, wallet_id: wallet.id, type: 'DEBIT', category: 'PURCHASE', amount: total, balance_before: total, balance_after: 0,
         related_entity: 'order', related_entity_id: order.id, status: 'COMPLETED' } });
       await tx.order.update({ where: { id: order.id }, data: { status: 'PAID', paid_at: new Date(Date.now()-ageDays*86400000) } });
       await issuePaidLicenses(tx, order.id, { kind: 'wallet', id: debit.id });
@@ -134,17 +151,22 @@ async function monitor(tenant: number, product?: number) {
 }
 
 describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on disposable PostgreSQL and Redis', () => {
-  async function setup(limit: number, downloads?:number, ageDays=0, additional=0, quantity=1, fixed=false,deliveryDays=1) {
+  async function setup(limit: number, downloads?:number, ageDays=0, additional=0, quantity=1, fixed=false,deliveryDays=1, consoleDays?: number, mixed=false) {
     expect(new URL(process.env.DATABASE_URL!).hostname).toBe('127.0.0.1');
-    expect(new URL(process.env.DATABASE_URL!).pathname).toBe('/wmpc_license_test');
+    expect(new URL(process.env.DATABASE_URL!).pathname).toBe(sandbox ? '/wmpc_license_sandbox' : '/wmpc_license_test');
     const encryption = randomBytes(32);
     vi.stubEnv('LICENSE_ENCRYPTION_KEY_V1', encryption.toString('hex'));
     vi.stubEnv('LICENSE_LOOKUP_KEY', randomBytes(32).toString('hex'));
     vi.stubEnv('LICENSE_PUBLIC_ORIGIN', origin);
     const app = express();
     app.use(express.json({ verify: (req, _res, bytes) => { (req as express.Request).rawBody = bytes.toString(); } }));
+    if (sandbox) app.use((_req, res, next) => {
+      res.setHeader('X-Windels-Environment', 'SANDBOX');
+      next();
+    });
     app.use(tenantMiddleware, databaseContextMiddleware);
     app.use(prefix, licensingRoutes);
+    app.use('/api/v1/policies', policyManagementRoutes);
     app.use('/api/v1/crm', customer360Routes);
     app.use(globalErrorHandler);
     const server = app.listen(0,'127.0.0.1');
@@ -153,7 +175,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const address = server.address();
       if (!address || typeof address === 'string') throw Error('No port');
       if(downloads)vi.stubEnv('LICENSE_MANIFEST_KEY_V1',generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'));
-      const f = await fixture(limit,encryption,downloads,ageDays,additional,quantity,fixed,deliveryDays);
+      const f = await fixture(limit,encryption,downloads,ageDays,additional,quantity,fixed,deliveryDays,consoleDays,mixed);
       let replicaPort=0,number=0;
       const call = async (path: string, body: unknown, token?: string, extra: Record<string,string> = {}, method = body ? 'POST' : 'GET') => {
         const response = await fetch(`http://127.0.0.1:${replicaPort&&number++%2?replicaPort:address.port}${path.startsWith('/api/v1/') ? '' : prefix}${path}`, {
@@ -162,6 +184,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
             ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra,
           },
         });
+        if (sandbox) expect(response.headers.get('x-windels-environment')).toBe('SANDBOX');
         if(response.headers.get('content-type')?.startsWith('application/octet-stream')){
           expect(response.headers.get('cache-control')).toContain('no-store');
           return {status:response.status,data:Buffer.from(await response.arrayBuffer()),error:undefined};
@@ -182,37 +205,452 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const credentials = { productId: f.productId, key: f.key };
       const verify = () => call('/verify', credentials, f.buyer.token);
       const base = `/me/licenses/${f.licenseId}`;
-      const device = async (i: number, host?:string, account=f.buyer, key=f.key, licenseId=f.licenseId, installedVersion?:string) => {
+      const pairDevice = async (i: number, host?:string, account=f.buyer, key=f.key, licenseId=f.licenseId, installedVersion?:string, replacesActivationId?:string) => {
         const keys = generateKeyPairSync('ed25519');
         const installationId = randomUUID();
-        const descriptor = { ...credentials, key, installedVersion, installationId, publicKey: keys.publicKey.export({ format: 'jwk' }).x,
+        const descriptor = { ...credentials, key, installedVersion, replacesActivationId, installationId, publicKey: keys.publicKey.export({ format: 'jwk' }).x,
           host: host??(i === 0 ? 'localhost' : `site${i}.example.org`), environment: i === 0 ? 'LOCALHOST' : i === 1 ? 'STAGING' : 'PRODUCTION' };
         const result = await call(`/me/licenses/${licenseId}/pairings`, descriptor, account.token);
-        expect(result.status).toBe(201);
+        if (result.status !== 201) return { failure: { status: result.status, error: result.error } };
         const { pairingId, challenge } = result.data;
-        const signed = (path: string, body: unknown, token = randomUUID()) => {
+        const signed = (path: string, body: unknown, token = randomUUID(), signingOrigin = origin) => {
           const created = Math.floor(Date.now()/1000);
           const params = `("@method" "@target-uri" "content-digest" "x-tenant-id" "idempotency-key");created=${created};expires=${created+60};nonce="${randomBytes(16).toString('base64url')}";keyid="${pairingId}";alg="ed25519"`;
           const digest = `sha-256=:${createHash('sha256').update(JSON.stringify(body)).digest('base64')}:`;
-          const message = `"@method": POST\n"@target-uri": ${origin}${prefix}${path}\n"content-digest": ${digest}\n"x-tenant-id": ${f.tenant}\n"idempotency-key": ${token}\n"@signature-params": ${params}`;
+          const message = `"@method": POST\n"@target-uri": ${signingOrigin}${prefix}${path}\n"content-digest": ${digest}\n"x-tenant-id": ${f.tenant}\n"idempotency-key": ${token}\n"@signature-params": ${params}`;
           const signature = sign(null,Buffer.from(message),keys.privateKey).toString('base64');
           const headers = { 'signature-input': `sig1=${params}`, signature: `sig1=:${signature}:`, 'content-digest': digest, 'idempotency-key': token };
           return () => call(path,body,undefined,headers);
         };
-        const payload = { pairingId, challenge, installationId, productId: f.productId };
+        const payload = { pairingId, challenge, installationId, productId: f.productId, ...(result.data.replacement ? { replacement: result.data.replacement } : {}) };
         const request = randomUUID();
         return { id: pairingId, payload, signed, activate: () => signed('/activations', payload, request)(),
           release: () => signed(`/activations/${pairingId}/deactivate`, { reason: 'Retire site' })(),
           updates: (installedVersion: string) => signed('/updates/check',{ activationId: pairingId, productId: f.productId, installedVersion })(),
           check: () => signed('/installations/check', { activationId: pairingId, productId: f.productId }) };
       };
-      return { f, call, credentials, verify, base, device, server, distribute:(port:number)=>{replicaPort=port;} };
+      const device = async (...args: Parameters<typeof pairDevice>) => {
+        const client = await pairDevice(...args);
+        if ('failure' in client) throw Error('Pairing failed: ' + client.failure?.status);
+        return client;
+      };
+      return { f, call, credentials, verify, base, device, pairDevice, server, distribute:(port:number)=>{replicaPort=port;} };
     } catch (err) { server.close(); vi.unstubAllEnvs(); throw err; }
   }
+
+  async function sandboxApp(limit: number, days: number) {
+    const app = await setup(limit, undefined, 0, 0, 1, true, 1, days);
+    return {
+      ...app,
+      device: async (index: number) => {
+        const client = await app.pairDevice(index);
+        return client.failure ?? client;
+      },
+      verifyLicenseWebhook,
+      close: async () => {
+        await new Promise<void>(resolve => app.server.close(() => resolve()));
+        vi.unstubAllEnvs();
+      },
+    };
+  }
+
+  if (sandbox && process.env.WMPC_REGISTRY_LAB === 'disposable') it('rehearses the isolated application registry', async () => {
+    const { rehearse } = await import('./fixtures/applicationRegistry.js');
+    try {
+      const encryption = randomBytes(32);
+      vi.stubEnv('LICENSE_ENCRYPTION_KEY_V1', encryption.toString('hex'));
+      vi.stubEnv('LICENSE_LOOKUP_KEY', randomBytes(32).toString('hex'));
+      const neighbor = await fixture(1, encryption);
+      const app = await sandboxApp(1,10);
+      try { await rehearse(app, neighbor); } finally { await app.close(); }
+    } finally { vi.unstubAllEnvs(); }
+  }, 60000);
+
+  if (sandbox && process.env.WMPC_REGISTRY_LAB === 'disposable' && process.env.WMPC_RECOVERY_STAGE) it('recovers the disposable registry', async () => {
+    const { recoverRegistry } = await import('./fixtures/registryRecovery.js');
+    try {
+      const encryption = randomBytes(32);
+      vi.stubEnv('LICENSE_ENCRYPTION_KEY_V1', encryption.toString('hex'));
+      vi.stubEnv('LICENSE_LOOKUP_KEY', randomBytes(32).toString('hex'));
+      const neighbor = await fixture(1, encryption);
+      const app = await sandboxApp(1,10);
+      try { await recoverRegistry(app, neighbor); } finally { await app.close(); }
+    } finally { vi.unstubAllEnvs(); }
+  }, 60000);
+
+  if (sandbox && process.env.WMPC_REGISTRY_LAB === 'disposable' && process.env.WMPC_DISASTER_PHASE) it('rebuilds the isolated registry', async () => {
+    const { source, target } = await import('./fixtures/registryDisaster.js');
+    if (process.env.WMPC_DISASTER_PHASE === 'target') return target();
+    expect(process.env.WMPC_DISASTER_PHASE).toBe('source');
+    try {
+      const encryption = randomBytes(32);
+      vi.stubEnv('LICENSE_ENCRYPTION_KEY_V1', encryption.toString('hex'));
+      vi.stubEnv('LICENSE_LOOKUP_KEY', randomBytes(32).toString('hex'));
+      const neighbor = await fixture(1, encryption);
+      const app = await sandboxApp(1,10);
+      try { await source(app, neighbor); } finally { await app.close(); }
+    } finally { vi.unstubAllEnvs(); }
+  }, 60000);
+
+  if (sandbox && process.env.WMPC_REGISTRY_LAB === 'disposable' && process.env.WMPC_FOLLOWER_PORT) it('switches the streaming registry', async () => {
+    const { switchRegistry } = await import('./fixtures/registryContinuity.js');
+    try {
+      const encryption = randomBytes(32);
+      vi.stubEnv('LICENSE_ENCRYPTION_KEY_V1', encryption.toString('hex'));
+      vi.stubEnv('LICENSE_LOOKUP_KEY', randomBytes(32).toString('hex'));
+      const neighbor = await fixture(1, encryption);
+      const app = await sandboxApp(1,10);
+      try { await switchRegistry(app, neighbor); } finally { await app.close(); }
+    } finally { vi.unstubAllEnvs(); }
+  }, 90000);
+
+  if (sandbox && process.env.WMPC_ENTERPRISE_PHASE === 'restored')
+    it('checks restored enterprise access', async () => {
+      const { verifyRestored } = await import('./fixtures/enterpriseRestore.js');
+      await verifyRestored();
+    }, 30000);
+  if (enterpriseSource)
+    it('reserves paid enterprise recovery seats', async () => {
+      const { f, call, server } = await setup(2, 3);
+      try {
+        const { channel, send, pay } = await acceptedAgreement(f, call);
+        const members = await withTenantContext(context(f.tenant), async (tx) => {
+          await tx.wallet.update({ where: { user_id: f.buyer.id }, data: { balance: 100 } });
+          const add = async (user_id: number, role: string) => {
+            await tx.user.update({ where: { id: user_id }, data: { email_verified: true } });
+            return tx.organizationMember.create({
+              data: { tenant_id: f.tenant, org_id: channel.org, user_id, role },
+            });
+          };
+          return [
+            await add(f.other.id, 'ADMIN'),
+            await add(f.reviewer.id, 'ADMIN'),
+            await add(f.admin.id, 'MEMBER'),
+          ];
+        });
+        expect((await send('PAY_WALLET', pay)).status).toBe(200);
+        vi.stubEnv('LICENSE_TEAM_STEWARD_TENANTS', String(f.tenant));
+        vi.stubEnv('LICENSE_TEAM_BILLING_TENANTS', String(f.tenant));
+        const path = '/me/team-seats';
+        const read = async (token: string) => (await call(path, undefined, token)).data.team;
+        const act = async (token: string, params: object) => {
+          const { contract, revision } = await read(token);
+          expect((await call(path, { contract, revision, ...params }, token)).status).toBe(200);
+        };
+        for (const [i, scope] of ['SEAT_STEWARD', 'BILLING_REVIEW'].entries()) {
+          await act(f.buyer.token, { action: 'INVITE', memberId: members[i].id, scope });
+          const token = [f.other, f.reviewer][i].token;
+          await act(token, { action: 'ACCEPT', inviteId: (await read(token)).inviteId, scope });
+          expect((await read(token)).role).toBe(scope);
+        }
+        await act(f.other.token, { action: 'INVITE', memberId: members[2].id });
+        expect(await read(f.buyer.token)).toMatchObject({ orgUsed: 3, capacity: 12 });
+        if (process.env.WMPC_ENTERPRISE_PITR === '1') {
+          const seat = (await read(f.buyer.token)).seats.find(
+            (item: { scope: string | null }) => item.scope === 'BILLING_REVIEW',
+          );
+          await act(f.buyer.token, { action: 'REVOKE', inviteId: seat.inviteId });
+          expect(await read(f.reviewer.token)).toBeNull();
+          expect(await read(f.buyer.token)).toMatchObject({ orgUsed: 2 });
+        }
+        await writeFile(`${process.env.HOME}/delegation`, String(f.tenant), { mode: 0o600, flag: 'wx' });
+      } finally {
+        server.close();
+        vi.unstubAllEnvs();
+      }
+    }, 45000);
+  if (sandbox && process.env.WMPC_SANDBOX_SOCKET) it('hosts the disposable licensing console', async () => {
+    const { runConsole } = await import('./fixtures/licenseConsole.js');
+    await runConsole(sandboxApp);
+  }, 315000);
+
+  if (sandbox) for (const language of ['typescript', 'python', 'php', 'wordpress', 'multisite', 'recovery', 'java', 'dotnet'] as const) {
+    const scenarios = [`exercises official ${language} installation client`];
+    if (!['wordpress', 'multisite', 'recovery'].includes(language)) scenarios.push(`checks default HTTPS ${language} installation client`);
+    for (const scenario of scenarios) it(scenario, async () => {
+      const { runSdk } = await import('./fixtures/licenseSdk.js');
+      const app = await sandboxApp(language === 'recovery' ? 2 : 1, 10);
+      try {
+        const address = app.server.address();
+        if (!address || typeof address === 'string' || address.address !== '127.0.0.1') throw Error('Not loopback');
+        await runSdk(language, app, address.port, scenario.startsWith('checks default HTTPS'));
+      } finally { await app.close(); }
+    }, 60000);
+  }
+
+  it('allows only one linked replacement under a race even with spare slots', async () => {
+    const { f, call, base, device, server } = await setup(3);
+    try {
+      vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', `${f.tenant}:${f.productId}`);
+      const source = await device(1);
+      expect((await source.activate()).status).toBe(201);
+      expect((await source.release()).status).toBe(200);
+      const candidates = await Promise.all([2, 3].map(i =>
+        device(i, undefined, f.buyer, f.key, f.licenseId, undefined, source.id)));
+      const first = candidates[0];
+      for (const replacement of [undefined, { activationId: source.id, environment: 'STAGING' },
+        { activationId: randomUUID(), environment: 'PRODUCTION' }]) {
+        expect((await first.signed('/activations', { ...first.payload, replacement })()).status).toBe(410);
+      }
+      vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', '');
+      expect((await first.activate()).status).toBe(404);
+      vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', `${f.tenant}:${f.productId}`);
+      const results = await Promise.all(candidates.map(candidate => candidate.activate()));
+      expect(results.map(result => result.status).sort()).toEqual([201, 409]);
+      const winner = candidates[results.findIndex(result => result.status === 201)];
+      expect((await winner.activate()).data.activationId).toBe(winner.id);
+      const history = (await call(`${base}/activations`, undefined, f.buyer.token)).data;
+      expect(history.decision.activation.used).toBe(1);
+      expect(history.items).toMatchObject([{ activationId: winner.id }, { activationId: source.id, replacedBy: winner.id }]);
+      const seller = (await call(`/vendor/licenses/${f.licenseId}/activations`, undefined, f.vendor.token)).data;
+      expect(seller.items[1]).not.toHaveProperty('replacedBy');
+    } finally { server.close(); vi.unstubAllEnvs(); }
+  });
+
+  it('checks licensing profile isolation and signed lifecycle', async () => {
+    const { f, call, credentials, verify, device, server } = await setup(1);
+    try {
+      expect(f.key.split('-').length).toBe(sandbox ? 10 : 9);
+      if (sandbox) expect(f.key.startsWith('WIND-TEST-')).toBe(true);
+      const foreign = sandbox ? f.key.replace('WIND-TEST-', 'WIND-') : f.key.replace('WIND-', 'WIND-TEST-');
+      expect((await call('/verify', { ...credentials, key: foreign }, f.buyer.token,
+        { 'x-windels-environment': sandbox ? 'PRODUCTION' : 'SANDBOX' })).status).toBe(400);
+      expect((await verify()).data.status).toBe('PENDING_ACTIVATION');
+      const client = await device(1);
+      const wrong = client.signed('/activations', client.payload, randomUUID(), sandbox ? ordinaryOrigin : sandboxOrigin);
+      expect((await wrong()).status).toBe(401);
+      expect((await client.activate()).status).toBe(201);
+      expect((await client.check()()).data.activation.bindingValid).toBe(true);
+      expect((await client.release()).data.used).toBe(0);
+      expect((await client.check()()).status).toBe(401);
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { issuance: { matched: 1 } }, productionAuthorized: false,
+      });
+    } finally { server.close(); vi.unstubAllEnvs(); }
+  });
+
+  it('requires independent, digest-bound policy approval and preserves the purchased policy across revisions', async () => {
+    const { f, call, server } = await setup(1);
+    const tenant_id = f.tenant;
+    const ctx = context(tenant_id);
+    const path = `/vendor/products/${f.productId}/plans`;
+    const policy = {
+      version: 1, commercialUse: 'OWN_BUSINESS', redistribution: 'PROHIBITED', resale: 'PROHIBITED',
+      transfer: 'PROHIBITED', enterprise: 'NOT_INCLUDED', termination: 'Material breach after written notice',
+      noticeDays: 30, cureDays: 14, changeSummary: 'Initial commercial terms',
+    };
+    const terms = { name: 'Business', type: 'SINGLE_SITE', offer: 'BASE', price: { currency: 'NGN', amount: '49.00' },
+      activation: { required: true, limit: 1, unlimited: false, environments: ['PRODUCTION'] },
+      use: { mode: 'PERPETUAL' }, support: { mode: 'NONE' }, updates: { mode: 'NONE' },
+      terms: 'One installation', refundPolicy: 'Marketplace', legalPolicy: policy };
+    const headers = { 'x-case-reason': 'Legal review case 195' };
+    const catalog = async () => (await call(`/products/${f.productId}/plans`, undefined)).data.items;
+    const inspect = (id: number, token = f.admin.token) => call(`/api/v1/policies/policies/${id}/versions?subject=LICENSE_PLAN`, undefined, token, headers);
+    const decide = (id: number, revision: number, digest: string, decision = 'APPROVED', key = randomUUID(), token = f.admin.token) =>
+      call('/api/v1/policies/approvals', { subject: 'LICENSE_PLAN', policyId: id, digest, decision, reason: 'Review case 195' },
+        token, { 'if-match': `"${revision}"`, 'idempotency-key': key });
+    try {
+      await withTenantContext(ctx, async tx => {
+        await tx.product.update({ where: { id: f.productId }, data: { status: 'ACTIVE' } });
+        await tx.wallet.update({ where: { user_id: f.buyer.id }, data: { balance: 500 } });
+      });
+      expect((await call(path, terms, f.vendor.token)).status).toBe(409);
+      const legacy = (await call(path, { ...terms, name: 'Legacy', legalPolicy: undefined }, f.vendor.token)).data;
+      expect((await call(`/vendor/plans/${legacy.planId}/revisions/1/state`,
+        { state: 'PUBLISHED', reason: 'Pre-enrollment plan' }, f.vendor.token, { 'if-match': '"1"' })).status).toBe(200);
+      expect((await catalog()).some((row: { licenseRevisionId: number }) => row.licenseRevisionId === legacy.licenseRevisionId)).toBe(true);
+      vi.stubEnv('LICENSE_POLICY_V1', `${tenant_id}:${f.productId}`);
+      expect((await call(path, { ...terms, legalPolicy: undefined }, f.vendor.token)).status).toBe(409);
+      for (const patch of [{ cureDays: 31 }, { enterprise: 'NAMED_MEMBERS' }, { resale: 'ALLOWED' }, { redistribution: 'EMBEDDED_ONLY' }]) {
+        expect((await call(path, { ...terms, legalPolicy: { ...policy, ...patch } }, f.vendor.token)).status).toBe(400);
+      }
+      const draft = (await call(path, terms, f.vendor.token)).data;
+      const id = draft.licenseRevisionId;
+      const revisions = `/vendor/plans/${draft.planId}/revisions`;
+      const publish = (revision: number) => call(`${revisions}/${revision}/state`,
+        { state: 'PUBLISHED', reason: 'Publish reviewed terms' }, f.vendor.token, { 'if-match': `"${revision}"` });
+      expect((await publish(1)).error.code).toBe('POLICY_REVIEW_REQUIRED');
+      expect(await catalog()).toEqual([]);
+      expect((await inspect(id, f.vendor.token)).status).toBe(403);
+      expect((await inspect(id, f.reviewer.token)).status).toBe(403);
+      const otherTenant = await withTenantContext(getServiceContext('activation.setup', { platformRole: 'SUPER_ADMIN' }), tx =>
+        tx.tenant.create({ data: { name: randomUUID(), slug: randomUUID() } }));
+      const foreign = await call(`/api/v1/policies/policies/${id}/versions?subject=LICENSE_PLAN`, undefined, f.admin.token,
+        { ...headers, 'x-tenant-id': String(otherTenant.id) });
+      expect([403, 404]).toContain(foreign.status);
+      expect(foreign.data?.terms).toBeUndefined();
+      expect((await inspect(id)).data.terms.legalPolicy).toEqual(policy);
+      expect((await decide(id, 1, '0'.repeat(64))).status).toBe(412);
+      const key = randomUUID();
+      const approve = () => decide(id, 1, draft.termsDigest, 'APPROVED', key);
+      expect((await approve()).data.policyDecision).toBe('APPROVED');
+      expect((await approve()).data.policyDecision).toBe('APPROVED');
+      expect((await decide(id, 1, draft.termsDigest, 'REJECTED')).status).toBe(412);
+      expect(await catalog()).toEqual([]);
+      expect((await publish(1)).status).toBe(200);
+      const [offer] = await catalog();
+      expect(offer.terms.legalPolicy).toEqual(policy);
+      expect(offer.policyDecision).toBeUndefined();
+      expect(offer.agreement).toMatchObject({ locale: 'en', format: 'TEXT_V1',
+        sha256: createHash('sha256').update(offer.agreement.text).digest('hex') });
+      expect(offer.agreement.text).toContain('Commercial use: own business only.');
+      expect(offer.agreement.text).toContain('Refund policy\nMarketplace');
+      const { createOrder, payOrderWithWallet } = await import('../src/services/order.service.js');
+      const input = { customerId: f.buyer.id, vendorId: f.vendor.id, paymentMethod: 'WALLET',
+        items: [{ productId: f.productId, productName: 'Business', unitPrice: 49, quantity: 1,
+          licenseRevisionId: id, acceptedTermsDigest: offer.termsDigest, licenseAcceptance: 'PERSONAL_V1' as const }] };
+      const buy = (acceptedAgreementDigest: string | undefined, idempotencyKey = randomUUID()) =>
+        withFreshCommerceContext(ctx, () => createOrder({ ...input, idempotencyKey,
+          items: [{ ...input.items[0], acceptedAgreementDigest }] }));
+      await expect(buy(undefined)).rejects.toMatchObject({ code: 'REQUOTE_REQUIRED' });
+      await expect(buy('0'.repeat(64))).rejects.toMatchObject({ code: 'REQUOTE_REQUIRED' });
+      const orderKey = randomUUID();
+      const order = await buy(offer.agreement.sha256, orderKey);
+      await expect(buy(undefined, orderKey)).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_CONFLICT' });
+      await withFreshCommerceContext(ctx, () => payOrderWithWallet({ ...input, orderId: order.id, amount: Number(order.total_amount) }));
+      const unit = await withTenantContext(ctx, async tx => {
+        const line = await tx.licenseLine.findFirstOrThrow({ where: { tenant_id, order_id: order.id } });
+        return tx.licenseKey.findFirstOrThrow({ where: { tenant_id, base_line_id: line.id } });
+      });
+      const next = (await call(revisions, { ...terms, legalPolicy: { ...policy, commercialUse: 'PROHIBITED', changeSummary: 'Personal use only' } },
+        f.vendor.token, { 'if-match': '"1"' })).data;
+      expect((await inspect(next.licenseRevisionId)).data.previous.terms.legalPolicy).toEqual(policy);
+      expect((await publish(2)).status).toBe(409);
+      expect((await catalog())[0].licenseRevisionId).toBe(id);
+      expect((await decide(next.licenseRevisionId, 2, draft.termsDigest)).status).toBe(412);
+      expect((await decide(next.licenseRevisionId, 2, next.termsDigest)).status).toBe(200);
+      expect((await publish(2)).status).toBe(200);
+      await expect(buy(offer.agreement.sha256)).rejects.toMatchObject({ code: 'REQUOTE_REQUIRED' });
+      expect((await buy(offer.agreement.sha256, orderKey)).id).toBe(order.id);
+      expect((await catalog())[0].agreement.sha256).not.toBe(offer.agreement.sha256);
+      expect((await catalog())[0].terms.legalPolicy.commercialUse).toBe('PROHIBITED');
+      const third = (await call(revisions, terms, f.vendor.token, { 'if-match': '"2"' })).data;
+      const race = await Promise.all([f.admin, f.secondAdmin].map(actor =>
+        decide(third.licenseRevisionId, 3, third.termsDigest, 'REJECTED', randomUUID(), actor.token)));
+      expect(race.map((v: { status: number }) => v.status).sort()).toEqual([200, 412]);
+      expect((await publish(3)).error.code).toBe('POLICY_REVIEW_REQUIRED');
+      expect((await catalog())[0].licenseRevisionId).toBe(next.licenseRevisionId);
+      await expect(withTenantContext(ctx, tx => tx.licensePlanRevision.update({
+        where: { id: third.licenseRevisionId }, data: { policy_decision: 'APPROVED' },
+      }))).rejects.toThrow(/Immutable plan revision/);
+      const events = await withTenantContext(ctx, tx => tx.auditLog.count({
+        where: { tenant_id, action_type: 'licensing.POLICY_APPROVED' },
+      }));
+      expect(events).toBe(2);
+      vi.stubEnv('LICENSE_POLICY_V1', '');
+      expect((await inspect(id)).status).toBe(404);
+      expect(await catalog()).toEqual([]);
+      vi.stubEnv('LICENSE_PACKAGE_ALLOWLIST', `${tenant_id}:${f.productId}`);
+      expect(await catalog()).toEqual([]);
+      vi.stubEnv('LICENSE_POLICY_V1', `${tenant_id}:${f.productId}`);
+      expect((await catalog()).map((row: { licenseRevisionId: number }) => row.licenseRevisionId)).toEqual([next.licenseRevisionId]);
+      const [pack] = await catalog();
+      const packageOrder = (acceptedAgreementDigest: string) => withFreshCommerceContext(ctx, () => createOrder({
+        ...input, idempotencyKey: randomUUID(), items: [{ ...input.items[0], licenseRevisionId: pack.licenseRevisionId,
+          acceptedTermsDigest: pack.termsDigest, acceptedAgreementDigest }],
+      }));
+      await expect(packageOrder(offer.agreement.sha256)).rejects.toMatchObject({ code: 'REQUOTE_REQUIRED' });
+      const pending = await packageOrder(pack.agreement.sha256);
+      const packageLine = await withTenantContext(ctx, tx => tx.licenseLine.findFirstOrThrow({ where: { tenant_id, order_id: pending.id } }));
+      expect(packageLine.agreement_en_v1).toBe(pack.agreement.text);
+      vi.stubEnv('LICENSE_POLICY_V1', '');
+      const history = await call(`/me/licenses/${unit.public_id}/activations`, undefined, f.buyer.token);
+      expect(history.data.purchaseRecord.agreement).toEqual(offer.agreement);
+      // Resolve a purchase-record challenge against revision 1, not the current publication.
+      vi.stubEnv('LICENSE_USAGE_REVIEW_V1', `${tenant_id}:${f.productId}`);
+      const me = `/me/licenses/${unit.public_id}`;
+      const staff = `/admin/licenses/${unit.public_id}`;
+      const review = async (token: string) => (await call(`${staff}/activations`, undefined, token, headers)).data.compliance;
+      const post = (body: object, n: number, token: string) => call(
+        `${token === f.buyer.token ? me : staff}/compliance`, body, token, { 'if-match': `"${n}"` });
+      const before = (await call(`${me}/activations`, undefined, f.buyer.token)).data;
+      expect((await post({ action: 'DECLARE', confirm: true, usage: { installations: 2, environments: ['PRODUCTION'] },
+        acceptedDigest: offer.termsDigest, licenseRevision: before.compliance.licenseRevision }, 1, f.buyer.token)).status).toBe(200);
+      expect((await post({ action: 'FINDING', reason: 'Check site count' }, 2, f.admin.token)).status).toBe(200);
+      expect((await post({ action: 'APPEAL', grounds: 'PURCHASE_RECORD' }, 3, f.buyer.token)).status).toBe(200);
+      expect((await review(f.admin.token)).agreement).toBeUndefined();
+      expect(await review(f.reviewer.token)).toBeUndefined();
+      expect((await review(f.secondAdmin.token)).agreement).toEqual(offer.agreement);
+      const decision = { action: 'OVERTURN', reason: 'Internal case 196' };
+      expect((await post(decision, 4, f.secondAdmin.token)).status).toBe(409);
+      expect((await post({ ...decision, agreementSha256: '0'.repeat(64) }, 4, f.secondAdmin.token)).status).toBe(409);
+      const resolution = { ...decision, agreementSha256: offer.agreement.sha256 };
+      expect((await post(resolution, 4, f.admin.token)).status).toBe(409);
+      expect((await post(resolution, 4, f.secondAdmin.token)).status).toBe(200);
+      expect((await review(f.secondAdmin.token)).agreement).toBeUndefined();
+      const after = (await call(`${me}/activations`, undefined, f.buyer.token)).data;
+      expect(after.compliance.items[0]).toMatchObject({ action: 'OVERTURN', agreementSha256: offer.agreement.sha256 });
+      expect(after.compliance.items[0].reason).toBeUndefined();
+      expect(after.decision.revision).toBe(before.decision.revision);
+      expect(after.decision.use.allowed).toBe(true);
+      expect(after.purchaseRecord).toEqual(before.purchaseRecord);
+      expect((await call(`/me/licenses/${unit.public_id}/activations`, undefined, f.other.token)).status).toBe(404);
+      await expect(withTenantContext(ctx, tx => tx.licenseLine.update({ where: { id: unit.base_line_id! },
+        data: { agreement_en_v1: 'replacement' } }))).rejects.toThrow(/immutable/i);
+      expect(history.data.terms.legalPolicy).toEqual(policy);
+      expect(history.data.purchaseRecord).toMatchObject({ status: 'PERSONAL_V1', terms: { legalPolicy: policy } });
+      expect(history.data.decision.use.allowed).toBe(true);
+      expect((await databaseCheck('contracts', String(tenant_id))).ok).toBe(true);
+    } finally { server.close(); vi.unstubAllEnvs(); }
+  }, 45000);
+  it('reconciles retired contracts without changing receipts, rights or hiding missing lines', async () => {
+    const { f, call, base, server } = await setup(2, undefined, 0, 0, 2, true);
+    const tenant_id = f.tenant;
+    const scan = () => databaseCheck('contracts', String(tenant_id));
+    try {
+      const original = await scan();
+      expect(original).toMatchObject({ ok: true, reconciliation: { issuance: { matched: 1 }, discrepancies: 0 }, lines: 1, units: 2, termsOnly: 0, counts: { personalAccepted: 1 }, orderUnitMismatches: 0 });
+      await withTenantContext(context(tenant_id), async (tx) => {
+        const plan = await tx.licensePlanRevision.findFirstOrThrow({ where: { tenant_id, plan_id: f.planId } });
+        await tx.licensePlanRevision.update({ where: { id: plan.id }, data: { retired_at: new Date() } });
+        await tx.licensePlanRevision.create({ data: {
+          tenant_id, plan_id: f.planId, seller_id: f.vendor.id, digital_product_id: f.dp, revision: 2,
+          terms: { ...(plan.terms as object), terms: 'New customers only' },
+        } });
+      });
+      expect(await scan()).toEqual(original);
+      const history = await call(`${base}/activations`, undefined, f.buyer.token);
+      expect(history.data).toMatchObject({ revision: 1, terms: { terms: 'Licensed' }, purchaseRecord: {
+        status: 'PERSONAL_V1', units: 2, revision: 1, terms: { terms: 'Licensed', refundPolicy: 'Marketplace' },
+        digest: expect.stringMatching(/^[a-f0-9]{64}$/), acceptedAt: expect.any(String),
+      } });
+      await expect(withTenantContext(context(tenant_id), (tx) =>
+        tx.licenseLine.updateMany({ where: { tenant_id }, data: { acceptance_v1: '0'.repeat(64) } }),
+      )).rejects.toThrow(/Immutable licensing history/);
+      expect((await call(`${base}/activations`, undefined, f.other.token)).status).toBe(404);
+      const incomplete = await withTenantContext(context(tenant_id), (tx) => tx.order.create({ data: {
+        tenant_id, customer_id: f.buyer.id, vendor_id: f.vendor.id, order_number: randomUUID(),
+        payment_method: 'WALLET', managed_units: 1, subtotal: 49, total_amount: 49,
+      } }));
+      try {
+        expect(await scan()).toMatchObject({ ok: false, lines: 1, orderUnitMismatches: 1 });
+      } finally {
+        await withTenantContext(context(tenant_id), (tx) => tx.order.delete({ where: { id: incomplete.id } }));
+      }
+      expect(await scan()).toEqual(original);
+      const orphan = await withTenantContext(context(tenant_id), tx => tx.order.create({ data: {
+        tenant_id, customer_id: f.buyer.id, vendor_id: f.vendor.id, order_number: randomUUID(),
+        payment_method: 'WALLET', paid_at: new Date(), status: 'PAID', subtotal: 10, total_amount: 10,
+        status_history: { create: { tenant_id, changed_by: f.buyer.id, status: 'PENDING', note: 'License amendment' } },
+      } }));
+      try {
+        expect(await scan()).toMatchObject({ ok: false, reconciliation: { missingAmendments: 1, discrepancies: 1 } });
+      } finally {
+        await withTenantContext(context(tenant_id), tx => tx.order.delete({ where: { id: orphan.id } }));
+      }
+      expect(await scan()).toEqual(original);
+      const slug = randomUUID();
+      const empty = await withTenantContext(getServiceContext('contracts.setup', { platformRole: 'SUPER_ADMIN' }),
+        (tx) => tx.tenant.create({ data: { name: slug, slug } }));
+      expect(await databaseCheck('contracts', String(empty.id))).toMatchObject({ ok: false, lines: 0, units: 0 });
+      expect(await databaseCheck('contracts', '2147483647')).toEqual({ ok: false, issue: 'tenant_not_visible' });
+    } finally { server.close(); vi.unstubAllEnvs(); }
+  });
 
   it('delivers scoped licensing webhooks, fences retries and cancels on grant loss', async () => {
     const { f, call, device, server } = await setup(2);
     try {
+      if (sandbox) await expect(dispatchLicenseWebhooks(f.tenant)).rejects.toThrow('in-process receiver');
       const path = `/vendor/products/${f.productId}/webhooks`;
       const get = async () => (await call(path, undefined, f.vendor.token)).data;
       const post = (body: unknown, token = randomUUID()) =>
@@ -299,11 +737,13 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         topic: 'ACTIVATE',
       });
       expect(event.sequence).toBeLessThan(JSON.parse(messages[1].body).sequence);
+      if (sandbox) expect(event.sandbox).toBe(true);
       expect(Object.keys(event).sort()).toEqual([
         'deliveryId',
         'licenseId',
         'occurredAt',
         'productId',
+        ...(sandbox ? ['sandbox'] : []),
         'sequence',
         'subscriptionId',
         'tenantId',
@@ -773,15 +1213,15 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
     }finally{server.close();vi.unstubAllEnvs();}
   },45000);
 
-  it('keeps a partial credit on hold until staff allocate it to exactly one purchased unit',async()=>{
-    const {f,call,server}=await setup(1,undefined,0,0,2);
+  it.each([false,true])('keeps a partial credit on hold until staff allocate it to exactly one purchased unit (mixed: %s)',async(mixed)=>{
+    const {f,call,server}=await setup(1,undefined,0,0,2,false,1,undefined,mixed);
     const ctx=context(f.tenant);
     try{
       vi.stubEnv('LICENSE_HISTORY_V1',`${f.tenant}:${f.productId}`);
       const day=new Date().toISOString().slice(0,10);
       const insights=async()=> (await call(`/vendor/reports?from=${day}&to=${day}&productId=${f.productId}`,undefined,f.vendor.token)).data.insights;
       await (await import('../src/services/licenseReport.service.js')).captureDaily();
-      expect(await insights()).toMatchObject({daily:[{units:2,holders:1,active:null,reporting:null,adopted:null}],sales:[{orders:1,gross:'98.00'}]});
+      expect(await insights()).toMatchObject({daily:[{units:2,holders:1,active:null,reporting:null,adopted:null}],unallocated:mixed?1:0,sales:mixed?[]:[{orders:1,gross:'98.00'}]});
       const {keys,creditId}=await withTenantContext(ctx,async tx=>{
         const wallet=await tx.wallet.findUniqueOrThrow({where:{user_id:f.buyer.id}});
         const credit=await tx.walletLedger.create({data:{tenant_id:f.tenant,wallet_id:wallet.id,type:'CREDIT',category:'REFUND',amount:49,balance_before:0,balance_after:49,
@@ -819,6 +1259,17 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await call('/me/licenses/'+keys[1-index].public_id+'/activations',undefined,f.buyer.token)).data.decision.use.allowed).toBe(true);
       await withTenantContext(ctx,async tx=>{
         expect(await tx.licenseChange.count({where:{refund_credit_id:creditId}})).toBe(1);
+        if (mixed) {
+          if (enterpriseSource) await writeFile(`${process.env.HOME}/basket`, String(f.tenant), { mode: 0o600, flag: 'wx' });
+          const order = await tx.order.findUniqueOrThrow({ where: { id: f.orderId }, include: { items: true } });
+          expect(order.total_amount.toFixed(2)).toBe('118.00');
+          expect(order.items).toHaveLength(2);
+          const other = order.items.find(item => item.product_id !== f.productId)!;
+          expect(other).toMatchObject({ product_name: 'Printed guide', quantity: 1, license_revision_id: null });
+          expect(other.total_price.toFixed(2)).toBe('20.00');
+          const ledger = await tx.walletLedger.findMany({ where: { tenant_id: f.tenant, related_entity: 'order', related_entity_id: f.orderId } });
+          expect(ledger.map(row => `${row.type}:${row.amount.toFixed(2)}`).sort()).toEqual(['CREDIT:49.00','DEBIT:118.00']);
+        }
         expect((await tx.order.findUniqueOrThrow({where:{id:f.orderId}})).status).toBe('PAID');
       });
     }finally{server.close();vi.unstubAllEnvs();}
@@ -1436,13 +1887,18 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect(catalog.packages).toBe(true);
       expect(catalog.items).toHaveLength(2);
       const items=catalog.items.map((o:{licenseRevisionId:number;termsDigest:string;terms:{price:{amount:string}}},i:number)=>({
-        productId:f.productId,licenseRevisionId:o.licenseRevisionId,acceptedTermsDigest:o.termsDigest,quantity:i+1,unitPrice:Number(o.terms.price.amount),productName:'Untrusted'}));
+        productId:f.productId,licenseRevisionId:o.licenseRevisionId,licenseAcceptance:'PERSONAL_V1' as const,acceptedTermsDigest:o.termsDigest,quantity:i+1,unitPrice:Number(o.terms.price.amount),productName:'Untrusted'}));
       const input={items,customerId:f.buyer.id,vendorId:f.vendor.id,paymentMethod:'WALLET',idempotencyKey:randomUUID()};
-      const buy=(changes:Partial<typeof input>&{currency?:string}={})=>withFreshCommerceContext(ctx,()=>createOrder({...input,...changes}));
+      const buy = (changes: Partial<Parameters<typeof createOrder>[0]> = {}) =>
+        withFreshCommerceContext(ctx, () => createOrder({ ...input, ...changes }));
       for(const changes of [{currency:'USD'},{items:[items[0],items[0]]},{items:[{...items[1],unitPrice:49}]},{items:[{...items[1],acceptedTermsDigest:items[0].acceptedTermsDigest}]}]){
         await expect(buy(changes)).rejects.toMatchObject({code:'REQUOTE_REQUIRED'});
       }
+      const noConsent = [items[0], { ...items[1], licenseAcceptance: undefined }];
+      await expect(buy({ items: noConsent })).rejects.toMatchObject({ code: 'REQUOTE_REQUIRED' });
+      expect(await withTenantContext(ctx, tx => tx.licenseLine.count({ where: { tenant_id: f.tenant } }))).toBe(1);
       const order=await buy();
+      await expect(buy({ items: noConsent })).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_CONFLICT' });
       expect(Number(order.subtotal)).toBe(208);
       await expect(buy({currency:'USD'})).rejects.toMatchObject({code:'IDEMPOTENCY_KEY_CONFLICT'});
       await expect(buy({items:[items[0],{...items[1],unitPrice:49}]})).rejects.toMatchObject({code:'IDEMPOTENCY_KEY_CONFLICT'});
@@ -1452,6 +1908,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         const lines=await tx.licenseLine.findMany({where:{order_id:order.id}});
         expect(lines).toHaveLength(2);
         for(const line of lines){
+          expect(line.acceptance_v1).toMatch(/^[a-f0-9]{64}$/);
           expect(order.items.find(i=>i.id===line.order_item_id)?.license_revision_id).toBe(line.revision_id);
           expect(await tx.licenseKey.count({where:{base_line_id:line.id}})).toBe(line.units);
         }
@@ -1510,7 +1967,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await call(path,undefined,f.vendor.token)).data.stable.compatibility).toEqual(compatibility);
       expect((await call('/me/licenses?view=updates',undefined,f.buyer.token)).data.items[0].release.compatibility).toEqual(compatibility);
       expect((await call(base+'/versions',undefined,f.buyer.token)).data.items.map((r:{compatibility:unknown})=>r.compatibility)).toEqual([compatibility,null]);
-      const selection={productId:f.productId,licenseRevisionId:plan.licenseRevisionId,acceptedTermsDigest:current.items[0].termsDigest,quantity:1};
+      const selection={productId:f.productId,licenseRevisionId:plan.licenseRevisionId,licenseAcceptance:'PERSONAL_V1' as const,acceptedTermsDigest:current.items[0].termsDigest,quantity:1};
       expect(selection.acceptedTermsDigest).not.toBe(old.termsDigest);
       const order=await withTenantContext(ctx,async tx=>{
         const o=await tx.order.create({data:{tenant_id:f.tenant,vendor_id:f.vendor.id,customer_id:f.buyer.id,order_number:randomUUID(),subtotal:49,total_amount:49,payment_method:'WALLET',
@@ -1824,6 +2281,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await live.check()()).status).not.toBe(200);
       expect((await call('/downloads/consume', { grant: outstanding }, f.buyer.token)).status).toBe(404);
       const mine = await details(f.other);
+      expect(mine.purchaseRecord).toBeUndefined();
       expect(mine.ownership).toMatchObject({ cause: 'TRANSFER', isHolder: true, isPurchaser: false });
       expect(mine.transfer).toBeUndefined();
       expect(mine.items).toHaveLength(0);
@@ -1968,10 +2426,11 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
   async function acceptedAgreement(
     f: Awaited<ReturnType<typeof fixture>>,
     call: Awaited<ReturnType<typeof setup>>['call'],
+    source?: { channel: Awaited<ReturnType<typeof enterpriseFixture>>['channel']; plan: { id: number } },
   ) {
     const owner = '/me/agreements',
       vendor = `/vendor/products/${f.productId}/agreements`;
-    const { channel, plan } = await enterpriseFixture(f);
+    const { channel, plan } = source ?? await enterpriseFixture(f);
     vi.stubEnv('LICENSE_AGREEMENT_CHANNELS', JSON.stringify([channel]));
     const list = async () => (await call(owner, undefined, f.buyer.token)).data.items;
     const catalog = await call(vendor, undefined, f.vendor.token);
@@ -1991,11 +2450,11 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         )
       ).status,
     ).toBe(200);
-    const { agreementId, digest } = (await list())[0];
+    const { agreementId, digest, document } = (await list())[0];
     const ref = { agreementId, digest };
     const send = (action: string, data: object = {}, token = randomUUID()) =>
       call(owner, { action, ...ref, ...data }, f.buyer.token, { 'idempotency-key': token });
-    expect((await send('ACCEPT')).status).toBe(200);
+    expect((await send('ACCEPT', { offerSha256: document.sha256 })).status).toBe(200);
     expect((await list())[0].canCheckout).toBeUndefined();
     vi.stubEnv('LICENSE_AGREEMENT_WALLET_TENANTS', String(f.tenant));
     const preview = await send('REVIEW_TOTAL');
@@ -2136,10 +2595,68 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         payerId: f.buyer.id,
         holderId: channel.org,
       });
+      if (enterpriseSource) await writeFile(`${process.env.HOME}/succession`, String(f.tenant), { mode: 0o600, flag: 'wx' });
     } finally {
       server.close();
       vi.unstubAllEnvs();
     }
+  }, 45000);
+  it('archives the negotiated price and policy, including after a replacement and a paid retry', async () => {
+    const { f, call, server } = await setup(2, 3);
+    const ctx = context(f.tenant);
+    try {
+      const fixture = await enterpriseFixture(f);
+      vi.stubEnv('LICENSE_POLICY_V1', `${f.tenant}:${f.productId}`);
+      const path = `/vendor/products/${f.productId}/plans`;
+      const policy = { version: 1, commercialUse: 'OWN_BUSINESS', redistribution: 'PROHIBITED', resale: 'PROHIBITED',
+        enterprise: 'NAMED_MEMBERS', transfer: 'PROHIBITED', termination: 'Material breach with written notice',
+        noticeDays: 30, cureDays: 14, changeSummary: 'Initial named member policy' };
+      const terms = { ...(fixture.plan.terms as object), terms: 'Acme · original scope ₦', legalPolicy: policy };
+      const first = (await call(path, terms, f.vendor.token)).data;
+      const revisions = `/vendor/plans/${first.planId}/revisions`;
+      const publish = async (draft: { licenseRevisionId: number; revision: number; termsDigest: string }) => {
+        const headers = { 'if-match': `"${draft.revision}"` };
+        expect((await call('/api/v1/policies/approvals', { subject: 'LICENSE_PLAN', policyId: draft.licenseRevisionId,
+          digest: draft.termsDigest, decision: 'APPROVED', reason: 'Review enterprise policy' }, f.admin.token, headers)).status).toBe(200);
+        expect((await call(`${revisions}/${draft.revision}/state`, { state: 'PUBLISHED', reason: 'Reviewed offer' },
+          f.vendor.token, headers)).status).toBe(200);
+      };
+      await publish(first);
+      const { send, pay, list, channel } = await acceptedAgreement(f, call,
+        { channel: fixture.channel, plan: { id: first.licenseRevisionId } });
+      const [accepted] = await list();
+      const document = accepted.document;
+      expect(document.sha256).toBe(createHash('sha256').update(document.text).digest('hex'));
+      expect(document.text).toContain('Acme · original scope ₦');
+      expect(document.text).toContain('Named organization members only');
+      expect(document.text).toContain('NGN 37.50 before tax');
+      expect(document.text).toContain('Team seats: 12. Activation slots: 8.');
+      expect(document.text).not.toContain('"amount":"49.00"');
+      expect((await call('/me/agreements', undefined, f.other.token)).status).toBe(404);
+      await withTenantContext(ctx, tx => tx.wallet.update({ where: { user_id: f.buyer.id }, data: { balance: 100 } }));
+      const key = randomUUID();
+      const paid = await send('PAY_WALLET', pay, key);
+      expect(paid.status).toBe(200);
+      const next = await call(revisions, { ...terms, terms: 'Replacement scope', legalPolicy: {
+        ...policy, noticeDays: 60, changeSummary: 'Change notice period' } }, f.vendor.token, { 'if-match': '"1"' });
+      await publish(next.data);
+      await withTenantContext(ctx, tx => tx.organization.update({ where: { id: channel.org }, data: { name: 'Renamed Company' } }));
+      const [original] = await list();
+      expect(original.document).toEqual(document);
+      expect(original.document.text).toContain('Example Company');
+      expect(original.redeemed).toBe(true);
+      expect((await send('PAY_WALLET', pay, key)).data).toEqual(paid.data);
+      expect((await send('PAY_WALLET', pay)).status).toBe(409);
+      expect((await send('PAY_WALLET', { ...pay, checkoutDigest: '0'.repeat(64) }, key)).status).toBe(409);
+      expect((await send('REVIEW_TOTAL')).status).toBe(409);
+      await expect(withTenantContext(ctx, tx => tx.licenseAgreement.update({
+        where: { public_id: accepted.agreementId }, data: { offer_en_v1: 'Changed' },
+      }))).rejects.toThrow(/Invalid agreement change/);
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({ ok: true, counts: { enterpriseAccepted: 1 } });
+      expect(await withTenantContext(ctx, tx => tx.walletLedger.count({ where: {
+        tenant_id: f.tenant, related_entity: 'order', related_entity_id: paid.data.orderId, type: 'DEBIT',
+      } }))).toBe(1);
+    } finally { server.close(); vi.unstubAllEnvs(); }
   }, 45000);
   it('redeems a negotiated agreement once and separates organization authority from its payer', async () => {
     const { f, call, server } = await setup(2, 3);
@@ -2164,6 +2681,10 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const orderId = race[won].data.orderId;
       expect((await send('PAY_WALLET', pay, keys[won])).data.orderId).toBe(orderId);
       expect((await list())[0]).toMatchObject({ redeemed: true, orderId });
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { issuance: { matched: 2 } }, lines: 2, units: 2, termsOnly: 0, unresolved: 0, productionAuthorized: false,
+        counts: { revisionOnly: 0, enterpriseAccepted: 1, personalAccepted: 1, packageMatched: 0 },
+      });
       const unit = await withTenantContext(ctx, async (tx) => {
         const tenant_id = f.tenant;
         expect(await tx.order.count({ where: { tenant_id } })).toBe(2);
@@ -2185,6 +2706,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         isHolder: false,
         teamSeats: 12,
       });
+      expect(history.data.purchaseRecord).toBeUndefined();
       expect(history.data.terms.price.amount).toBe('37.50');
       expect((await call(`/me/licenses/${unit.public_id}/renewals`, undefined, f.buyer.token)).data.offers).toEqual([]);
       const staff = await call(`/admin/licenses/${unit.public_id}/activations`, undefined, f.admin.token, {
@@ -2300,13 +2822,15 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         terms: { price: { amount: '37.50' }, activation: { limit: 8 } },
       });
       const accept = { action: 'ACCEPT', agreementId: quote.agreementId, digest: quote.digest };
+      expect((await call(owner, accept, f.buyer.token)).status).toBe(409);
+      expect((await call(owner, { ...accept, offerSha256: '0'.repeat(64) }, f.buyer.token)).status).toBe(409);
       expect((await call(owner, { ...accept, digest: '0'.repeat(64) }, f.buyer.token)).status).toBe(409);
-      const race = await Promise.all([call(owner, accept, f.buyer.token), send({ ...accept, action: 'WITHDRAW' })]);
+      const race = await Promise.all([call(owner, { ...accept, offerSha256: quote.document.sha256 }, f.buyer.token), send({ ...accept, action: 'WITHDRAW' })]);
       expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
       expect((await list()).data.items[0].state).toBe(race[0].status === 200 ? 'ACCEPTED' : 'WITHDRAWN');
       expect((await send(offer)).status).toBe(200);
       const second = (await list()).data.items[0];
-      const response = { ...accept, agreementId: second.agreementId, digest: second.digest };
+      const response = { ...accept, agreementId: second.agreementId, digest: second.digest, offerSha256: second.document.sha256 };
       for (let i = 0; i < 2; i++)
         expect((await call(owner, response, f.buyer.token, { 'idempotency-key': key })).status).toBe(200);
       expect((await list()).data.items[0].state).toBe('ACCEPTED');
@@ -2328,21 +2852,10 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         const public_id = randomUUID();
         const expires_at = new Date(Date.now() + 500);
         const offered_at = new Date(+expires_at - 86400000);
-        const digest = termsDigest({
-          version: 1,
-          channel: catalog.data.channel,
-          agreementId: public_id,
-          revisionId: plan.id,
-          terms: plan.terms,
-          amount: '37.50',
-          currency: 'NGN',
-          seats: 12,
-          offeredAt: offered_at.toISOString(),
-          expiresAt: expires_at.toISOString(),
-        });
-        await tx.licenseAgreement.create({
-          data: { ...row, public_id, offered_at, expires_at, digest, decision: null, decided_at: null },
-        });
+        const offer = { ...row, public_id, offered_at, expires_at, decision: null, decided_at: null };
+        offer.offer_en_v1 = enterpriseOfferText(offer, plan, 'Example Company', 'Licensed software');
+        const digest = agreementDigest(offer, catalog.data.channel, plan.terms);
+        await tx.licenseAgreement.create({ data: { ...offer, digest } });
         return { agreementId: public_id, digest };
       });
       await new Promise((resolve) => setTimeout(resolve, 550));
@@ -2373,6 +2886,10 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
     const ctx = context(f.tenant);
     const path = '/me/team-seats';
     try {
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { issuance: { matched: 1 }, discrepancies: 0 }, lines: 1, units: 2, termsOnly: 0, unresolved: 0,
+        counts: { revisionOnly: 0, enterpriseAccepted: 0, personalAccepted: 1, packageMatched: 0 },
+      });
       const { owner, member, units } = await withTenantContext(ctx, async (tx) => {
         const tenant_id = f.tenant;
         const org = await tx.organization.create({ data: { tenant_id, name: 'Studio' } });
@@ -2433,6 +2950,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         quoteId: q.quoteId,
         expiresAt: q.expiresAt,
         acceptedTermsDigest: q.termsDigest,
+        acceptedAgreementDigest: q.document.sha256,
       };
       expect((await call(url, request, f.buyer.token)).status).toBe(200);
       const bill = (await get(f.other)).team;
@@ -2852,7 +3370,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const upgrade=async()=> (await list()).offers.find((o:{offer:{kind:string}})=>o.offer.kind==='UPGRADE');
       const q=await upgrade();
       expect(q).toMatchObject({offer:{kind:'UPGRADE',source:'Basic',target:'Studio',amount:'30.50'},preview:{before:1,after:5}});
-      const body={kind:q.offer.kind,quoteId:q.quoteId,expiresAt:q.expiresAt,acceptedTermsDigest:q.termsDigest};
+      const body={kind:q.offer.kind,quoteId:q.quoteId,expiresAt:q.expiresAt,acceptedTermsDigest:q.termsDigest,acceptedAgreementDigest:q.document.sha256};
       const buy=(token:string,request=body)=>call(url,request,f.buyer.token,{'idempotency-key':token});
       expect((await buy(randomUUID(),{...body,acceptedTermsDigest:'0'.repeat(64)})).status).toBe(409);
       vi.stubEnv('LICENSE_UPGRADE_ALLOWLIST','');
@@ -2861,7 +3379,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       vi.stubEnv('LICENSE_UPGRADE_ALLOWLIST',gate);
       for(const kind of ['ADD_SEATS','RENEW_SUPPORT']){
         const current=(await list()).offers.find((o:{offer:{kind:string}})=>o.offer.kind===kind);
-        const request={kind,quoteId:current.quoteId,expiresAt:current.expiresAt,acceptedTermsDigest:current.termsDigest};
+        const request={kind,quoteId:current.quoteId,expiresAt:current.expiresAt,acceptedTermsDigest:current.termsDigest,acceptedAgreementDigest:current.document.sha256};
         await withFreshCommerceContext(ctx,tx=>purchase(tx,{tenant:f.tenant,scope:'OWNER',actor:f.buyer.id},f.licenseId,acceptance.parse(request),randomUUID()));
       }
       expect((await buy(randomUUID())).status).toBe(409);
@@ -2877,12 +3395,15 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect(updated.preview).toMatchObject({before:3,after:7});
       const support=(await verify()).data.support.endsAt;
       expect(updated.offer.coverage[0]).toMatchObject({before:support,after:support});
-      const accepted={...body,quoteId:updated.quoteId,expiresAt:updated.expiresAt,acceptedTermsDigest:updated.termsDigest};
+      const accepted={...body,quoteId:updated.quoteId,expiresAt:updated.expiresAt,acceptedTermsDigest:updated.termsDigest,acceptedAgreementDigest:updated.document.sha256};
       const keys=[randomUUID(),randomUUID()];
       const race=await Promise.all(keys.map(k=>buy(k,accepted)));
       expect(race.map(r=>r.status).sort()).toEqual([200,409]);
       const index=race.findIndex(r=>r.status===200);
       const receipt=race[index].data;
+      expect(receipt.document).toEqual(updated.document);
+      expect(receipt.document.text).toContain('80.00 less 49.00 credit');
+      expect(receipt.document.text).toContain('Activation slots: 3 → 7');
       vi.stubEnv('LICENSE_UPGRADE_ALLOWLIST','');
       expect((await buy(keys[index],accepted)).data).toEqual(receipt);
       expect((await list()).offers).toMatchObject([{offer:{kind:'ADD_SEATS'}}]);
@@ -2891,13 +3412,24 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect(state).toMatchObject({activation:{used:1,limit:7},updates:{mode:'PERPETUAL',allowed:true},support:{endsAt:support}});
       expect((await deviceA.check()()).data.use.allowed).toBe(true);
       expect((await list()).offers).toEqual([]);
+      expect((await list()).items[0].document).toEqual(updated.document);
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { amendments: { archived: 3 }, discrepancies: 0 },
+      });
       expect((await call('/me/licenses',undefined,f.buyer.token)).data.items[0].plan).toBe('Studio');
+      expect((await call(base + '/activations', undefined, f.buyer.token)).data).toMatchObject({
+        terms: { name: 'Studio' },
+        purchaseRecord: { status: 'PERSONAL_V1', terms: { name: 'Basic', price: { amount: '49.00' } } },
+      });
       await withTenantContext(ctx,async tx=>{
         expect(await tx.licenseKey.count({where:{assigned_to_user_id:f.buyer.id}})).toBe(1);
         expect(await tx.licenseLine.count({where:{revision_id:source.id}})).toBe(1);
         expect(await tx.licenseChange.count({where:{license_id:f.unit,kind:'UPGRADE'}})).toBe(1);
         expect(await tx.walletLedger.count({where:{category:'PURCHASE',type:'DEBIT',related_entity:'order',related_entity_id:receipt.orderId}})).toBe(1);
         await tx.order.update({where:{id:receipt.orderId},data:{status:'REFUNDED'}});
+      });
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: false, reconciliation: { amendments: { paymentReview: 1 }, discrepancies: 1 },
       });
       expect((await verify()).data.use.allowed).toBe(false);
       expect((await list()).offers).toEqual([]);
@@ -2927,24 +3459,31 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
     const path=base+'/support-mandate';
     const stop=(mandateId:string)=>call(path,{action:'STOP',mandateId},f.buyer.token,{'idempotency-key':randomUUID()});
     // Simulate the passage of the notice window without editing a saved consent or faking the payment clock.
-    const due=async(balance:number,attempts=0,days=3)=>withTenantContext(ctx,async tx=>{
+    const due=async(balance:number,attempts=0,days=3,mode: 'archive' | 'legacy' | 'damaged' = 'archive')=>withTenantContext(ctx,async tx=>{
       const end=new Date(Date.now()+days*86400000-10000);
       const start=new Date(end);start.setUTCFullYear(start.getUTCFullYear()-1,0,end.getUTCDate());
       await tx.wallet.update({where:{user_id:f.buyer.id},data:{balance}});
       await tx.licenseRight.updateMany({where:{license_id:f.unit,kind:'SUPPORT'},data:{starts_at:start,ends_at:end}});
       const notified_at=new Date(+end-11*86400000);
-      return tx.licenseSupportCycle.create({data:{id:randomUUID(),tenant_id:f.tenant,license_id:f.unit,owner_id:f.buyer.id,consent:{...offer.consent,anchorDay:end.getUTCDate()},mandate_id:randomUUID(),cycle:1,attempts,accepted_at:notified_at,notified_at,coverage_end:end,due_at:new Date(+end-3*86400000)}});
+      const consent={...offer.consent,anchorDay:end.getUTCDate()};
+      const document=supportDocument(f.licenseId,consent,new Date(+end-3*86400000),end);
+      if(mode==='damaged') document.text+='changed';
+      return tx.licenseSupportCycle.create({data:{id:randomUUID(),tenant_id:f.tenant,license_id:f.unit,owner_id:f.buyer.id,
+        consent:mode==='legacy'?consent:{...consent,version:2,document,acceptedAgreementDigest:document.sha256},mandate_id:randomUUID(),cycle:1,attempts,accepted_at:notified_at,notified_at,coverage_end:end,due_at:new Date(+end-3*86400000)}});
     });
     return {...app,ctx,path,list,offer,stop,due,publish};
   }
   it('monthly support requires fresh scoped consent; replay, withdrawal and disabled sales never charge',async()=>{
     const {f,call,list,offer,path,stop,server}=await monthly();
     try{
-      const body={action:'START',authorization:offer.authorization,expiresAt:offer.expiresAt,confirm:true};
+      expect(offer.document.text).toContain('recurring monthly wallet payments');
+      const body={action:'START',authorization:offer.authorization,expiresAt:offer.expiresAt,confirm:true,acceptedAgreementDigest:offer.document.sha256};
       const headers=(licenseId=f.licenseId)=>({'idempotency-key':randomUUID(),'x-step-up-token':signStepUpToken({purpose:'LICENSE_SUPPORT_MANDATE',licenseId,userId:f.buyer.id,reauthenticatedAt:new Date().toISOString()})});
       expect((await call(path,body,f.buyer.token)).status).toBe(401);
       expect((await call(path,body,f.buyer.token,headers(randomUUID()))).status).toBe(401);
       expect((await call(path,{...body,authorization:'a'.repeat(64)},f.buyer.token,headers())).status).toBe(409);
+      expect((await call(path,{...body,acceptedAgreementDigest:undefined},f.buyer.token,headers())).status).toBe(409);
+      expect((await call(path,{...body,acceptedAgreementDigest:'0'.repeat(64)},f.buyer.token,headers())).status).toBe(409);
       const h=headers();const a=await call(path,body,f.buyer.token,h);
       expect(a.status,JSON.stringify(a.error)).toBe(200);
       expect((await call(path,body,f.buyer.token,h)).data).toEqual(a.data);
@@ -2953,10 +3492,44 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await list()).supportRenewal.last.state).toBe('SCHEDULED');
       vi.stubEnv('LICENSE_SUPPORT_MONTHLY_V1','');
       expect((await stop(a.data.mandateId)).status).toBe(200);
-      expect((await list()).supportRenewal.last.state).toBe('CANCELLED');
+      const cancelled=(await list()).supportRenewal;
+      expect(cancelled.last.state).toBe('CANCELLED');
+      expect(cancelled.history[0].stoppedAt).toBeTruthy();
+      expect(cancelled.history[0]).toMatchObject({ state:'CANCELLED', mandateId:a.data.mandateId, document:offer.document, cycle:1 });
       vi.stubEnv('LICENSE_SUPPORT_MONTHLY_V1',`${f.tenant}:${f.productId}`);
       expect((await call(path,body,f.buyer.token,headers())).status).toBe(409);
       expect((await list()).items).toHaveLength(0);
+    }finally{server.close();vi.unstubAllEnvs();}
+  });
+  it('monthly support preserves legacy schedules without creating new consent',async()=>{
+    const {f,list,due,server,stop}=await monthly();
+    try {
+      const old=await due(100,0,3,'legacy');
+      await sweep();
+      const paid=await list();
+      expect(paid.items[0].mandateId).toBe(old.mandate_id);
+      expect(paid.items[0].document).toBeUndefined();
+      expect((await stop(old.mandate_id)).status).toBe(200);
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { amendments: { legacy: 1 }, support: { legacy: 2, archived: 0 } },
+      });
+    }finally{server.close();vi.unstubAllEnvs();}
+  });
+  it('monthly support stops on damaged documents without a debit',async()=>{
+    const {f,list,due,server}=await monthly();
+    try {
+      await due(100,0,2,'damaged');
+      await sweep();
+      const data=await list();
+      expect(data.items).toHaveLength(0);
+      expect(data.supportRenewal.last).toMatchObject({state:'REVIEW',evidenceUnavailable:true});
+      expect(data.supportRenewal.last.document).toBeUndefined();
+      const report = await databaseCheck('contracts', String(f.tenant));
+      expect(report).toMatchObject({ ok: false, productionAuthorized: false, reconciliation: {
+        support: { invalidConsent: 1, stoppedForReview: 1 }, discrepancies: 1,
+      } });
+      expect(JSON.stringify(report)).not.toContain(data.supportRenewal.last.mandateId);
+      expect((await list()).supportRenewal.last).toEqual(data.supportRenewal.last);
     }finally{server.close();vi.unstubAllEnvs();}
   });
   it('monthly support rejects forged payment, edited consent and cross-tenant lookup',async()=>{
@@ -2990,6 +3563,25 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect(data.items).toHaveLength(1);
       expect(data.items[0]).toMatchObject({mandateId:c.mandate_id,cycle:1,total:'10.00',applied:{right:'SUPPORT',before:c.coverage_end.toISOString()}});
       expect(data.supportRenewal.last).toMatchObject({cycle:2,state:'SCHEDULED',end:data.items[0].applied.after});
+      expect(data.items[0].document).toEqual(data.supportRenewal.last.document);
+      expect(data.items[0].acceptedAt).toBe(c.accepted_at.toISOString());
+      expect(data.items[0].document.text).toContain('monthly support authorization');
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { amendments: { archived: 1 }, support: { archived: 2 } },
+      });
+      // A truncated grant must be reported, not repaired or used to charge again.
+      const setEnd = (ends_at: Date) => withTenantContext(ctx, tx => tx.licenseRight.updateMany({
+        where: { license_id: f.unit, kind: 'SUPPORT' }, data: { ends_at },
+      }));
+      await setEnd(c.coverage_end);
+      try {
+        expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+          ok: false, reconciliation: { amendments: { rightsReview: 1 }, discrepancies: 1 },
+        });
+        expect((await list()).supportRenewal.last.state).toBe('SCHEDULED');
+      } finally {
+        await setEnd(new Date(data.items[0].applied.after));
+      }
       expect((await stop(c.mandate_id)).status).toBe(200);
       await withTenantContext(ctx,async tx=>{
         expect(Number((await tx.wallet.findUniqueOrThrow({where:{user_id:f.buyer.id}})).balance)).toBe(90);
@@ -3016,8 +3608,11 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await verify()).data.use.allowed).toBe(true);
       await due(100);await publish(3,'12.00');await sweep();
       expect(await monitor(f.tenant)).toMatchObject({dueSupportCycles:0,supportReviews:1});
-      expect((await list()).supportRenewal.last.state).toBe('REVIEW');
-      expect((await list()).items).toHaveLength(0);
+      const changed=await list();
+      expect(changed.supportRenewal.last.state).toBe('REVIEW');
+      expect(changed.supportRenewal.last.document.text).toContain('NGN 10.00 per month');
+      expect(changed.supportRenewal.history[0].document).toEqual(changed.supportRenewal.last.document);
+      expect(changed.items).toHaveLength(0);
     }finally{server.close();vi.unstubAllEnvs();}
   });
   it('prices amendments from the current plan and commits wallet, escrow and the existing unit exactly once',async()=>{
@@ -3044,9 +3639,13 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await call(url,undefined,f.other.token)).status).toBe(404);
       const offers=(await list()).offers;
       expect(offers.map((v:{offer:{kind:string}})=>v.offer.kind)).toEqual(['RENEW_SUPPORT','RENEW_UPDATE','ADD_SEATS']);
-      const accept=(q:typeof offers[number])=>({kind:q.offer.kind,quoteId:q.quoteId,expiresAt:q.expiresAt,acceptedTermsDigest:q.termsDigest});
+      const accept=(q:typeof offers[number])=>({kind:q.offer.kind,quoteId:q.quoteId,expiresAt:q.expiresAt,acceptedTermsDigest:q.termsDigest,acceptedAgreementDigest:q.document.sha256});
       const buy=(body:unknown,key=randomUUID())=>call(url,body,f.buyer.token,{'idempotency-key':key});
       const first=accept(offers[0]);
+      const attempt=(acceptedAgreementDigest?:string)=>withFreshCommerceContext(context(f.tenant),tx=>
+        purchase(tx,{tenant:f.tenant,scope:'OWNER',actor:f.buyer.id},f.licenseId,{...first,acceptedAgreementDigest},randomUUID()));
+      await expect(attempt()).rejects.toMatchObject({code:'REQUOTE_REQUIRED'});
+      await expect(attempt('0'.repeat(64))).rejects.toMatchObject({code:'REQUOTE_REQUIRED'});
       expect((await buy({...first,acceptedTermsDigest:'a'.repeat(64)})).status).toBe(409);
       expect((await buy(first)).error.code).toBe('INSUFFICIENT_BALANCE');
       await withTenantContext(context(f.tenant),async tx=>{
@@ -3075,6 +3674,9 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       await expect(paused(validBeforePause,randomUUID())).rejects.toMatchObject({code:'REQUOTE_REQUIRED'});
       vi.stubEnv('LICENSE_SALES_ALLOWLIST',rules);
       expect(new Set(race.filter(r=>r.status===200).map(r=>r.data.orderId)).size).toBe(1);
+      expect(receipt.document).toEqual(offers[0].document);
+      expect(receipt.acceptedAgreementDigest).toBe(offers[0].document.sha256);
+      await expect(paused({...first,acceptedAgreementDigest:offers[1].document.sha256},key)).rejects.toMatchObject({code:'IDEMPOTENCY_CONFLICT'});
       expect(receipt.applied).toMatchObject({right:'SUPPORT',before:offers[0].preview.before,after:offers[0].preview.after});
       expect((await buy(accept(offers[1]))).status).toBe(409);
       const updated=await buy(accept((await list()).offers[1]));
@@ -3087,6 +3689,23 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect((await verify()).data.use.allowed).toBe(false);
       const renewed=await buy(accept((await list()).offers[2]));
       expect(Date.parse(renewed.data.applied.after)-Date.parse(renewed.data.paidAt)).toBe(60*86400000);
+      expect((await verify()).data.use.allowed).toBe(true);
+      const records=(await list()).items;
+      expect(records).toHaveLength(4);
+      for(const item of records){
+        expect(item.document.sha256).toBe(createHash('sha256').update(item.document.text).digest('hex'));
+        expect(item.document.text.startsWith('SANDBOX')).toBe(sandbox);
+        expect(item.document.text).toContain('authorize this one-time wallet payment');
+        expect(item.document.text).toContain('Original rights retained');
+      }
+      expect(records[0].document.text).toContain('USE: extend by 60 days');
+      expect(records[1].document.text).toContain('Activation slots: 1 → 3');
+      expect(records[2].document.text).toContain('UPDATE: extend by 30 days');
+      await expect(withTenantContext(context(f.tenant), tx => tx.licenseChange.updateMany({
+        where: { tenant_id: f.tenant, license_id: f.unit, change_order_id: receipt.orderId },
+        data: { purchase: { document: 'Replaced terms' } },
+      }))).rejects.toThrow(/Immutable licensing history|permission denied/);
+      expect((await list()).items[3].document).toEqual(receipt.document);
       const current=(await verify()).data;
       expect(current.activation.limit).toBe(3);
       expect(current.use.allowed).toBe(true);
@@ -3142,6 +3761,9 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         throw Error('Renewal did not reach the refund lock');
       });
       expect(await renewal).toBe('REQUOTE_REQUIRED');
+      expect(await databaseCheck('contracts', String(f.tenant))).toMatchObject({
+        ok: true, reconciliation: { amendments: { archived: 3, refunded: 1 } },
+      });
       await expect(withFreshCommerceContext(ctx,()=>approveRefund(refund.id,f.admin.id))).rejects.toMatchObject({code:'INVALID_STATUS'});
       await withTenantContext(ctx,async tx=>{
         expect(await tx.walletLedger.count({where:{tenant_id:f.tenant,category:'REFUND',related_entity_id:seats.data.orderId}})).toBe(1);
@@ -3357,7 +3979,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
           const plan=await tx.licensePlanRevision.findFirstOrThrow({where:{tenant_id,plan_id:f.planId}});
           const order=await tx.order.create({data:{tenant_id,customer_id,vendor_id,payment_method,order_number:randomUUID(),subtotal:98,total_amount:98,
             items:{create:{tenant_id,product_id:f.productId,quantity:2,unit_price:49,total_price:98,product_name:'Repeat purchase'}}},include:{items:true}});
-          await bindLicenseLines(tx,order,[{productId:f.productId,licenseRevisionId:plan.id,acceptedTermsDigest:termsDigest(plan.terms)}]);
+          await bindLicenseLines(tx,order,[{productId:f.productId,licenseRevisionId:plan.id,quantity:order.items[0].quantity,licenseAcceptance:'PERSONAL_V1',acceptedTermsDigest:termsDigest(plan.terms)}]);
           if(payment_method==='PAYSTACK')await tx.paymentTransaction.create({data:{tenant_id,user_id:customer_id,order_id:order.id,gateway:payment_method,gateway_reference:reference,amount:98}});
           else await tx.wallet.update({where:{user_id:customer_id},data:{balance:300}});
           const line=await tx.licenseLine.findFirstOrThrow({where:{order_id:order.id}});

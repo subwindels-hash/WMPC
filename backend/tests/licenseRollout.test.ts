@@ -2,6 +2,8 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   rotationEnabled,
+  replacementEnabled,
+  policyProducts,
   upgradesEnabled,
   packagesEnabled,
   productionIssues,
@@ -97,4 +99,26 @@ it('does not tie key replacement to sales and rejects malformed tenant lists', (
   expect(rotationEnabled(2)).toBe(false);
   vi.stubEnv('LICENSE_ROTATION_TENANTS', '1,*');
   expect(rotationEnabled(1)).toBe(false);
+});
+it('limits policy review to the enrolled development product and rejects malformed scope', () => {
+  vi.stubEnv('LICENSE_POLICY_V1', '1:7,11:8');
+  expect(policyProducts(1)).toEqual([7]);
+  expect(policyProducts(2)).toEqual([]);
+  vi.stubEnv('LICENSE_POLICY_V1', '1:7,11:*');
+  expect(policyProducts(1)).toEqual([]);
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('LICENSE_POLICY_V1', '1:7');
+  expect(policyProducts(1)).toEqual([]);
+});
+
+it('keeps linked recovery restricted to exact non-production tenant products', () => {
+  vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', '2:9');
+  expect(replacementEnabled(2, 9)).toBe(true);
+  expect(replacementEnabled(1, 9)).toBe(false);
+  expect(replacementEnabled(2, 1)).toBe(false);
+  vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', '2:9,*');
+  expect(replacementEnabled(2, 9)).toBe(false);
+  vi.stubEnv('LICENSE_INSTALLATION_RECOVERY_V1', '2:9');
+  vi.stubEnv('NODE_ENV', 'production');
+  expect(replacementEnabled(2, 9)).toBe(false);
 });

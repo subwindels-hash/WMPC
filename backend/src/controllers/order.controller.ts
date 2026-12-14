@@ -12,6 +12,8 @@ const createOrderSchema = z.object({
   items: z.array(z.object({
     productId: z.number().int().positive(),
     licenseRevisionId: z.number().int().positive().optional(),
+    licenseAcceptance: z.literal('PERSONAL_V1').optional(),
+    acceptedAgreementDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     acceptedTermsDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     variationId: z.number().int().positive().optional(),
     productName: z.string().min(1),

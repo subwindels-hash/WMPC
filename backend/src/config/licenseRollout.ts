@@ -89,3 +89,16 @@ export function rotationEnabled(tenant: number) {
     tenants.every((id) => /^[1-9]\d{0,9}$/.test(id) && Number(id) <= 2147483647) && tenants.includes(String(tenant))
   );
 }
+
+// Structured policy drafting and publication are restricted to local pilots.
+export function policyProducts(tenant: number) {
+  if (!['test', 'development'].includes(process.env.NODE_ENV ?? '')) return [];
+  return (packageRules(process.env.LICENSE_POLICY_V1) ?? [])
+    .filter(pair => pair.startsWith(`${tenant}:`)).map(pair => Number(pair.split(':')[1]));
+}
+
+// Linked installation replacement is independent of sales, rotation and transfer.
+export function replacementEnabled(tenant: number, product: number) {
+  return ['test', 'development'].includes(process.env.NODE_ENV ?? '') &&
+    !!packageRules(process.env.LICENSE_INSTALLATION_RECOVERY_V1)?.includes(`${tenant}:${product}`);
+}
