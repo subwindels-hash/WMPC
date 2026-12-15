@@ -17,8 +17,11 @@ namespace Windels.Wmpc;
 /// <summary>Online installation client. No owner session or private key storage.</summary>
 public sealed class InstallationClient
 {
+    public sealed record OfflineLeaseStore(string PublicKey, Func<Task<JsonElement?>> Load,
+                                           Func<JsonElement?, Task> Save);
     public sealed record Config(string Origin, int TenantId, int ProductId, string InstallationId,
-                                string PublicKey, string Environment, string? Host = null);
+                                string PublicKey, string Environment, string? Host = null,
+                                OfflineLeaseStore? OfflineLease = null);
     public sealed record Binding(string ActivationId, string LicenseId);
     public sealed record Decision(string Use, bool? Support = null, bool? Updates = null);
     public sealed record Update(string Version, byte[] Bytes);
@@ -28,12 +31,18 @@ public sealed class InstallationClient
         {
         }
     }
+    private sealed class Rejected : Exception
+    {
+        internal int Status { get; }
+        internal Rejected(int status) => Status = status;
+    }
 
     private static readonly HttpClient DefaultHttp =
         new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
     private readonly Config config;
     private readonly Func<byte[], byte[]> sign;
     private readonly HttpClient http;
+    private readonly OfflineLeaseStore? offlineLease;
     private const string Hex = @"\A[a-f0-9]{64}\z";
 
     public InstallationClient(Config settings, Func<byte[], byte[]> signer,
@@ -48,6 +57,12 @@ public sealed class InstallationClient
                     (settings.Host == null || Regex.IsMatch(settings.Host, @"\A[a-z0-9.-]{1,253}\z")));
             Uuid(settings.InstallationId);
             RawKey(settings.PublicKey);
+            if (settings.OfflineLease != null)
+            {
+                RawKey(settings.OfflineLease.PublicKey);
+                Require(settings.OfflineLease.Load != null && settings.OfflineLease.Save != null);
+            }
+            offlineLease = settings.OfflineLease;
             config = settings;
             sign = signer;
             http = handler == null ? DefaultHttp : new HttpClient(handler, disposeHandler: false);
@@ -123,7 +138,8 @@ public sealed class InstallationClient
         using var response =
             await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
                 .ConfigureAwait(false);
-        Require((int)response.StatusCode == (path == "/activations" ? 201 : 200));
+        if ((int)response.StatusCode != (path == "/activations" ? 201 : 200))
+            throw new Rejected((int)response.StatusCode);
         using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
         byte[] buffer = new byte[limit + 1];
         int n =
@@ -172,29 +188,80 @@ public sealed class InstallationClient
         }
     }
 
+    private async Task<Decision?> OfflineDecisionAsync(Binding binding)
+    {
+        if (offlineLease == null) return null;
+        try
+        {
+            var cached = await offlineLease.Load().ConfigureAwait(false);
+            Require(cached.HasValue);
+            var lease = cached!.Value;
+            string manifest = Text(lease, "manifest"), encoded = Text(lease, "signature");
+            byte[] signature = Convert.FromBase64String(encoded);
+            Require(signature.Length == 64 && Convert.ToBase64String(signature) == encoded);
+            byte[] pin = RawKey(offlineLease.PublicKey);
+            Require(sodium_init() >= 0 && crypto_sign_verify_detached(signature, Encoding.UTF8.GetBytes(manifest),
+                (ulong)Encoding.UTF8.GetByteCount(manifest), pin) == 0);
+            using var doc = JsonDocument.Parse(manifest);
+            var payload = doc.RootElement;
+            var decision = payload.GetProperty("decision");
+            var issued = DateTimeOffset.Parse(Text(payload, "issuedAt"), CultureInfo.InvariantCulture);
+            var expires = DateTimeOffset.Parse(Text(payload, "expiresAt"), CultureInfo.InvariantCulture);
+            var now = DateTimeOffset.UtcNow;
+            Require(payload.GetProperty("version").GetInt32() == 1 &&
+                payload.GetProperty("tenantId").GetInt32() == config.TenantId &&
+                payload.GetProperty("productId").GetInt32() == config.ProductId &&
+                Text(payload, "licenseId") == binding.LicenseId && Text(payload, "activationId") == binding.ActivationId &&
+                Text(decision, "use") == "allow" &&
+                (decision.GetProperty("support").ValueKind is JsonValueKind.True or JsonValueKind.False) &&
+                (decision.GetProperty("updates").ValueKind is JsonValueKind.True or JsonValueKind.False) &&
+                issued <= now.AddMinutes(5) && expires > issued && expires - issued <= TimeSpan.FromHours(24) &&
+                now < expires && Text(lease, "expiresAt") == Text(payload, "expiresAt"));
+            return new Decision("allow", decision.GetProperty("support").GetBoolean(), decision.GetProperty("updates").GetBoolean());
+        }
+        catch { return null; }
+    }
+
     public async Task<Decision> CheckAsync(Binding binding, string installedVersion)
     {
+        bool serverResponded = false;
         try
         {
             string activationId = binding.ActivationId;
             Require(installedVersion.Length is > 0 and <= 80);
             var d = await Json("/installations/check", activationId,
                                new { activationId, productId = config.ProductId, installedVersion },
-                               Guid.NewGuid())
-                        .ConfigureAwait(false);
+                               Guid.NewGuid()).ConfigureAwait(false);
+            serverResponded = true;
             Require(d.GetProperty("productId").GetInt32() == config.ProductId &&
                     Text(d, "licenseId") == Uuid(binding.LicenseId));
             bool valid = d.GetProperty("activation").GetProperty("bindingValid").GetBoolean();
             bool allowed = d.GetProperty("use").GetProperty("allowed").GetBoolean();
             Require(!valid || !allowed || Text(d, "status") == "ACTIVE");
-            return new Decision(valid && allowed ? "allow" : "deny",
-                                d.GetProperty("support").GetProperty("allowed").GetBoolean(),
-                                d.GetProperty("updates").GetProperty("allowed").GetBoolean());
+            bool support = d.GetProperty("support").GetProperty("allowed").GetBoolean();
+            bool updates = d.GetProperty("updates").GetProperty("allowed").GetBoolean();
+            string use = valid && allowed ? "allow" : "deny";
+            if (offlineLease != null)
+            {
+                if (use == "allow" && d.TryGetProperty("offlineLease", out var lease) && lease.ValueKind == JsonValueKind.Object)
+                    await offlineLease.Save(lease.Clone()).ConfigureAwait(false);
+                else await offlineLease.Save(null).ConfigureAwait(false);
+            }
+            return new Decision(use, support, updates);
+        }
+        catch (Rejected error)
+        {
+            if (error.Status < 500 && error.Status != 429)
+            {
+                if (offlineLease != null) try { await offlineLease.Save(null).ConfigureAwait(false); } catch { }
+                return new Decision("deny", false, false);
+            }
         }
         catch
         {
-            return new Decision("unavailable");
+            if (serverResponded) return new Decision("unavailable");
         }
+        return await OfflineDecisionAsync(binding).ConfigureAwait(false) ?? new Decision("unavailable");
     }
 
     public async Task ReleaseAsync(Binding binding, string reason, Guid requestId)

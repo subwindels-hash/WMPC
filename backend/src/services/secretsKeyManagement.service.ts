@@ -44,6 +44,20 @@ export function decryptSecret(encrypted: string, masterKey: string): string {
   return Buffer.concat([decipher.update(Buffer.from(dataHex, 'hex')), decipher.final()]).toString('utf8');
 }
 
+const WEBHOOK_SECRET_CIPHERTEXT_PREFIX = 'wmpc-encrypted:v1:';
+
+/** Seal webhook signing secrets using the existing centralized secrets key.
+ * Legacy plaintext rows remain readable so rollout does not break deliveries;
+ * rotate or explicitly backfill those rows to complete at-rest encryption. */
+export function sealWebhookSecret(plaintext: string): string {
+  return `${WEBHOOK_SECRET_CIPHERTEXT_PREFIX}${encryptSecret(plaintext, secretsMasterKey())}`;
+}
+
+export function openWebhookSecret(stored: string): string {
+  if (!stored.startsWith(WEBHOOK_SECRET_CIPHERTEXT_PREFIX)) return stored;
+  return decryptSecret(stored.slice(WEBHOOK_SECRET_CIPHERTEXT_PREFIX.length), secretsMasterKey());
+}
+
 export function generateApiKey(prefix = 'wmpc'): { key: string; secret: string } {
   return { key: `${prefix}_${crypto.randomBytes(12).toString('hex')}`, secret: crypto.randomBytes(24).toString('hex') };
 }

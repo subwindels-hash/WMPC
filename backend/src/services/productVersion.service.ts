@@ -37,6 +37,10 @@ function signature(manifest: string) {
   } catch { throw createError(503,'SIGNER_UNAVAILABLE','Release signing is unavailable'); }
 }
 
+export function signOfflineLease(payload: Record<string, unknown>) {
+  const manifest = JSON.stringify(payload);
+  return { manifest, signature: signature(manifest) };
+}
 
 export async function prepare(tx: Tx,p: Principal,productId: number,input: z.infer<typeof versionInput>,token: string) {
   const digital_product_id = await ownedProduct(tx,p,productId);
@@ -107,6 +111,26 @@ export async function withdraw(tx: Tx,p: Principal,id: string,reason: string,tok
   return { versionId: id, withdrawn: true };
 }
 
+/** Re-enable an unchanged published artifact after the seller's review.
+ * Restoring does not alter the signed manifest, release number or package;
+ * scan cleanliness and signature verification are mandatory. */
+export async function restore(tx: Tx,p: Principal,id: string,reason: string,token: string) {
+  const { row,productId } = await ownedVersion(tx,p,id);
+  const prior = await receipt(tx,p,'RESTORE_VERSION',token,JSON.stringify([id,reason]),id);
+  if (!prior) {
+    await tx.$queryRaw`SELECT id FROM product_versions WHERE tenant_id=${p.tenant} AND id=${id}::uuid FOR UPDATE`;
+    const current = await tx.productVersion.findFirst({ where: { id, tenant_id: p.tenant, seller_id: p.actor,
+      published_at: { not: null }, withdrawn_at: { not: null } } });
+    if (!current || !scanStates().includes(current.scan_state)) throw createError(409,'RELEASE_NOT_RESTORABLE','Only a clean, withdrawn release can be restored');
+    verifyRelease(current,productId);
+    const changed = await tx.productVersion.updateMany({ where: { id, tenant_id: p.tenant, seller_id: p.actor,
+      published_at: { not: null }, withdrawn_at: { not: null } }, data: { withdrawn_at: null, withdrawal_reason: null } });
+    if (!changed.count) throw createError(409,'RELEASE_NOT_RESTORABLE','Release state changed; reload and retry');
+    await audit(tx,p,'RELEASE_RESTORED',undefined,{ id: current.id, productId, reason, sha256: current.sha256 });
+  }
+  return { versionId: id, restored: true };
+}
+
 function summary(v: ProductVersion) {
   return { compatibility:v.compatibility, versionId: v.id, version: v.version, channel: v.channel, sequence: v.sequence, minimumVersion: v.minimum_version,
     kind: v.kind, changelog: v.changelog, releaseAt: v.published_at, withdrawn: !!v.withdrawn_at };
@@ -124,14 +148,13 @@ export async function purchasedNumber(tx:Tx,state:Awaited<ReturnType<typeof lice
 export async function versions(tx: Tx,p: Principal,id: string,input: z.infer<typeof versionsQuery>) {
   const state = await licenseState(tx,p,{ publicId: id });
   const where = published(state,input.channel);
-  const base=await purchasedNumber(tx,state);
   const rows = await tx.productVersion.findMany({ where: { ...where, sequence: { lt: input.before } }, orderBy: { sequence: 'desc' }, take: 26 });
   const latest = await tx.productVersion.findFirst({ where: { ...where, withdrawn_at: null }, orderBy: { sequence: 'desc' } });
   const installed = await tx.licenseActivation.findMany({ where: state.open, select: { id: true, installed_version: true }, take: 25 });
   return { purchasedVersionId: state.line.purchased_version_id, latest: latest && summary(latest), updates: state.decision.updates,
     installations: installed.map(i => ({ activationId: i.id, installedVersion: i.installed_version })),
     items: rows.slice(0,25).map(v => ({ ...summary(v), purchased: v.id === state.line.purchased_version_id,
-      updateEligible: !v.withdrawn_at && state.decision.updates.allowed && (!base || compareVersion(v.version,base)>0) })), nextBefore: rows.length > 25 ? rows[24].sequence : null };
+      updateEligible: !v.withdrawn_at && state.decision.updates.allowed })), nextBefore: rows.length > 25 ? rows[24].sequence : null };
 }
 export async function checkUpdate(tx: Tx,p: Principal,unit: number,input: z.infer<typeof updateCheck>) {
   const state = await licenseState(tx,p,{ unit, productId: input.productId });

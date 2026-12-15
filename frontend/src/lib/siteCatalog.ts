@@ -122,6 +122,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/creator', label: 'Creator hub', group: 'Sell & Grow', description: 'Publish digital products, courses and content and earn from the WMPC creator economy.', menu: true },
   { href: '/affiliate', label: 'Affiliate programme', group: 'Sell & Grow', description: 'Earn commissions by recommending WMPC products, stores and services.', menu: true },
   { href: '/partners', label: 'Partners', group: 'Sell & Grow', description: 'Technology, payment, logistics and enterprise partners building with WMPC.', menu: true },
+  { href: '/software-licensing', label: 'Software licensing', group: 'Sell & Grow', description: 'Discover licensed software, manage purchases and verify WMPC software licenses.', menu: true },
   { href: '/app-store', label: 'App store', group: 'Sell & Grow', description: 'Discover apps, extensions and integrations that extend the WMPC marketplace.', menu: true },
   { href: '/developer', label: 'Developer platform', group: 'Sell & Grow', description: 'Reviewed REST v1 API documentation and account-owned key management.', menu: true },
   { href: '/developer/licensing/v1', label: 'Licensing API', group: 'Sell & Grow', description: 'Pair installations, interpret decisions and explore licensing v1 examples.' },

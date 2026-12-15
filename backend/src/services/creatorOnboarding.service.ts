@@ -4,32 +4,37 @@ import { createError } from '../middleware/errorHandler.js';
 // Golden path: a vendor is ready to trade only when these facts exist in the
 // source-of-truth records. Clients cannot mark checklist items complete.
 export const ONBOARDING_STEPS = ['profile', 'store', 'payment', 'product'] as const;
-export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number] | 'licensing';
 
 export interface OnboardingSignals {
   profile: boolean;
   store: boolean;
   payment: boolean;
   product: boolean;
+  licensing?: boolean;
 }
 
 export function isValidStep(step: string): step is OnboardingStep {
-  return (ONBOARDING_STEPS as readonly string[]).includes(step);
+  return [...ONBOARDING_STEPS, 'licensing'].includes(step as OnboardingStep);
 }
 
-export function progressPct(completedSteps: string[]): number {
+export function progressPct(completedSteps: string[], requiresLicensing = false): number {
+  const count = requiresLicensing ? ONBOARDING_STEPS.length + 1 : ONBOARDING_STEPS.length;
   if (completedSteps.length === 0) return 0;
-  return Math.round((completedSteps.filter((s) => isValidStep(s)).length / ONBOARDING_STEPS.length) * 100);
+  return Math.round((completedSteps.filter((s) => isValidStep(s)).length / count) * 100);
 }
 
-export function deriveOnboardingProgress(signals: OnboardingSignals) {
-  const completedSteps = ONBOARDING_STEPS.filter((step) => signals[step]);
-  const currentStep = ONBOARDING_STEPS.find((step) => !signals[step]) ?? 'product';
+export function deriveOnboardingProgress(signals: OnboardingSignals, requiresLicensing = false) {
+  const steps: OnboardingStep[] = requiresLicensing
+    ? ['profile', 'store', 'payment', 'licensing', 'product']
+    : [...ONBOARDING_STEPS];
+  const completedSteps = steps.filter((step) => signals[step] === true);
+  const currentStep = steps.find((step) => !signals[step]) ?? 'product';
   return {
     completedSteps,
     currentStep,
-    status: completedSteps.length === ONBOARDING_STEPS.length ? 'COMPLETED' as const : 'IN_PROGRESS' as const,
-    progressPct: progressPct(completedSteps),
+    status: completedSteps.length === steps.length ? 'COMPLETED' as const : 'IN_PROGRESS' as const,
+    progressPct: progressPct(completedSteps, requiresLicensing),
   };
 }
 
@@ -43,21 +48,37 @@ function hasConfiguredStore(settings: unknown): boolean {
 
 export async function getOnboarding(vendorId: number) {
   return withTenantContext(getServiceContext('creatorOnboarding.service'), async (dbtx) => {
-    const [profile, store, payment, productCount] = await Promise.all([
+    const [profile, store, payment, productCount, managedProducts] = await Promise.all([
       dbtx.vendorProfile.findUnique({ where: { user_id: vendorId } }),
       dbtx.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } }),
       dbtx.vendorSettlementAccount.findUnique({ where: { vendor_id: vendorId } }),
       dbtx.product.count({ where: { vendor_id: vendorId } }),
+      dbtx.digitalProduct.findMany({
+        where: { managed_licensing: true, product: { vendor_id: vendorId, product_type: 'DIGITAL' } },
+        select: { id: true },
+      }),
     ]);
     if (!profile) throw createError(403, 'NOT_VENDOR', 'Vendor profile required');
 
+    const publishedPlanCounts = managedProducts.length
+      ? await dbtx.licensePlanRevision.groupBy({
+          by: ['digital_product_id'],
+          where: { digital_product_id: { in: managedProducts.map((item) => item.id) }, seller_id: vendorId,
+            retired_at: null, published_at: { lte: new Date() } },
+          _count: { _all: true },
+        })
+      : [];
+    const plansByProduct = new Map(publishedPlanCounts.map((item) => [item.digital_product_id, item._count._all]));
+    const requiresLicensing = managedProducts.length > 0;
+    const licensingReady = requiresLicensing && managedProducts.every((item) => (plansByProduct.get(item.id) ?? 0) > 0);
     const signals: OnboardingSignals = {
       profile: !!profile.business_name.trim() && !!profile.what_are_you_selling.trim(),
       store: hasConfiguredStore(store?.settings),
       payment: !!payment?.bank_name?.trim() && !!payment.bank_account_identifier?.trim() && !!payment.account_holder_name?.trim(),
       product: productCount > 0,
+      licensing: licensingReady,
     };
-    const progress = deriveOnboardingProgress(signals);
+    const progress = deriveOnboardingProgress(signals, requiresLicensing);
     const existing = await dbtx.creatorOnboarding.findUnique({ where: { vendor_id: vendorId } });
     const unchanged = existing
       && existing.current_step === progress.currentStep
@@ -81,6 +102,8 @@ export async function getOnboarding(vendorId: number) {
         { id: 'profile', label: 'Business profile', complete: signals.profile, href: '/profile' },
         { id: 'store', label: 'Store identity', complete: signals.store, href: '/vendor/onboarding#store' },
         { id: 'payment', label: 'Settlement account', complete: signals.payment, href: '/vendor/onboarding#payment' },
+        ...(requiresLicensing ? [{ id: 'licensing', label: 'License plan', complete: licensingReady,
+          href: '/vendor/products/licensing' }] : []),
         { id: 'product', label: 'First product', complete: signals.product, href: '/vendor/products/new?onboarding=1' },
       ],
     };

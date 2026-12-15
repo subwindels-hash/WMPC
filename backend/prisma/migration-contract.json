@@ -788,9 +788,21 @@
     {
       "name": "20261214003000_license_enterprise_archive",
       "sha256": "cc7ac38a5ac84d710be19ce808f788c9763e79e15c22fd409cb04b1bc7c11b94"
+    },
+    {
+      "name": "20261214120000_mandatory_email_verification",
+      "sha256": "2a1ce03910c966c0294388cbab6d77669eeec84201c9af359c80fa08681433ae"
+    },
+    {
+      "name": "20261214130000_email_verification_message",
+      "sha256": "bebe01bf50e41c002ad40d07b47c0f731697652409b4fc301754c2077b6973f5"
+    },
+    {
+      "name": "20261214140000_verification_token_lookup_index",
+      "sha256": "b70a50645dfe154e039d027d558c8e366d581e3660fab7576b43035058195b96"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "3e3cc160a9d572a778e15dcd781438a42b97f9ffe6ba547b8c278fcbee4ffecf",
-  "projection": "786fd2b59588c9642a9e8eeaed180abd0b0f4b8f974e4c3b6440554c18c48e25"
+  "schema": "380301d1460c2a061b48a464aeb3bee8be4174197bebdd4116994eeece23c4b9",
+  "projection": "6201480d21f3dca43bf233494d148d3927d153dc1ea4fdc60a53d6535e3a1e38"
 }

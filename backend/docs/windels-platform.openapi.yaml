@@ -12766,6 +12766,7 @@ paths:
       tags: [Backup Recovery]
       description: Handled by backupRecovery.controller.testRestore
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -12778,6 +12779,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/barcode-studio/admin/policy:
@@ -17086,6 +17088,66 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/creator/digital/private:
+    post:
+      operationId: creator_createPrivateDigital
+      summary: Create private digital
+      tags: [Creator]
+      description: Handled by creator.controller.createPrivateDigital
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, file]
+              properties:
+                productId: { type: integer, minimum: 1 }
+                file: { type: string, format: binary, description: Malware-scanned private artifact; maximum 16 MiB }
+                licenseEnabled: { type: boolean, default: false }
+                expiryDays: { type: integer, minimum: 1 }
+                maxDownloads: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/creator/digital/{productId}/private-artifact:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: creator_uploadDigitalArtifact
+      summary: Upload digital artifact
+      tags: [Creator]
+      description: Handled by creator.controller.uploadDigitalArtifact
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: Malware-scanned private artifact; maximum 16 MiB }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/creator/leaderboard:
     get:
       operationId: creator_leaderboard
@@ -17115,6 +17177,27 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/creator/library/{digitalProductId}/content:
+    parameters:
+      - name: digitalProductId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: creator_downloadPrivateContent
+      summary: Download private content
+      tags: [Creator]
+      description: Handled by creator.controller.downloadPrivateContent
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/creator/library/{digitalProductId}/download:
     parameters:
@@ -31910,6 +31993,30 @@ paths:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/public/verify:
+    post:
+      operationId: licensing_post_public_verify
+      summary: POST /api/v1/licensing/public/verify
+      tags: [Licensing]
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key: { type: string, pattern: '^[A-Z0-9-]+$', maxLength: 128, writeOnly: true, description: Sent to verification only; never returned or logged }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/licensing/tickets:
     get:
       operationId: licensing_get_tickets
@@ -33021,6 +33128,33 @@ paths:
     post:
       operationId: licensing_post_vendor_versions_versionId_publish
       summary: POST /api/v1/licensing/vendor/versions/{versionId}/publish
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/versions/{versionId}/restore:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_versions_versionId_restore
+      summary: POST /api/v1/licensing/vendor/versions/{versionId}/restore
       tags: [Licensing]
       x-schema-derived: false
       x-required-roles: [VENDOR]

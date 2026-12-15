@@ -21,6 +21,28 @@ export async function createDigital(req: Request, res: Response, next: NextFunct
     successResponse(res, await digital.createDigitalProduct(req.user.userId, data), 201);
   } catch (e) { next(e); }
 }
+export async function createPrivateDigital(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    if (!req.file?.buffer) throw createError(400, 'FILE_REQUIRED', 'Upload a file in the file field');
+    const input = z.object({
+      productId: z.coerce.number().int().positive(),
+      licenseEnabled: z.enum(['true', 'false']).optional().transform((value) => value === 'true'),
+      expiryDays: z.coerce.number().int().positive().optional(),
+      maxDownloads: z.coerce.number().int().positive().optional(),
+    }).parse(req.body);
+    successResponse(res, await digital.createPrivateDigitalProduct(req.user.userId, { ...input, buffer: req.file.buffer }), 201);
+  } catch (e) { next(e); }
+}
+export async function uploadDigitalArtifact(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    if (!req.file?.buffer) throw createError(400, 'FILE_REQUIRED', 'Upload a file in the file field');
+    // Treat the multipart MIME type as untrusted; private artifacts are downloads, not inline content.
+    const contentType = 'application/octet-stream';
+    successResponse(res, await digital.storeDigitalArtifact(req.user.userId, Number(req.params.productId), req.file.buffer, contentType), 200);
+  } catch (e) { next(e); }
+}
 export async function listMyDigital(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -47,10 +69,25 @@ export async function download(req: Request, res: Response, next: NextFunction) 
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const result = await digital.resolveDownload(req.user.userId, Number(req.params.digitalProductId));
+    if (result.fileUrl.startsWith('wmpc-private-digital://')) {
+      return successResponse(res, { ...result, fileUrl: `/creator/library/${Number(req.params.digitalProductId)}/content` });
+    }
     successResponse(res, result);
   } catch (e) { next(e); }
 }
 const verifySchema = z.object({ key: z.string().min(1) });
+export async function downloadPrivateContent(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const result = await digital.readAuthorizedDigitalArtifact(req.user.userId, Number(req.params.digitalProductId));
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader('Content-Length', String(result.bytes.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.status(200).send(result.bytes);
+  } catch (e) { next(e); }
+}
 export async function verifyLicense(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');

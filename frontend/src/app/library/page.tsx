@@ -35,7 +35,19 @@ function LibraryWorkspace() {
     try {
       const res = await api.post(`/creator/library/${digitalProductId}/download`);
       const url = res.data?.data?.fileUrl;
-      if (url) window.open(url, '_blank');
+      if (typeof url === 'string' && url.startsWith('/creator/library/')) {
+        const file = await api.get(url, { responseType: 'blob' });
+        const objectUrl = URL.createObjectURL(file.data);
+        const anchor = document.createElement('a');
+        anchor.href = objectUrl;
+        anchor.download = name;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      } else if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
       toast.success(`Downloading ${name}`);
       load();
     } catch (e: any) {

@@ -63,6 +63,7 @@ export async function authenticate(
           tenant_id: true,
           role_id: true,
           auth_token_version: true,
+          email_verified: true,
           role: { select: { name: true } },
         },
       }),
@@ -73,6 +74,11 @@ export async function authenticate(
     // pre-F-02 token) is rejected; there is deliberately no legacy fallback.
     if (!user || payload.tokenVersion !== user.auth_token_version) {
       throw createError(401, 'TOKEN_REVOKED', 'Session has been revoked; sign in again');
+    }
+
+    const verificationException = req.baseUrl.endsWith('/auth') && (req.path === '/verify-email/resend' || req.path === '/verify-email/change-email' || req.path === '/logout');
+    if (user && !user.email_verified && !verificationException) {
+      throw createError(403, 'EMAIL_VERIFICATION_REQUIRED', 'Verify your email address before accessing protected account resources');
     }
 
     if (!user || user.account_status !== 'ACTIVE') {
@@ -130,11 +136,12 @@ export async function optionalAuthenticate(
             tenant_id: true,
             role_id: true,
             auth_token_version: true,
+            email_verified: true,
             role: { select: { name: true } },
           },
         }),
       );
-      if (user && user.account_status === 'ACTIVE' && payload.tokenVersion === user.auth_token_version) {
+      if (user && user.account_status === 'ACTIVE' && user.email_verified && payload.tokenVersion === user.auth_token_version) {
         const resolvedRoleName = user.role?.name ?? payload.roleName;
         const resolvedRoleId = user.role_id ?? payload.roleId;
         const tenantMismatch =

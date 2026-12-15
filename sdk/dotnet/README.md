@@ -9,9 +9,9 @@ dependencies (`HttpClient` + `System.Text.Json`).
 - `src/WmpcClient.cs` — hand-written runtime: bearer auth, `X-Tenant-ID`,
   JSON bodies, `WmpcApiException` on non-2xx.
 
-## Online licensing v1 (preview)
+## Installation licensing v1 (preview)
 
-Use `InstallationClient` with a host signer. Signed release verification additionally requires the native `libsodium` library. See the [server example](examples/InstallationExample.cs) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing.
+Use `InstallationClient` with a host signer. Signed release and offline lease verification additionally require the native `libsodium` library. See the [server example](examples/InstallationExample.cs) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing. Optional offline grace uses a caller-supplied `OfflineLeaseStore` with a pinned public key and bounded signed leases (maximum 24 hours); persist leases in host-controlled storage and understand that offline revocation is delayed until lease expiry.
 
 ## Usage
 

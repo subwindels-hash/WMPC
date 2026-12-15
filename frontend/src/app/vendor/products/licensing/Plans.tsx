@@ -84,6 +84,7 @@ function Editor({
                 use: type === 'LIFETIME' ? { mode: 'PERPETUAL' } : use,
                 support,
                 updates,
+                offlineGraceHours: Number(f.get('offlineGraceHours')) || 0,
                 terms: f.get('terms'),
                 refundPolicy: f.get('refund'),
                 responsePolicy: f.get('policy') || undefined,
@@ -193,6 +194,12 @@ function Editor({
           {type === 'LIFETIME' ? <p>Usage: lifetime</p> : <Duration title="Usage" value={use} set={setUse} />}
           <Duration title="Support" optional value={support} set={setSupport} />
           <Duration title="Updates" optional value={updates} set={setUpdates} />
+          <label className={label}>
+            Offline verification grace (hours)
+            <input className={field} name="offlineGraceHours" type="number" min={0} max={24} step={1}
+              defaultValue={t?.offlineGraceHours ?? 0} />
+            <span className={muted}>Zero keeps verification online-only. A cached signed decision can remain usable for at most 24 hours; revocations take effect when that lease expires.</span>
+          </label>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>
@@ -363,15 +370,16 @@ export default function Plans(scope: Scope) {
                 </div>
                 <Badge value={plan.state} />
               </div>
-              <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-5">
                 {[
                   String(t.activation.limit ?? 'Unlimited'),
                   period(t.use),
                   period(t.support),
                   period(t.updates),
+                  `${t.offlineGraceHours ?? 0} hours`,
                 ].map((v, i) => (
                   <div key={i}>
-                    <dt className={muted}>{['Activations', 'Usage', 'Support', 'Updates'][i]}</dt>
+                    <dt className={muted}>{['Activations', 'Usage', 'Support', 'Updates', 'Offline grace'][i]}</dt>
                     <dd className="text-sm font-bold">{v}</dd>
                   </div>
                 ))}

@@ -3536,6 +3536,37 @@
       ]
     },
     {
+      "href": "/software-licensing",
+      "title": "Software licensing",
+      "pageTitle": "Software Licensing — WMPC",
+      "description": "Discover licensed software, manage purchases and verify WMPC software licenses.",
+      "content": "Discover licensed software, manage purchases and verify WMPC software licenses. WMPC · Digital software A dedicated place to discover licensed digital products, manage your software purchases, and help creators deliver and support their products. License availability and capabilities depend on the product and seller. Always review the product’s terms before purchase.",
+      "pageType": "landing",
+      "group": "Sell & Grow",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [
+        "Global Footer → Make Money with Us → Software licensing",
+        "All Pages Directory → Sell & Grow → Software licensing"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "software",
+        "licensing"
+      ]
+    },
+    {
       "href": "/app-store",
       "title": "App store",
       "pageTitle": "App store",
@@ -6221,7 +6252,7 @@
       "title": "Vendor onboarding",
       "pageTitle": "Vendor onboarding",
       "description": "Complete store setup, verification and payout onboarding.",
-      "content": "Complete store setup, verification and payout onboarding. Seller launch path Complete verified business setup, then publish your first product. Launch progress Based on saved records—not self-reported checkboxes. ✓ Store identity saved. ✓ Settlement details submitted for verification. Full account identifiers are never returned here. {done('product') ? '✓ Your catalog has its first product.' : 'Choose the correct product type, save a draft, or publish when ready.'}",
+      "content": "Complete store setup, verification and payout onboarding. Seller launch path Complete verified business setup, then publish your first product. Launch progress Based on saved records—not self-reported checkboxes. ✓ Store identity saved. ✓ Settlement details submitted for verification. Full account identifiers are never returned here. {done('licensing') ? '✓ Every managed-licensing digital product has a published plan.' : 'Managed-licensing products need a published plan before seller setup is complete.'} {done('product') ? '✓ Your catalog has its first product.' : 'Choose the correct product type, save a draft, or publish when ready.'}",
       "pageType": "vendor",
       "group": "Platform",
       "badge": null,
@@ -6881,7 +6912,7 @@
       "title": "My Licenses",
       "pageTitle": "My Licenses",
       "description": "View software licenses, installations, updates and product support.",
-      "content": "View software licenses, installations, updates and product support. · · Registered {['LOCALHOST', 'STAGING'].includes(item.environment) && !item.closedAt && ( Activation reference: )} This releases one slot. The installation will need to pair again. This license has a dispute hold. Contact Windels about this license for review. Resolving the dispute requires a separate access decision. {d.status === \"REVOKED\" ? \"This license is no longer active.\" : \"Access is on hold while payment or refund details are reviewed.\"} For help, contact Windels about this license. {r.mode === \"NONE\" ? \"Not included\" : !r.allowed ? \"Unavailable\" : r.daysRemaining === null ? \"Lifetime\" : `$ days left`} Purchase details Order details stay with the original payer. Purchased · Issued of slots in use Package terms and list price. See orders and payment history for amounts paid. No installations yet. {updates ? \"Compare stable releases with your purchase, not the version currently installed. Access is checked again before download.\" : \"Manage your software, installations and support coverage.\"} Loading library… Technical support: Software updates",
+      "content": "View software licenses, installations, updates and product support. · · Registered {(item.replacedBy !== undefined || !item.closedAt) && ( Activation reference: )} This releases one slot, even if the site is offline. It cancels all pending pairings for this license. Other active installations stay connected. The released installation will need to pair again. This license has a dispute hold. Contact Windels about this license for review. Resolving the dispute requires a separate access decision. {d.status === \"REVOKED\" ? \"This license is no longer active.\" : \"Access is on hold while payment or refund details are reviewed.\"} For help, contact Windels about this license. {r.mode === \"NONE\" ? \"Not included\" : !r.allowed ? \"Unavailable\" : r.daysRemaining === null ? \"Lifetime\" : `$ days left`} Purchase details Order details stay with the original payer. Purchased · Issued of slots in use Package terms and list price. See orders and payment history for amounts paid. No installations yet. {updates ? \"Compare stable releases with your purchase, not the version currently installed. Access is checked again before download.\" : \"Manage your software, installations and support coverage.\"} Loading library… Technical support: Software updates",
       "pageType": "landing",
       "group": "My Account",
       "badge": null,
@@ -10028,6 +10059,35 @@
       ]
     },
     {
+      "href": "/email-verification-required",
+      "title": "Email Verification Required",
+      "pageTitle": "Email Verification Required",
+      "description": "Email Verification Required workspace and resources on Windels Marketplace Community.",
+      "content": "Email Verification Required workspace and resources on Windels Marketplace Community. WMPC account security Your account has been created successfully, but your email address has not yet been verified. Please check your inbox and click the verification link to unlock your dashboard. Verification email sent to Your account will be automatically deleted if your email address is not verified within five days of registration.",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "email",
+        "verification",
+        "required"
+      ]
+    },
+    {
       "href": "/forgot-password",
       "title": "Password recovery",
       "pageTitle": "Password recovery",
@@ -10090,6 +10150,34 @@
         "gift",
         "card",
         "cards"
+      ]
+    },
+    {
+      "href": "/license/verify",
+      "title": "License — Verify",
+      "pageTitle": "License — Verify",
+      "description": "License — Verify workspace and resources on Windels Marketplace Community.",
+      "content": "License — Verify workspace and resources on Windels Marketplace Community. Windels Marketplace Community Check whether a WMPC software license is currently valid. We do not display the license key, account holder, activation targets, or purchase history. The key is sent securely for verification and cleared from this form after submission. Never share it publicly.",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "license",
+        "verify"
       ]
     },
     {
@@ -10988,6 +11076,9 @@
       },
       {
         "links": []
+      },
+      {
+        "links": []
       }
     ],
     "footerColumns": [
@@ -11082,6 +11173,11 @@
           {
             "label": "App store",
             "href": "/app-store",
+            "authOnly": false
+          },
+          {
+            "label": "Software licensing",
+            "href": "/software-licensing",
             "authOnly": false
           },
           {
@@ -11479,6 +11575,11 @@
           {
             "label": "Partners",
             "href": "/partners",
+            "authOnly": false
+          },
+          {
+            "label": "Software licensing",
+            "href": "/software-licensing",
             "authOnly": false
           },
           {
@@ -12154,6 +12255,29 @@
       ],
       "linkType": "footer",
       "navigationPath": "Global Footer → Make Money with Us → App store",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Software licensing",
+      "url": "/software-licensing",
+      "destinationPath": "/software-licensing",
+      "destinationTitle": "Software licensing",
+      "sourcePage": "Global Footer (Make Money with Us)",
+      "sourcePages": [
+        "Global Footer (Make Money with Us)"
+      ],
+      "linkType": "footer",
+      "navigationPath": "Global Footer → Make Money with Us → Software licensing",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -15959,6 +16083,98 @@
       "authOnly": false
     },
     {
+      "title": "Software licensing",
+      "url": "/software-licensing",
+      "destinationPath": "/software-licensing",
+      "destinationTitle": "Software licensing",
+      "sourcePage": "Global Footer → Make Money with Us → Software licensing",
+      "sourcePages": [
+        "Global Footer → Make Money with Us → Software licensing"
+      ],
+      "linkType": "directory",
+      "navigationPath": "Global Footer → Make Money with Us → Software licensing",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "← WMPC Marketplace",
+      "url": "/",
+      "destinationPath": "/",
+      "destinationTitle": "Marketplace home",
+      "sourcePage": "/software-licensing",
+      "sourcePages": [
+        "/software-licensing"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Browse digital products",
+      "url": "/products?type=DIGITAL",
+      "destinationPath": "/products",
+      "destinationTitle": "Shop all products",
+      "sourcePage": "/software-licensing",
+      "sourcePages": [
+        "/software-licensing"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Shop by Category → Shop all products",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Verify a license",
+      "url": "/license/verify",
+      "destinationPath": "/license/verify",
+      "destinationTitle": "License — Verify",
+      "sourcePage": "/software-licensing",
+      "sourcePages": [
+        "/software-licensing"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "App store",
       "url": "/app-store",
       "destinationPath": "/app-store",
@@ -18501,6 +18717,26 @@
         "CUSTOMER",
         "VENDOR",
         "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Review product license plans →",
+      "url": "/vendor/products/licensing",
+      "destinationPath": "/vendor/products/licensing",
+      "destinationTitle": "Vendor — Products — Licensing",
+      "sourcePage": "/vendor/onboarding",
+      "sourcePages": [
+        "/vendor/onboarding"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
         "ADMIN",
         "CONTROL_ADMIN",
         "SUPER_ADMIN"
@@ -22245,6 +22481,29 @@
       "authOnly": false
     },
     {
+      "title": "Email Verification Required",
+      "url": "/email-verification-required",
+      "destinationPath": "/email-verification-required",
+      "destinationTitle": "Email Verification Required",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "Password recovery",
       "url": "/forgot-password",
       "destinationPath": "/forgot-password",
@@ -22318,6 +22577,29 @@
       "url": "/gift-cards/claim",
       "destinationPath": "/gift-cards/claim",
       "destinationTitle": "Claim your WMPC Gift Card",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "License — Verify",
+      "url": "/license/verify",
+      "destinationPath": "/license/verify",
+      "destinationTitle": "License — Verify",
       "sourcePage": "Site Directory (Marketplace)",
       "sourcePages": [
         "Site Directory (Marketplace)"
@@ -25499,6 +25781,7 @@
     "/digital-twin-platform",
     "/documents",
     "/edge",
+    "/email-verification-required",
     "/engineering-blueprint",
     "/enterprise-assets",
     "/erp",
@@ -25555,6 +25838,7 @@
     "/learning-kb",
     "/library",
     "/library/licenses",
+    "/license/verify",
     "/live",
     "/localization",
     "/login",
@@ -25620,6 +25904,7 @@
     "/shipping",
     "/simulation",
     "/smm",
+    "/software-licensing",
     "/store",
     "/stores/[vendorId]",
     "/stream/[id]",

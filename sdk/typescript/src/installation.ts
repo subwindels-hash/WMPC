@@ -8,6 +8,8 @@ export interface InstallationConfig {
   publicKey: string; // raw Ed25519, unpadded base64url
   host?: string; // canonical ASCII hostname; omit for devices
   environment: 'PRODUCTION' | 'STAGING' | 'DEVELOPMENT' | 'LOCALHOST';
+  /** Optional integrator-owned persistence and pinned server key for bounded offline decisions. */
+  offlineLease?: { publicKey: string; load: () => Promise<unknown>; save: (lease: unknown) => Promise<void> };
 }
 export interface Binding {
   activationId: string;
@@ -17,7 +19,14 @@ export type InstallationDecision =
   | { use: 'allow' | 'deny'; support: boolean; updates: boolean }
   | { use: 'unavailable' };
 
+type OfflineLease = { manifest: string; signature: string; expiresAt: string };
+
 const utf8 = new TextEncoder();
+class InstallationResponseError extends Error {
+  constructor(readonly status: number) {
+    super('Licensing operation rejected');
+  }
+}
 const invalid = (): never => {
   throw new Error('Licensing operation unavailable');
 };
@@ -89,6 +98,10 @@ export class InstallationClient {
         (config.host === undefined || /^[a-z0-9.-]{1,253}$/.test(config.host)),
     );
     raw(config.publicKey, true);
+    if (config.offlineLease) {
+      raw(config.offlineLease.publicKey, true);
+      requireValid(typeof config.offlineLease.load === 'function' && typeof config.offlineLease.save === 'function');
+    }
     this.#config = Object.freeze({ ...config });
     this.#sign = sign;
     this.#send = send;
@@ -135,7 +148,7 @@ export class InstallationClient {
     });
     if (response.status !== (path === '/activations' ? 201 : 200)) {
       await response.body?.cancel();
-      invalid();
+      throw new InstallationResponseError(response.status);
     }
     const bytes = await readBounded(response, size ?? 131072);
     if (size !== undefined) {
@@ -187,7 +200,35 @@ export class InstallationClient {
       return invalid();
     }
   }
+  async #offlineDecision(binding: Binding): Promise<InstallationDecision | null> {
+    const store = this.#config.offlineLease;
+    if (!store) return null;
+    try {
+      const cached = record(await store.load()) as unknown as OfflineLease;
+      requireValid(typeof cached.manifest === 'string' && typeof cached.signature === 'string');
+      const key = await crypto.subtle.importKey('raw', raw(store.publicKey, true), 'Ed25519', false, ['verify']);
+      requireValid(await crypto.subtle.verify('Ed25519', key, raw(cached.signature), utf8.encode(cached.manifest)));
+      const payload = record(JSON.parse(cached.manifest));
+      const decision = record(payload.decision);
+      const now = Date.now();
+      const issuedAt = Date.parse(String(payload.issuedAt));
+      const expiresAt = Date.parse(String(payload.expiresAt));
+      requireValid(
+        payload.version === 1 && payload.tenantId === this.#config.tenantId &&
+          payload.productId === this.#config.productId && payload.activationId === binding.activationId &&
+          payload.licenseId === binding.licenseId && decision.use === 'allow' &&
+          typeof decision.support === 'boolean' && typeof decision.updates === 'boolean' &&
+          Number.isFinite(issuedAt) && Number.isFinite(expiresAt) && issuedAt <= now + 300000 &&
+          expiresAt > issuedAt && expiresAt - issuedAt <= 24 * 3600000 && now < expiresAt &&
+          cached.expiresAt === payload.expiresAt,
+      );
+      return { use: 'allow', support: decision.support, updates: decision.updates };
+    } catch {
+      return null;
+    }
+  }
   async check({ activationId, licenseId }: Binding, installedVersion: string): Promise<InstallationDecision> {
+    let serverResponded = false;
     try {
       requireValid(
         uuid(licenseId) &&
@@ -196,21 +237,38 @@ export class InstallationClient {
           installedVersion.length <= 80,
       );
       const { productId } = this.#config;
-      const data = record(
-        await this.#post(
-          '/installations/check',
-          activationId,
-          { activationId, productId, installedVersion },
-          crypto.randomUUID(),
-        ),
+      const responseData = await this.#post(
+        '/installations/check',
+        activationId,
+        { activationId, productId, installedVersion },
+        crypto.randomUUID(),
       );
+      serverResponded = true;
+      const data = record(responseData);
       const use = installationUse(200, { success: true, data }, { productId, licenseId });
       const support = record(data.support).allowed;
       const updates = record(data.updates).allowed;
       requireValid(use !== 'unavailable' && typeof support === 'boolean' && typeof updates === 'boolean');
+      if (this.#config.offlineLease) {
+        const lease = data.offlineLease;
+        if (use === 'allow' && lease && typeof lease === 'object') {
+          const candidate = record(lease);
+          requireValid(typeof candidate.manifest === 'string' && typeof candidate.signature === 'string' && typeof candidate.expiresAt === 'string');
+          await this.#config.offlineLease.save(candidate);
+        } else {
+          // An online denial or a plan without grace invalidates any older lease.
+          await this.#config.offlineLease.save(null).catch(() => undefined);
+        }
+      }
       return { use, support, updates };
-    } catch {
-      return { use: 'unavailable' };
+    } catch (error) {
+      if (serverResponded) return { use: 'unavailable' };
+      if (error instanceof InstallationResponseError && error.status < 500 && error.status !== 429) {
+        await this.#config.offlineLease?.save(null).catch(() => undefined);
+        return { use: 'deny', support: false, updates: false };
+      }
+      const offline = await this.#offlineDecision({ activationId, licenseId });
+      return offline ?? { use: 'unavailable' };
     }
   }
   async release({ activationId }: Binding, reason: string, token: string): Promise<void> {

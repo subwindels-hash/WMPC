@@ -50,6 +50,9 @@ export const baseTerms = z.object({
   use: term,
   support: term,
   updates: term,
+  // Optional, plan-scoped offline authorization lease. Missing legacy values
+  // default to online-only; the cap bounds delayed revocation exposure.
+  offlineGraceHours: z.number().int().min(0).max(24).default(0),
   responsePolicy: z.string().trim().min(1).max(1000).optional(),
   terms: z.string().min(1),
   refundPolicy: z.string().min(1),
@@ -208,6 +211,7 @@ export function enterpriseOfferText(
     `Team seats: ${row.seats}. Activation slots: ${t.activation.limit}. These limits are separate.`,
     `Activation required. Environments: ${t.activation.environments.join(', ')}.`,
     `Use: ${duration(t.use)}. Support: ${duration(t.support)}. Updates: ${duration(t.updates)}.`,
+    `Offline validation grace: ${t.offlineGraceHours ?? 0} hours; revocation may take effect when that signed lease expires.`,
     ...(p ? [
       '', 'Named organization members only. No resale or ownership transfer.',
       `Commercial use: ${p.commercialUse === 'CLIENT_WORK' ? 'business and client work' : 'own business only'}.`,
@@ -316,6 +320,7 @@ export function checkoutAgreement(row: LicensePlanRevision, product: number,
     `${t.name} · ${t.type} · ${t.price.currency} ${t.price.amount} per license before tax`,
     `Activation required: ${t.activation.limit ?? 'unlimited'} slots. Environments: ${t.activation.environments.join(', ')}.`,
     `Use: ${coverage(t.use)}. Support: ${coverage(t.support)}. Updates: ${coverage(t.updates)}.`,
+    `Offline validation grace: ${t.offlineGraceHours ?? 0} hours; revocation may take effect when that signed lease expires.`,
     ...(release ? [`Stable release: ${release.version}`] : []),
     ...(t.delivery ? [`Downloads: ${t.delivery.maxDownloads ?? 'unlimited'}; ${t.delivery.days ? `${t.delivery.days} days` : 'no expiry'}.`] : []),
     '', 'Permissions per license', `Commercial use: ${use[p.commercialUse]}.`,

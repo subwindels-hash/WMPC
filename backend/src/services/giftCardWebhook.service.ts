@@ -28,6 +28,7 @@ import net from 'node:net';
 import { Prisma } from '@prisma/client';
 import { withTenantContext, withFreshTenantContext, getServiceContext, withTenantId, runWithTenantContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { openWebhookSecret } from './secretsKeyManagement.service.js';
 
 export const GIFT_CARD_EVENTS = [
   'gift_card.created',
@@ -234,7 +235,16 @@ export async function attemptWebhookDelivery(deliveryId: number): Promise<{ stat
 
   const body = JSON.stringify(delivery.payload);
   const timestamp = new Date().toISOString();
-  const signature = signGiftCardWebhook(body, timestamp, endpoint.secret);
+  let signingSecret: string;
+  try {
+    signingSecret = openWebhookSecret(endpoint.secret);
+  } catch {
+    await withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+      await db.webhookDelivery.update({ where: { id: deliveryId }, data: { status: 'DEAD', last_error: 'Webhook signing secret unavailable' } });
+    });
+    return { status: 'DEAD', attempts: delivery.attempts, error: 'Webhook signing secret unavailable' };
+  }
+  const signature = signGiftCardWebhook(body, timestamp, signingSecret);
 
   let outcome: { status: string; error?: string };
   try {

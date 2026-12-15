@@ -5,6 +5,7 @@ import type { RequestContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
+import { storePrivateFile, readPrivateFile, deletePrivateFile } from '../middleware/upload.middleware.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -120,6 +121,100 @@ export async function createDigitalProduct(
     }),
   });
   });}
+
+const PRIVATE_DIGITAL_PREFIX = 'wmpc-private-digital://';
+const PRIVATE_DIGITAL_PATTERN = /^wmpc-private-digital:\/\/([0-9a-f-]{36})\/([a-f0-9]{64})\/(\d+)$/;
+
+/** Create a new digital-product record and private artifact as one seller-facing operation. */
+export async function createPrivateDigitalProduct(
+  vendorId: number,
+  input: { productId: number; buffer: Buffer; licenseEnabled?: boolean; expiryDays?: number; maxDownloads?: number },
+) {
+  if (input.buffer.length === 0 || input.buffer.length > 16 * 1024 * 1024)
+    throw createError(413, 'FILE_TOO_LARGE', 'Digital files must be at most 16 MiB');
+  const owned = await withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+    const product = await dbtx.product.findUnique({ where: { id: input.productId }, include: { digital_product: true } });
+    if (!product || product.vendor_id !== vendorId) throw createError(404, 'NOT_FOUND', 'Product not found');
+    if (product.digital_product) throw createError(409, 'DIGITAL_EXISTS', 'This product already has digital content');
+    if (!product.tenant_id) throw createError(409, 'TENANT_REQUIRED', 'Private digital delivery requires a tenant-owned product');
+    return { tenantId: product.tenant_id };
+  });
+  const id = crypto.randomUUID();
+  const digest = crypto.createHash('sha256').update(input.buffer).digest('hex');
+  await storePrivateFile(input.buffer, owned.tenantId, id, digest, 'digital');
+  try {
+    return await withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => dbtx.digitalProduct.create({
+      data: withTenantId({
+        product_id: input.productId,
+        file_url: `${PRIVATE_DIGITAL_PREFIX}${id}/${digest}/${input.buffer.length}`,
+        file_size_bytes: input.buffer.length,
+        content_type: 'application/octet-stream',
+        license_enabled: input.licenseEnabled ?? false,
+        expiry_days: input.expiryDays,
+        max_downloads: input.maxDownloads,
+      }),
+    }));
+  } catch (error) {
+    await deletePrivateFile(owned.tenantId, id, digest, 'digital').catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Persist a newly uploaded artifact outside public uploads and bind it to an owned digital product. */
+export async function storeDigitalArtifact(vendorId: number, productId: number, buffer: Buffer, contentType: string) {
+  if (buffer.length === 0 || buffer.length > 16 * 1024 * 1024) throw createError(413, 'FILE_TOO_LARGE', 'Digital files must be at most 16 MiB');
+  const metadata = await withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+    const product = await dbtx.product.findUnique({ where: { id: productId }, include: { digital_product: true } });
+    if (!product || product.vendor_id !== vendorId || !product.digital_product) throw createError(404, 'NOT_FOUND', 'Digital product not found');
+    if (!product.tenant_id) throw createError(409, 'TENANT_REQUIRED', 'Private digital delivery requires a tenant-owned product');
+    return { tenantId: product.tenant_id, digitalId: product.digital_product.id };
+  });
+  const id = crypto.randomUUID();
+  const digest = crypto.createHash('sha256').update(buffer).digest('hex');
+  await storePrivateFile(buffer, metadata.tenantId, id, digest, 'digital');
+  const fileUrl = `${PRIVATE_DIGITAL_PREFIX}${id}/${digest}/${buffer.length}`;
+  return withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => dbtx.digitalProduct.update({
+    where: { id: metadata.digitalId },
+    data: { file_url: fileUrl, file_size_bytes: buffer.length, content_type: contentType.slice(0, 60) },
+    select: { id: true, product_id: true, file_size_bytes: true, content_type: true, version: true, updated_at: true },
+  }));
+}
+
+/** Recheck buyer access and consume its allowance atomically before reading private artifact bytes. */
+export async function readAuthorizedDigitalArtifact(userId: number, digitalProductId: number) {
+  const authorized = await withTenantContext(getServiceContext('digitalProduct.service'), async (dbtx) => {
+    const access = await dbtx.digitalAccess.findUnique({
+      where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } },
+      include: { digital_product: { include: { product: true } } },
+    });
+    if (!access) throw createError(403, 'NO_ACCESS', 'You do not have access to this product');
+    if (access.digital_product.managed_licensing) throw createError(409, 'MANAGED_LICENSE', 'Download this product from My Licenses');
+    if (access.revoked) throw createError(403, 'ACCESS_REVOKED', 'Access revoked');
+    if (access.expires_at && access.expires_at < new Date()) throw createError(403, 'ACCESS_EXPIRED', 'Access expired');
+    const match = PRIVATE_DIGITAL_PATTERN.exec(access.digital_product.file_url);
+    if (!match) throw createError(409, 'PRIVATE_FILE_UNAVAILABLE', 'This purchase uses a legacy public download');
+    const tenant = access.digital_product.tenant_id;
+    if (!tenant) throw createError(503, 'FILE_UNAVAILABLE', 'Private file unavailable');
+    const maxDownloads = access.digital_product.max_downloads;
+    if (maxDownloads !== null) {
+      const claimed = await dbtx.digitalAccess.updateMany({
+        where: { id: access.id, revoked: false, OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }], downloads_used: { lt: maxDownloads } },
+        data: { downloads_used: { increment: 1 } },
+      });
+      if (claimed.count === 0) throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached or access expired');
+    } else {
+      const claimed = await dbtx.digitalAccess.updateMany({
+        where: { id: access.id, revoked: false, OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }] },
+        data: { downloads_used: { increment: 1 } },
+      });
+      if (claimed.count === 0) throw createError(403, 'ACCESS_REVOKED', 'Access revoked or expired');
+    }
+    await dbtx.digitalProduct.update({ where: { id: digitalProductId }, data: { download_count: { increment: 1 } } });
+    return { tenant, id: match[1], digest: match[2], size: Number(match[3]), contentType: access.digital_product.content_type || 'application/octet-stream' };
+  });
+  const bytes = await readPrivateFile(authorized.tenant, authorized.id, authorized.digest, authorized.size, 'digital');
+  return { bytes, contentType: authorized.contentType, filename: `digital-product-${digitalProductId}` };
+}
 
 export async function listMyDigitalProducts(vendorId: number) {
   // Module 35 — the vendor's OWN digital catalog under the vendor's OWN tenant.
@@ -293,20 +388,23 @@ export async function resolveDownload(userId: number, digitalProductId: number) 
   if (access.expires_at && access.expires_at < new Date()) throw createError(403, 'ACCESS_EXPIRED', 'Access expired');
   const maxDownloads = access.digital_product.max_downloads;
 
-  // Deep Batch 2 (Session 9): claim the download slot with a guarded
-  // conditional updateMany — the previous check-then-unconditional-increment
-  // let concurrent downloads exceed max_downloads. A lost race (count 0)
-  // means the cap was reached; the download is rejected with the coded error.
-  if (maxDownloads !== null) {
-    const claimed = await prisma.digitalAccess.updateMany({
-      where: { id: access.id, downloads_used: { lt: maxDownloads } },
-      data: { downloads_used: { increment: 1 } },
-    });
-    if (claimed.count === 0) throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached');
-  } else {
-    await prisma.digitalAccess.update({ where: { id: access.id }, data: { downloads_used: { increment: 1 } } });
+  const privateArtifact = PRIVATE_DIGITAL_PATTERN.test(access.digital_product.file_url);
+  if (privateArtifact && maxDownloads !== null && access.downloads_used >= maxDownloads)
+    throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached');
+  // Private artifact bytes are served by the authenticated GET route; consume
+  // the allowance there, not on this link-issuance request.
+  if (!privateArtifact) {
+    if (maxDownloads !== null) {
+      const claimed = await prisma.digitalAccess.updateMany({
+        where: { id: access.id, downloads_used: { lt: maxDownloads } },
+        data: { downloads_used: { increment: 1 } },
+      });
+      if (claimed.count === 0) throw createError(403, 'DOWNLOAD_LIMIT', 'Download limit reached');
+    } else {
+      await prisma.digitalAccess.update({ where: { id: access.id }, data: { downloads_used: { increment: 1 } } });
+    }
+    await prisma.digitalProduct.update({ where: { id: digitalProductId }, data: { download_count: { increment: 1 } } });
   }
-  await prisma.digitalProduct.update({ where: { id: digitalProductId }, data: { download_count: { increment: 1 } } });
 
   const refreshed = await prisma.digitalAccess.findUniqueOrThrow({ where: { id: access.id } });
   return {

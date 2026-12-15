@@ -437,6 +437,7 @@ function buildYaml(doc) {
       }
       const signedInstallation = ['/api/v1/licensing/activations', '/api/v1/licensing/installations/check', '/api/v1/licensing/updates/check'].includes(p);
       const packageAccess = p === '/api/v1/licensing/downloads/consume';
+      const privateDigitalContent = p === '/api/v1/creator/library/{digitalProductId}/content' && verb === 'get';
       const packageGrant = p === '/api/v1/licensing/downloads';
       if (packageAccess || packageGrant || p === '/api/v1/licensing/activations/{activationId}/deactivate') L.push('      security: [{ bearerAuth: [] }, { installationSignature: [] }]');
       else if (signedInstallation) L.push('      security: [{ installationSignature: [] }]');
@@ -855,6 +856,34 @@ function buildYaml(doc) {
                       if: { properties: { kind: { const: VIDEO } } }
                       then: { required: [videoUrl, captionsConfirmed] }
                       else: { not: { anyOf: [{ required: [videoUrl] }, { required: [captionsConfirmed] }] } }`);
+        } else if (verb === 'post' && p === '/api/v1/licensing/public/verify') {
+          L.push(`          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key: { type: string, pattern: '^[A-Z0-9-]+$', maxLength: 128, writeOnly: true, description: Sent to verification only; never returned or logged }`);
+        } else if (verb === 'post' && p === '/api/v1/creator/digital/private') {
+          L.push(`          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, file]
+              properties:
+                productId: { type: integer, minimum: 1 }
+                file: { type: string, format: binary, description: Malware-scanned private artifact; maximum 16 MiB }
+                licenseEnabled: { type: boolean, default: false }
+                expiryDays: { type: integer, minimum: 1 }
+                maxDownloads: { type: integer, minimum: 1 }`);
+        } else if (verb === 'post' && p === '/api/v1/creator/digital/{productId}/private-artifact') {
+          L.push(`          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: Malware-scanned private artifact; maximum 16 MiB }`);
         } else if (imageUpload) {
           L.push("          'image/*':");
           L.push('            schema: { type: string, format: binary }');
@@ -1138,7 +1167,7 @@ ${staffHistory ? `                          agreement: { type: object, descripti
                           recordedAt: { type: string, format: date-time }`);
         if (!ownerHistory) L.push('                          operatorId: { type: integer, minimum: 1 }');
         for (const role of roles) L.push(`                          ${role}: { type: ${ownerHistory ? 'boolean' : 'integer'} }`);
-      } else if (packageAccess) {
+      } else if (privateDigitalContent || packageAccess) {
         L.push('            application/octet-stream:');
         L.push('              schema: { type: string, format: binary }');
       } else if (imageAccess) {

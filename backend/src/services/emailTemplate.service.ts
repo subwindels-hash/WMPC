@@ -32,9 +32,9 @@ export function builtinTemplates(): EmailTemplateSeed[] {
     },
     {
       name: 'email_verification',
-      subject: 'Confirm your WMPC email address',
-      body: 'Hi {{first_name}},\n\nConfirm this address to finish setting up your account: {{verify_link}}\n\nThis link expires in 24 hours. If you did not create a WMPC account, ignore this email and nothing further will happen.',
-      description: 'Sent after a password sign-up once an email provider is configured.',
+      subject: 'Verify your WMPC email address',
+      body: 'Hi {{first_name}},\n\nPlease verify your email address to unlock your WMPC dashboard: {{verify_link}}\n\nThis secure link expires in 24 hours. Your account is scheduled for deletion if your email remains unverified five days after registration. If the link expires, sign in and request a new one. If you did not create this account, ignore this email.',
+      description: 'Mandatory address verification for newly registered accounts; access to dashboards requires verification.',
     },
     {
       name: 'payout_processed',

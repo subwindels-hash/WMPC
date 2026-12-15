@@ -8,6 +8,11 @@ use Closure;
 use RuntimeException;
 use Throwable;
 
+final class InstallationResponseRejected extends RuntimeException
+{
+    public function __construct(public readonly int $status) { parent::__construct('Licensing operation rejected'); }
+}
+
 /** Server-side installation client. The host owns the Ed25519 signing handle. */
 final class InstallationClient
 {
@@ -30,6 +35,12 @@ final class InstallationClient
             self::ensure(is_int($config[$field] ?? null) && $config[$field] > 0);
         }
         self::publicKey($config['publicKey'] ?? null);
+        if (isset($config['offlineLease'])) {
+            $offline = $config['offlineLease'];
+            self::ensure(is_array($offline) && ($offline['load'] ?? null) instanceof Closure
+                && ($offline['save'] ?? null) instanceof Closure);
+            self::publicKey($offline['publicKey'] ?? null);
+        }
         $this->send = $send ?? self::curlPost(...);
     }
 
@@ -119,7 +130,8 @@ final class InstallationClient
             'Signature-Input' => 'sig1=' . $params, 'Signature' => 'sig1=:' . base64_encode($signature) . ':',
         ];
         [$status, $bytes] = ($this->send)($url, $headers, $text, $size ?? 131072);
-        self::ensure($status === ($path === '/activations' ? 201 : 200) && is_string($bytes));
+        if ($status !== ($path === '/activations' ? 201 : 200)) throw new InstallationResponseRejected((int)$status);
+        self::ensure(is_string($bytes));
         if ($size !== null) {
             self::ensure(strlen($bytes) === $size);
             return $bytes;
@@ -157,14 +169,45 @@ final class InstallationClient
         } catch (Throwable) { throw new RuntimeException(self::ERROR); }
     }
 
+    private function offlineDecision(array $binding): ?array
+    {
+        $store = $this->config['offlineLease'] ?? null;
+        if (!is_array($store)) return null;
+        try {
+            $cached = ($store['load'])();
+            self::ensure(is_array($cached) && is_string($cached['manifest'] ?? null)
+                && self::matches('/^[A-Za-z0-9+\/]{86}==$/D', $cached['signature'] ?? null)
+                && is_string($cached['expiresAt'] ?? null));
+            $signature = base64_decode($cached['signature'], true);
+            self::ensure(is_string($signature) && base64_encode($signature) === $cached['signature']
+                && sodium_crypto_sign_verify_detached($signature, $cached['manifest'], self::publicKey($store['publicKey'])));
+            $payload = json_decode($cached['manifest'], true, 16, JSON_THROW_ON_ERROR);
+            $decision = $payload['decision'] ?? null;
+            $issued = strtotime($payload['issuedAt'] ?? '');
+            $expires = strtotime($payload['expiresAt'] ?? '');
+            $now = time();
+            self::ensure(($payload['version'] ?? null) === 1 && ($payload['tenantId'] ?? null) === $this->config['tenantId']
+                && ($payload['productId'] ?? null) === $this->config['productId']
+                && ($payload['licenseId'] ?? null) === ($binding['licenseId'] ?? null)
+                && ($payload['activationId'] ?? null) === ($binding['activationId'] ?? null)
+                && is_array($decision) && ($decision['use'] ?? null) === 'allow'
+                && is_bool($decision['support'] ?? null) && is_bool($decision['updates'] ?? null)
+                && is_int($issued) && is_int($expires) && $issued <= $now + 300 && $expires > $issued
+                && $expires - $issued <= 86400 && $now < $expires && $cached['expiresAt'] === ($payload['expiresAt'] ?? null));
+            return ['use' => 'allow', 'support' => $decision['support'], 'updates' => $decision['updates']];
+        } catch (Throwable) { return null; }
+    }
+
     public function check(array $binding, string $installedVersion): array
     {
+        $serverResponded = false;
         try {
             $activationId = $binding['activationId'] ?? '';
             $productId = $this->config['productId'];
             self::ensure(self::matches(self::UUID, $binding['licenseId'] ?? null)
                 && strlen($installedVersion) > 0 && strlen($installedVersion) <= 80);
             $d = $this->post('/installations/check', $activationId, compact('activationId','productId','installedVersion'), self::requestId());
+            $serverResponded = true;
             self::ensure(($d['productId'] ?? null) === $productId
                 && ($d['licenseId'] ?? null) === $binding['licenseId'] && is_array($d['activation'] ?? null) && is_array($d['use'] ?? null));
             $support = $d['support']['allowed'] ?? null;
@@ -175,8 +218,29 @@ final class InstallationClient
             self::ensure(is_bool($valid) && is_bool($allowed));
             $use = $valid === false || $allowed === false ? 'deny' : 'allow';
             self::ensure($use === 'deny' || ($valid === true && $allowed === true && ($d['status'] ?? null) === 'ACTIVE'));
+            $store = $this->config['offlineLease'] ?? null;
+            if (is_array($store)) {
+                $lease = $d['offlineLease'] ?? null;
+                if ($use === 'allow' && is_array($lease)) {
+                    self::ensure(is_string($lease['manifest'] ?? null) && is_string($lease['signature'] ?? null)
+                        && is_string($lease['expiresAt'] ?? null));
+                    ($store['save'])($lease);
+                } else {
+                    try { ($store['save'])(null); } catch (Throwable) {}
+                }
+            }
             return compact('use','support','updates');
-        } catch (Throwable) { return ['use' => 'unavailable']; }
+        } catch (InstallationResponseRejected $error) {
+            if ($error->status < 500 && $error->status !== 429) {
+                $store = $this->config['offlineLease'] ?? null;
+                if (is_array($store)) try { ($store['save'])(null); } catch (Throwable) {}
+                return ['use' => 'deny', 'support' => false, 'updates' => false];
+            }
+        } catch (Throwable) {
+            if ($serverResponded) return ['use' => 'unavailable'];
+        }
+        $offline = $this->offlineDecision($binding);
+        return $offline ?? ['use' => 'unavailable'];
     }
 
     public function release(array $binding, string $reason, string $token): void
