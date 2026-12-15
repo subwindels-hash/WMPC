@@ -24,7 +24,7 @@ export default function SoftwareLicensingPage() {
           <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">Software licensing, built into the marketplace.</h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300">A dedicated place to discover licensed digital products, manage your software purchases, and help creators deliver and support their products.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/products?type=DIGITAL" className="rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white hover:bg-orange-400">Browse digital products</Link>
+            <Link href="/software" className="rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white hover:bg-orange-400">Browse the software store</Link>
             <Link href="/license/verify" className="rounded-xl border border-white/30 px-5 py-3 text-sm font-bold text-white hover:bg-white/10">Verify a license</Link>
           </div>
         </section>

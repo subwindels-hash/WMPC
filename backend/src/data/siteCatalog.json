@@ -8,6 +8,14 @@
     "featured": true
   },
   {
+    "href": "/software",
+    "label": "Software store",
+    "group": "Shop",
+    "description": "Buy licensed software from verified vendors — business, accounting, CRM, antivirus, design and developer tools delivered digitally with license keys.",
+    "menu": true,
+    "badge": "NEW"
+  },
+  {
     "href": "/products/top-selling",
     "label": "Top selling products",
     "group": "Shop",
@@ -427,6 +435,13 @@
     "label": "Partners",
     "group": "Sell & Grow",
     "description": "Technology, payment, logistics and enterprise partners building with WMPC.",
+    "menu": true
+  },
+  {
+    "href": "/software-licensing",
+    "label": "Software licensing",
+    "group": "Sell & Grow",
+    "description": "Discover licensed software, manage purchases and verify WMPC software licenses.",
     "menu": true
   },
   {
