@@ -7,7 +7,7 @@ const router = Router();
 router.use(authenticate);
 router.get('/records', c.listBackups);
 router.post('/records', requireRoles('ADMIN','SUPER_ADMIN'), c.createBackup);
-router.post('/records/:id/test-restore', c.testRestore);
+router.post('/records/:id/test-restore', requireRoles('ADMIN','SUPER_ADMIN'), c.testRestore);
 router.post('/dr-plans', requireRoles('ADMIN','SUPER_ADMIN'), c.createDrPlan);
 router.get('/ha-status', c.listHa);
 router.post('/failover', requireRoles('ADMIN','SUPER_ADMIN'), c.failover);

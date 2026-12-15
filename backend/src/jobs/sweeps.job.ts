@@ -14,6 +14,13 @@ import { dispatchDueReports } from '../services/biReporting.service.js';
 // ============================================================
 
 export function startSweepSchedulers(): void {
+  // Unverified registration expiry: one pass at startup, then at least daily.
+  const cleanupUnverified = () => import('../services/auth.service.js')
+    .then(({ cleanupExpiredUnverifiedAccounts }) => cleanupExpiredUnverifiedAccounts())
+    .catch(() => console.error('[sweep] unverified account cleanup failed'));
+  void cleanupUnverified();
+  setInterval(() => { void cleanupUnverified(); }, 24 * 60 * 60 * 1000).unref();
+
   let capturing=false;
   setInterval(async()=>{
     if(capturing||!process.env.LICENSE_HISTORY_V1)return;

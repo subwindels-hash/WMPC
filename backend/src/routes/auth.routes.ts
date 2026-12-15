@@ -23,6 +23,7 @@ router.post('/reset-password', passwordResetRateLimiter, authController.resetPas
 // so a link can only be re-issued to the caller's own address.
 router.post('/verify-email', passwordResetRateLimiter, authController.verifyEmail);
 router.post('/verify-email/resend', authenticate, authRateLimiter, authController.resendVerification);
+router.post('/verify-email/change-email', authenticate, authRateLimiter, authController.changeVerificationEmail);
 
 // Configurable social login (Google / Apple). Both are off by default; the
 // start endpoint redirects to the login page with a safe error code when a

@@ -10,9 +10,9 @@ dependencies (`HttpURLConnection`).
 - `WmpcClient.java` / `WmpcApiException.java` — hand-written runtime: bearer
   auth, `X-Tenant-ID`, raw-JSON bodies, structured errors.
 
-## Online licensing v1 (preview)
+## Installation licensing v1 (preview)
 
-Use JDK 17 and add `com.google.code.gson:gson:2.13.2` to the consuming application for `InstallationClient`. The generic runtime does not use Gson. See the [server example](examples/InstallationExample.java) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing.
+Use JDK 17 and add `com.google.code.gson:gson:2.13.2` to the consuming application for `InstallationClient`. The generic runtime does not use Gson. See the [server example](examples/InstallationExample.java) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing. The client accepts an optional `OfflineLeaseStore` with a pinned raw Ed25519 public key and host-owned load/save methods. It only permits signed, activation-bound leases up to 24 hours; a revocation during a network outage takes effect after expiry.
 
 ## Usage
 

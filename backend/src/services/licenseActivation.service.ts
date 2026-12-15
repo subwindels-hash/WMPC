@@ -26,6 +26,7 @@ const blocked = () => createError(422, 'LICENSE_BLOCKED', 'License is not eligib
 const conflict = () => createError(409, 'BINDING_CONFLICT', 'Release the registered installation before replacing it');
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const hmac = (s: string) => createHmac('sha256', keyMaterial().lookup).update(s).digest('hex');
+export const licenseLookupDigest = (key: string) => hmac(key.trim().toUpperCase());
 export const verification = z
   .object({
     key: z

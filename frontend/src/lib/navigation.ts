@@ -35,6 +35,7 @@ export interface NavSection {
 const MAIN_HREFS = [
   '/',
   '/products',
+  '/software-licensing',
   '/categories',
   '/deals',
   '/store',

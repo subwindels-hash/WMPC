@@ -66,6 +66,18 @@ describe('platform OpenAPI document', () => {
     expect(operations).toBeGreaterThanOrEqual(handlers * 0.97);
   });
 
+  it('documents the privacy-limited public license verification contract', () => {
+    expect(spec).toContain('/api/v1/licensing/public/verify:');
+    expect(spec).toContain('Sent to verification only; never returned or logged');
+  });
+
+  it('documents the private digital artifact multipart and byte-delivery contracts', () => {
+    expect(spec).toContain('/api/v1/creator/digital/private:');
+    expect(spec).toContain('maximum 16 MiB');
+    expect(spec).toContain('/api/v1/creator/digital/{productId}/private-artifact:');
+    expect(spec).toContain('/api/v1/creator/library/{digitalProductId}/content:');
+  });
+
   it('marks body schemas as underived rather than inventing them', () => {
     // The generator must never fabricate request/response shapes it cannot prove.
     // Every operation carries this marker until a schema is hand-authored.

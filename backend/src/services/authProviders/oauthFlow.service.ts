@@ -29,6 +29,7 @@ import { secretsMasterKey } from '../secretsKeyManagement.service.js';
 import {
   authIdentityContext,
   issueSessionForUser,
+  issueEmailVerification,
   resolveRegistrationTenantId,
   type LoginResult,
 } from '../auth.service.js';
@@ -459,6 +460,7 @@ type UserWithRole = {
   tenant_id: number | null;
   /** Same drift as `country_code`: `SessionUser` requires the token version, and `loadUser`'s `findUnique` selects every scalar column, so the alias must expose it too. */
   auth_token_version: number;
+  email_verified: boolean;
   role_id: number;
   role: { name: string };
 };
@@ -500,7 +502,7 @@ async function createSocialUser(
 
   const tenantId = await resolveRegistrationTenantId();
   try {
-    return await withTenantContext({ ...getServiceContext('auth.oauth'), tenantId }, async (tx) => {
+    const created = await withTenantContext({ ...getServiceContext('auth.oauth'), tenantId }, async (tx) => {
       const role = await tx.role.findUnique({ where: { name: 'CUSTOMER' } });
       if (!role) throw createError(500, 'ROLE_MISSING', 'The CUSTOMER role is not configured');
       const randomPassword = randomToken(48);
@@ -535,8 +537,13 @@ async function createSocialUser(
           last_login_at: new Date(),
         },
       });
+      await tx.$executeRaw`UPDATE users SET email_verified_at=${profile.emailVerified ? new Date() : null}, account_deletion_scheduled_at=${profile.emailVerified ? null : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)} WHERE id=${user.id}`;
       return { ...user, created: true };
     });
+    if (!profile.emailVerified) {
+      await issueEmailVerification(created.id).catch((error) => console.warn('[oauth] verification email issue failed', (error as Error).message));
+    }
+    return created;
   } catch (error) {
     if ((error as { code?: string }).code === 'P2002') {
       // A simultaneous callback created the same account; resolve it as an
@@ -558,10 +565,21 @@ async function resolveLoginUser(
 ): Promise<{ user: UserWithRole; identityId: number | null }> {
   const identity = await findIdentity(profile.provider, profile.providerAccountId);
   if (identity) {
-    const user = await loadUser(identity.user_id);
+    let user = await loadUser(identity.user_id);
     if (!user) throw new OAuthFlowError('ACCOUNT_UNAVAILABLE', profile.provider, 'Linked account no longer exists');
     if (user.account_status !== 'ACTIVE') {
       throw new OAuthFlowError('ACCOUNT_INACTIVE', profile.provider, 'This account is not active');
+    }
+    // A fresh, validated provider claim may prove ownership for an existing
+    // linked OAuth account; an unverified claim never changes local status.
+    if (profile.emailVerified && !user.email_verified && profile.email?.trim().toLowerCase() === user.email.toLowerCase()) {
+      await withTenantContext(authIdentityContext(), async (tx) => {
+        await tx.user.update({ where: { id: user!.id }, data: { email_verified: true, auth_token_version: { increment: 1 } } });
+        await tx.$executeRaw`UPDATE users SET email_verified_at=${new Date()}, account_deletion_scheduled_at=NULL WHERE id=${user!.id}`;
+        await tx.auditLog.create({ data: withTenantId({ user_id: user!.id, role: 'USER', action_type: 'EMAIL_ADDRESS_VERIFIED', entity_type: 'user', entity_id: user!.id, metadata: { provider: profile.provider, verifiedAt: new Date().toISOString() } }) });
+      });
+      user = await loadUser(identity.user_id);
+      if (!user) throw new OAuthFlowError('ACCOUNT_UNAVAILABLE', profile.provider, 'Linked account no longer exists');
     }
     // Keep the linked identity current without overwriting a stored name.
     await withTenantContext(authIdentityContext(), (tx) =>

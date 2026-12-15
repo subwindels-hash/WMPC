@@ -173,6 +173,7 @@ function Editor({
 }
 export default function Releases(scope: Scope) {
   const page = usePages<Release, { stable: Stable | null }>(`/products/${scope.product.productId}/versions`);
+  const restoreAction = useAction();
   const [current, setCurrent] = useState<Release | 'new'>();
   function done() {
     page.first();
@@ -188,6 +189,7 @@ export default function Releases(scope: Scope) {
           </button>
         )}
       </div>
+      <Notice error={restoreAction.error} />
       {!page.items ? (
         <Loading {...page} />
       ) : !page.items.length ? (
@@ -223,6 +225,22 @@ export default function Releases(scope: Scope) {
             {scope.can('release') && !v.withdrawn_at && (
               <button className={secondary} onClick={() => setCurrent(v)}>
                 {v.published_at ? 'Withdraw' : v.scan_state === 'PENDING' ? 'Upload package' : 'Publish'}
+              </button>
+            )}
+            {scope.can('release') && !!v.withdrawn_at && v.scan_state === 'CLEAN' && (
+              <button
+                className={secondary}
+                disabled={restoreAction.busy}
+                onClick={() => {
+                  const reason = window.prompt('Explain why this unchanged release is safe to restore (recorded in the audit log):');
+                  if (!reason || reason.trim().length < 3) return;
+                  restoreAction.run(async () => {
+                    await write(`/versions/${v.id}/restore`, { reason: reason.trim() });
+                    page.first();
+                  }, 'Release restored');
+                }}
+              >
+                Restore unchanged release
               </button>
             )}
           </article>

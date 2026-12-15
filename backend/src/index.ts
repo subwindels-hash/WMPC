@@ -250,6 +250,12 @@ if (env.NODE_ENV !== 'test') {
 // PostgreSQL-lease-coordinated fallback ensures scheduled posts/builder pages
 // and retries still converge without duplicate runs when workers ARE online.
 if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'api') {
+  const cleanupUnverifiedAccounts = () => import('./services/auth.service.js')
+    .then(({ cleanupExpiredUnverifiedAccounts }) => cleanupExpiredUnverifiedAccounts())
+    .catch((err: Error) => console.error('[auth] unverified-account cleanup failed:', err.message));
+  void cleanupUnverifiedAccounts();
+  setInterval(() => { void cleanupUnverifiedAccounts(); }, 24 * 60 * 60 * 1000).unref();
+
   const apiContentSweep = () =>
     import('./services/websiteContentIndex.service.js')
       .then(({ runWebsiteContentSyncSweep }) =>

@@ -74,7 +74,7 @@ function VendorOnboarding() {
           <strong className="text-xl">{state?.progress_pct ?? 0}%</strong>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-primary-600 transition-all" style={{ width: `${state?.progress_pct ?? 0}%` }} /></div>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-4">
+        <ol className="mt-5 grid gap-3 sm:grid-cols-5">
           {(state?.steps ?? []).map((step, index) => <li key={step.id} className={`rounded-lg border p-3 text-sm ${step.complete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : state?.current_step === step.id ? 'border-slate-400 bg-[#E5E7EB]' : 'border-gray-200 text-gray-500'}`}><span className="font-semibold">{step.complete ? '✓' : index + 1}. {step.label}</span></li>)}
         </ol>
       </Card>
@@ -95,7 +95,14 @@ function VendorOnboarding() {
         </form>}
       </Card></section>
 
-      <section id="product"><Card title="4. Create your first product"><p className="text-sm text-gray-600">{done('product') ? '✓ Your catalog has its first product.' : 'Choose the correct product type, save a draft, or publish when ready.'}</p><Link href="/vendor/products/new?onboarding=1" className="mt-3 inline-block rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">{done('product') ? 'Add another product' : 'Create first product'} →</Link></Card></section>
+      {state?.steps.some((step) => step.id === 'licensing') && (
+        <section id="licensing"><Card title="4. Publish a license plan">
+          <p className="text-sm text-gray-600">{done('licensing') ? '✓ Every managed-licensing digital product has a published plan.' : 'Managed-licensing products need a published plan before seller setup is complete.'}</p>
+          <Link href="/vendor/products/licensing" className="mt-3 inline-block text-sm font-semibold text-primary-600">Review product license plans →</Link>
+        </Card></section>
+      )}
+
+      <section id="product"><Card title={`${state?.steps.some((step) => step.id === 'licensing') ? '5' : '4'}. Create your first product`}><p className="text-sm text-gray-600">{done('product') ? '✓ Your catalog has its first product.' : 'Choose the correct product type, save a draft, or publish when ready.'}</p><Link href="/vendor/products/new?onboarding=1" className="mt-3 inline-block rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">{done('product') ? 'Add another product' : 'Create first product'} →</Link></Card></section>
     </div>
   );
 }

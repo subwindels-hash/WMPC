@@ -115,14 +115,8 @@ export const envSchema = z.object({
   // Third-party gift-card trading is an explicitly approved release, not a
   // provider/product admin toggle. Keep disabled unless both independent
   // authorization and settlement approvals have deployment-controlled refs.
-  // 'true' = password sign-ups set `email_verified: false` and are sent a
-  // confirmation link. Requires a working transactional provider (SMTP), or
-  // every new account would be created unverified with no way to prove the
-  // address — which would silently break auction eligibility where
-  // `bidder_verification_required` is set. Default 'false' keeps the previous
-  // behaviour (registration marks the address verified) but the flow itself is
-  // now implemented and wired; see issueEmailVerification / verifyEmail.
-  WMPC_EMAIL_VERIFICATION_REQUIRED: z.enum(['true', 'false']).default('false'),
+  // Mandatory email verification has no runtime-off switch. Registration
+  // fails closed when the delivery sender is not configured.
   WMPC_GIFT_CARD_TRADING_ENABLED: z.enum(['true', 'false']).default('false'),
   WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID: z.string().trim().min(8).max(120).optional(),
   WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID: z.string().trim().min(8).max(120).optional(),

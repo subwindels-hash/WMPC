@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { resolveAdminReadContext, resolveUserReadContext } from './admin.service.js';
+import { sealWebhookSecret } from './secretsKeyManagement.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
 
 // Session 15 — Step 141: Headless Commerce & Developer Platform.
@@ -87,7 +88,7 @@ export async function createWebhook(userId: number, input: { url: string; events
     const active = await dbtx.webhookEndpoint.count({ where: { user_id: userId, is_active: true } });
     if (active >= MAX_WEBHOOK_ENDPOINTS) throw createError(409, 'WEBHOOK_LIMIT_REACHED', `At most ${MAX_WEBHOOK_ENDPOINTS} active webhook endpoints per developer`);
     const secret = `whsec_${crypto.randomBytes(32).toString('hex')}`;
-    const webhook = await dbtx.webhookEndpoint.create({ data: withTenantId({ user_id: userId, url, events, secret }) });
+    const webhook = await dbtx.webhookEndpoint.create({ data: withTenantId({ user_id: userId, url, events, secret: sealWebhookSecret(secret) }) });
     return { webhook: webhookView(webhook), secret };
   });
   await auditWebhook(userId, 'webhook_endpoint_created', created.webhook.id, { url, events });
@@ -116,7 +117,7 @@ export async function rotateWebhookSecret(userId: number, endpointId: number) {
     if (!hook || hook.user_id !== userId) throw createError(404, 'NOT_FOUND', 'Webhook endpoint not found');
     if (!hook.is_active) throw createError(409, 'WEBHOOK_DISABLED', 'A disabled endpoint cannot be rotated');
     const secret = `whsec_${crypto.randomBytes(32).toString('hex')}`;
-    const updated = await dbtx.webhookEndpoint.update({ where: { id: endpointId }, data: { secret } });
+    const updated = await dbtx.webhookEndpoint.update({ where: { id: endpointId }, data: { secret: sealWebhookSecret(secret) } });
     return { webhook: webhookView(updated), secret };
   });
   await auditWebhook(userId, 'webhook_secret_rotated', endpointId, {});

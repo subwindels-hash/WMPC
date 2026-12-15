@@ -17,6 +17,20 @@ describe('vendor golden-path onboarding', () => {
     expect(service).toContain('dbtx.vendorSettlementAccount.findUnique');
   });
 
+  it('adds license-plan readiness only for managed-licensing products', () => {
+    expect(deriveOnboardingProgress({ profile: true, store: true, payment: true, product: true, licensing: true }, true)).toMatchObject({
+      completedSteps: ['profile', 'store', 'payment', 'licensing', 'product'], currentStep: 'product', progressPct: 100, status: 'COMPLETED',
+    });
+    expect(deriveOnboardingProgress({ profile: true, store: true, payment: true, product: true, licensing: false }, true)).toMatchObject({
+      completedSteps: ['profile', 'store', 'payment', 'product'], currentStep: 'licensing', progressPct: 80, status: 'IN_PROGRESS',
+    });
+    const service = read('backend/src/services/creatorOnboarding.service.ts');
+    expect(service).toContain('licensePlanRevision.groupBy');
+    expect(service).toContain("id: 'licensing', label: 'License plan'");
+    const page = read('frontend/src/app/vendor/onboarding/page.tsx');
+    expect(page).toContain('/vendor/products/licensing');
+  });
+
   it('binds settlement setup to the authenticated user and does not return bank details', () => {
     const controller = read('backend/src/controllers/creator.controller.ts');
     expect(controller).toContain('saveSettlementAccount(req.user.userId, data)');

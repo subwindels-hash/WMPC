@@ -18,6 +18,16 @@ public final class InstallationClient {
     public interface Transport {
         Response send(String url, Map<String, String> headers, byte[] body, int limit) throws Exception;
     }
+    public interface OfflineLeaseStore {
+        String publicKey();
+        JsonObject load() throws Exception;
+        void save(JsonObject lease) throws Exception;
+    }
+    private static final class Rejected extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        final int status;
+        Rejected(int status) { this.status = status; }
+    }
     public record Response(int status, byte[] body) {}
     public record Binding(String activationId, String licenseId) {}
     public record Decision(String use, Boolean support, Boolean updates) {}
@@ -36,12 +46,17 @@ public final class InstallationClient {
     private final JsonObject descriptor;
     private final Signer signer;
     private final Transport transport;
+    private final OfflineLeaseStore offlineLeaseStore;
 
     public InstallationClient(JsonObject config, Signer signer) {
-        this(config, signer, InstallationClient::https);
+        this(config, signer, InstallationClient::https, null);
     }
 
     public InstallationClient(JsonObject config, Signer signer, Transport transport) {
+        this(config, signer, transport, null);
+    }
+
+    public InstallationClient(JsonObject config, Signer signer, Transport transport, OfflineLeaseStore offlineLeaseStore) {
         try {
             origin = text(config, "origin");
             require(origin.matches("https://[a-z0-9.-]+(:[0-9]+)?"));
@@ -59,6 +74,8 @@ public final class InstallationClient {
                     descriptor.add(k, config.get(k));
             this.signer = signer;
             this.transport = transport;
+            if (offlineLeaseStore != null) rawKey(offlineLeaseStore.publicKey());
+            this.offlineLeaseStore = offlineLeaseStore;
         } catch (Exception ignored) {
             throw new Unavailable();
         }
@@ -124,8 +141,9 @@ public final class InstallationClient {
                 stream.write(body);
             }
             int status = conn.getResponseCode();
-            require(status == 200 || status == 201);
-            try (var stream = conn.getInputStream()) {
+            var stream = status >= 200 && status < 400 ? conn.getInputStream() : conn.getErrorStream();
+            if (stream == null) return new Response(status, new byte[0]);
+            try (stream) {
                 return new Response(status, stream.readNBytes(limit + 1));
             }
         } finally {
@@ -151,7 +169,8 @@ public final class InstallationClient {
             "Idempotency-Key", token, "Content-Digest", digest, "Signature-Input", "sig1=" + params,
             "Signature", "sig1=:" + b64(sig) + ":");
         Response r = transport.send(url, headers, bytes, limit);
-        require(r.status == (path.equals("/activations") ? 201 : 200) && r.body.length <= limit);
+        if (r.status != (path.equals("/activations") ? 201 : 200)) throw new Rejected(r.status);
+        require(r.body.length <= limit);
         return r.body;
     }
     private JsonObject json(String path, String id, Map<String, ?> fields, String token) throws Exception {
@@ -190,24 +209,69 @@ public final class InstallationClient {
             throw new Unavailable();
         }
     }
+    private Decision offlineDecision(Binding binding) {
+        if (offlineLeaseStore == null) return null;
+        try {
+            JsonObject cached = offlineLeaseStore.load();
+            require(cached != null && cached.has("manifest") && cached.has("signature") && cached.has("expiresAt"));
+            String manifest = text(cached, "manifest"), encoded = text(cached, "signature");
+            byte[] sig = Base64.getDecoder().decode(encoded);
+            require(Base64.getEncoder().encodeToString(sig).equals(encoded) && sig.length == 64);
+            byte[] pin = rawKey(offlineLeaseStore.publicKey());
+            byte[] spki = ByteBuffer.allocate(44).put(HexFormat.of().parseHex("302a300506032b6570032100")).put(pin).array();
+            Signature verifier = Signature.getInstance("Ed25519");
+            verifier.initVerify(KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(spki)));
+            verifier.update(manifest.getBytes(UTF_8));
+            require(verifier.verify(sig));
+            JsonObject payload = JsonParser.parseString(manifest).getAsJsonObject();
+            JsonObject decision = payload.getAsJsonObject("decision");
+            Instant issued = Instant.parse(text(payload, "issuedAt")), expires = Instant.parse(text(payload, "expiresAt"));
+            Instant now = Instant.now();
+            require(positive(payload, "version") == 1 && positive(payload, "tenantId") == tenant
+                && positive(payload, "productId") == product && text(payload, "licenseId").equals(binding.licenseId)
+                && text(payload, "activationId").equals(binding.activationId) && text(decision, "use").equals("allow")
+                && decision.get("support").isJsonPrimitive() && decision.getAsJsonPrimitive("support").isBoolean()
+                && decision.get("updates").isJsonPrimitive() && decision.getAsJsonPrimitive("updates").isBoolean()
+                && !issued.isAfter(now.plusSeconds(300)) && expires.isAfter(issued)
+                && expires.toEpochMilli() - issued.toEpochMilli() <= 86400000 && now.isBefore(expires)
+                && text(cached, "expiresAt").equals(text(payload, "expiresAt")));
+            return new Decision("allow", flag(decision, "support"), flag(decision, "updates"));
+        } catch (Exception ignored) { return null; }
+    }
+
     public Decision check(Binding binding, String installedVersion) {
+        boolean serverResponded = false;
         try {
             String id = binding.activationId;
             require(!installedVersion.isEmpty() && installedVersion.length() <= 80);
             var data = json("/installations/check", id,
                 Map.of("activationId", id, "productId", product, "installedVersion", installedVersion),
                 fresh());
+            serverResponded = true;
             require(positive(data, "productId") == product
                 && text(data, "licenseId").equals(uuid(binding.licenseId)));
             boolean valid = flag(data.getAsJsonObject("activation"), "bindingValid");
             boolean allowed = flag(data.getAsJsonObject("use"), "allowed");
             require(!valid || !allowed || text(data, "status").equals("ACTIVE"));
-            return new Decision(valid && allowed ? "allow" : "deny",
-                flag(data.getAsJsonObject("support"), "allowed"),
-                flag(data.getAsJsonObject("updates"), "allowed"));
+            boolean support = flag(data.getAsJsonObject("support"), "allowed");
+            boolean updates = flag(data.getAsJsonObject("updates"), "allowed");
+            String use = valid && allowed ? "allow" : "deny";
+            if (offlineLeaseStore != null) {
+                if (use.equals("allow") && data.has("offlineLease") && data.get("offlineLease").isJsonObject())
+                    offlineLeaseStore.save(data.getAsJsonObject("offlineLease").deepCopy());
+                else offlineLeaseStore.save(null);
+            }
+            return new Decision(use, support, updates);
+        } catch (Rejected rejected) {
+            if (rejected.status < 500 && rejected.status != 429) {
+                if (offlineLeaseStore != null) try { offlineLeaseStore.save(null); } catch (Exception ignored) {}
+                return new Decision("deny", false, false);
+            }
         } catch (Exception ignored) {
-            return new Decision("unavailable", null, null);
+            if (serverResponded) return new Decision("unavailable", null, null);
         }
+        Decision offline = offlineDecision(binding);
+        return offline == null ? new Decision("unavailable", null, null) : offline;
     }
     public void release(Binding binding, String reason, String requestId) {
         try {

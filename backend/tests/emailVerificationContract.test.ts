@@ -55,23 +55,52 @@ describe('email verification: unauthenticated token scan is bounded', () => {
     const findManys = source.match(/passwordResetToken\.findMany\(\{[\s\S]*?\}\)/g) ?? [];
     // resetPassword + verifyEmail
     expect(findManys.length).toBeGreaterThanOrEqual(2);
+    expect(source).toMatch(/const common = \{[\s\S]*?purpose:\s*TOKEN_PURPOSE\.EMAIL_VERIFICATION/);
     for (const call of findManys) {
       expect(call).toMatch(/take:\s*MAX_TOKEN_CANDIDATES/);
-      expect(call).toMatch(/purpose:\s*TOKEN_PURPOSE\./);
+      expect(call).toMatch(/purpose:\s*TOKEN_PURPOSE\.|\.\.\.common/);
     }
   });
 });
 
 describe('email verification: registration cannot strand an account', () => {
-  it('only writes email_verified=false when a transport is actually configured', () => {
-    // The guard must require BOTH the opt-in flag and a real EMAIL_FROM;
-    // otherwise a flag flip with no provider leaves every new account
-    // permanently unverified.
-    expect(source).toMatch(/verificationPossible\s*=\s*env\.WMPC_EMAIL_VERIFICATION_REQUIRED === 'true' && Boolean\(env\.EMAIL_FROM\)/);
-    expect(source).toMatch(/email_verified:\s*!verificationPossible/);
+  it('starts every password registration unverified and schedules the five-day deadline', () => {
+    expect(source).toMatch(/account_status:\s*'ACTIVE',\s*email_verified:\s*false/);
+    expect(source).toContain('account_deletion_scheduled_at=');
   });
 
   it('a failed verification issue never rolls back a completed registration', () => {
     expect(source).toMatch(/issueEmailVerification\(user\.id\)\.catch\(/);
+  });
+
+  it('soft-deletes only after five full UTC days, honors legal holds and audits retries once', () => {
+    expect(source).toContain('now.getTime() - 5 * 24 * 60 * 60 * 1000');
+    expect(source).toContain('email_verification_legal_hold=FALSE');
+    expect(source).toContain("action_type: 'UNVERIFIED_ACCOUNT_SOFT_DELETED'");
+    expect(source).toContain('RETURNING id');
+    expect(source).toContain('account_status=\'DEACTIVATED\'');
+  });
+});
+
+describe('verification email content', () => {
+  const template = readFileSync(path.resolve(__dirname, '../src/services/emailTemplate.service.ts'), 'utf8');
+  it('explains dashboard access, the five-day deletion deadline and independent 24-hour link expiry', () => {
+    expect(template).toContain('unlock your WMPC dashboard');
+    expect(template).toContain('five days after registration');
+    expect(template).toContain('expires in 24 hours');
+  });
+});
+
+describe('mandatory verification access boundary', () => {
+  const middleware = readFileSync(path.resolve(__dirname, '../src/middleware/auth.middleware.ts'), 'utf8');
+  it('checks authoritative database email_verified state for every authenticated request', () => {
+    expect(middleware).toContain('email_verified: true');
+    expect(middleware).toContain("'EMAIL_VERIFICATION_REQUIRED'");
+  });
+  it('only permits resend and logout exceptions while unverified', () => {
+    expect(middleware).toContain("req.baseUrl.endsWith('/auth')");
+    expect(middleware).toContain("req.path === '/verify-email/resend'");
+    expect(middleware).toContain("req.path === '/verify-email/change-email'");
+    expect(middleware).toContain("req.path === '/logout'");
   });
 });

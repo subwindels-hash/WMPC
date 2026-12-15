@@ -1,9 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { randomBytes } from 'node:crypto';
+import express from 'express';
+import type { Server } from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { withTenantContext, type RequestContext } from '../src/config/database.js';
 import { hashPassword } from '../src/utils/hash.js';
 import * as auth from '../src/services/auth.service.js';
+import { authenticate } from '../src/middleware/auth.middleware.js';
+import { requireRoles } from '../src/middleware/rbac.middleware.js';
+import { globalErrorHandler } from '../src/middleware/errorHandler.js';
+import { signAccessToken } from '../src/utils/token.js';
 
 /**
  * Email verification + shared-token isolation on real PostgreSQL.
@@ -33,11 +39,11 @@ const VERIFY = 'EMAIL_VERIFICATION';
 const RESET = 'PASSWORD_RESET';
 
 /** Create a tenant-less CUSTOMER with a live password hash. */
-async function makeUser(label: string): Promise<{ id: number; email: string }> {
+async function makeUser(label: string, roleName = 'CUSTOMER'): Promise<{ id: number; email: string }> {
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const email = `${label}-${tag}@example.test`;
   return withTenantContext(superCtx, async (tx) => {
-    const role = await tx.role.upsert({ where: { name: 'CUSTOMER' }, create: { name: 'CUSTOMER' }, update: {} });
+    const role = await tx.role.upsert({ where: { name: roleName }, create: { name: roleName }, update: {} });
     const user = await tx.user.create({
       data: {
         email,
@@ -68,11 +74,22 @@ async function seedToken(userId: number, purpose: string, rawToken: string, ttlM
   });
 }
 
+async function seedDigestToken(userId: number, rawToken: string, ttlMs = 3600_000) {
+  await withTenantContext(superCtx, async tx => tx.passwordResetToken.create({
+    data: {
+      user_id: userId,
+      purpose: VERIFY,
+      token_hash: `sha256:${createHash('sha256').update(rawToken).digest('hex')}`,
+      expires_at: new Date(Date.now() + ttlMs),
+    },
+  }));
+}
+
 async function liveTokens(userId: number, purpose: string) {
   return withTenantContext(superCtx, (tx) =>
     tx.passwordResetToken.findMany({
       where: { user_id: userId, purpose, is_used: false },
-      select: { id: true, purpose: true, is_used: true },
+      select: { id: true, purpose: true, is_used: true, token_hash: true },
     }),
   );
 }
@@ -87,6 +104,14 @@ describe.skipIf(!enabled)('email verification (real PostgreSQL)', () => {
     email = user.email;
   });
 
+  it('database email template explains dashboard access and the five-day deadline', async () => {
+    const template = await withTenantContext(superCtx, tx => tx.emailTemplate.findUnique({ where: { name: 'email_verification' }, select: { subject: true, body: true } }));
+    expect(template?.subject).toContain('Verify');
+    expect(template?.body).toContain('unlock your WMPC dashboard');
+    expect(template?.body).toContain('five days after registration');
+    expect(template?.body).toContain('expires in 24 hours');
+  });
+
   it('issueEmailVerification writes exactly one live verification token', async () => {
     const issued = await auth.issueEmailVerification(userId);
     expect(issued).toBe(true);
@@ -94,6 +119,7 @@ describe.skipIf(!enabled)('email verification (real PostgreSQL)', () => {
     const live = await liveTokens(userId, VERIFY);
     expect(live).toHaveLength(1);
     expect(live[0].purpose).toBe(VERIFY);
+    expect(live[0].token_hash).toMatch(/^sha256:[0-9a-f]{64}$/);
 
     // A second issue retires the first: one live link per account.
     await auth.issueEmailVerification(userId);
@@ -127,11 +153,115 @@ describe.skipIf(!enabled)('email verification (real PostgreSQL)', () => {
     await expect(auth.verifyEmail(raw)).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_TOKEN' });
   });
 
+  it('denies unverified customer, vendor, administrator and super-administrator sessions equally', async () => {
+    const app = express();
+    app.get('/dashboard/api', authenticate, (_req, res) => res.json({ ok: true }));
+    app.use(globalErrorHandler);
+    const server: Server = app.listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address() as { port: number };
+    try {
+      for (const roleName of ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN']) {
+        const fixture = await makeUser(`role-${roleName.toLowerCase()}`, roleName);
+        const details = await withTenantContext(superCtx, tx => tx.user.findUnique({ where: { id: fixture.id }, select: { role_id: true, auth_token_version: true } }));
+        const token = signAccessToken({ userId: fixture.id, email: fixture.email, roleId: details!.role_id, roleName, tokenVersion: details!.auth_token_version });
+        const response = await fetch(`http://127.0.0.1:${address.port}/dashboard/api`, { headers: { Authorization: `Bearer ${token}` } });
+        expect(response.status, `${roleName} verification gate`).toBe(403);
+        expect((await response.json()).error.code).toBe('EMAIL_VERIFICATION_REQUIRED');
+      }
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+  });
+
+  it('blocks direct protected API access, revokes stale sessions on verification, then preserves RBAC', async () => {
+    const user = await makeUser('verify-access');
+    const details = await withTenantContext(superCtx, (tx) => tx.user.findUnique({ where: { id: user.id }, select: { id: true, role_id: true, auth_token_version: true, role: { select: { name: true } } } }));
+    if (!details) throw new Error('User fixture missing');
+    const issueToken = (version: number) => signAccessToken({ userId: user.id, email: user.email, roleId: details.role_id, roleName: details.role.name, tokenVersion: version });
+    const app = express();
+    app.get('/dashboard/api', authenticate, (_req, res) => res.json({ ok: true }));
+    app.get('/vendor/dashboard/api', authenticate, requireRoles('VENDOR'), (_req, res) => res.json({ ok: true }));
+    app.use(globalErrorHandler);
+    const server: Server = app.listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address() as { port: number };
+    const request = (path: string, token: string) => fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    try {
+      const staleToken = issueToken(details.auth_token_version);
+      const blocked = await request('/dashboard/api', staleToken);
+      expect(blocked.status).toBe(403);
+      expect((await blocked.json()).error.code).toBe('EMAIL_VERIFICATION_REQUIRED');
+
+      const raw = randomBytes(32).toString('hex');
+      await seedToken(user.id, VERIFY, raw);
+      await auth.verifyEmail(raw);
+      const staleAfterVerify = await request('/dashboard/api', staleToken);
+      expect(staleAfterVerify.status).toBe(401);
+      expect((await staleAfterVerify.json()).error.code).toBe('TOKEN_REVOKED');
+
+      const verified = await withTenantContext(superCtx, tx => tx.user.findUnique({ where: { id: user.id }, select: { auth_token_version: true } }));
+      const freshToken = issueToken(verified!.auth_token_version);
+      expect((await request('/dashboard/api', freshToken)).status).toBe(200);
+      const wrongRole = await request('/vendor/dashboard/api', freshToken);
+      expect(wrongRole.status).toBe(403);
+      expect((await wrongRole.json()).error.code).toBe('FORBIDDEN');
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+  });
+
+  it('redeems the indexed SHA-256 digest format for newly issued links', async () => {
+    const user = await makeUser('verify-digest');
+    const raw = randomBytes(32).toString('hex');
+    await seedDigestToken(user.id, raw);
+    await expect(auth.verifyEmail(raw)).resolves.toMatchObject({ email: user.email });
+  });
+
   it('rejects an expired verification token', async () => {
     const user = await makeUser('verify-expired');
     const raw = randomBytes(32).toString('hex');
     await seedToken(user.id, VERIFY, raw, -1000); // already expired
     await expect(auth.verifyEmail(raw)).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_TOKEN' });
+  });
+
+  it('does not clean accounts younger than five full days', async () => {
+    const user = await makeUser('cleanup-young');
+    const expiredDeadline = new Date(Date.now() - 60 * 60 * 1000);
+    await withTenantContext(superCtx, tx => tx.$executeRaw`UPDATE users SET account_deletion_scheduled_at=${expiredDeadline} WHERE id=${user.id}`);
+    await auth.cleanupExpiredUnverifiedAccounts(new Date());
+    const unchanged = await withTenantContext(superCtx, tx => tx.user.findUnique({ where: { id: user.id }, select: { email: true, account_status: true } }));
+    expect(unchanged).toMatchObject({ email: user.email, account_status: 'ACTIVE' });
+  });
+
+  it('soft-deletes only over-five-day unverified accounts and is idempotent', async () => {
+    const user = await makeUser('cleanup-expired');
+    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    await withTenantContext(superCtx, (tx) => tx.$executeRaw`UPDATE users SET created_at=${sixDaysAgo}, account_deletion_scheduled_at=${sixDaysAgo} WHERE id=${user.id}`);
+    await auth.cleanupExpiredUnverifiedAccounts(new Date());
+    const retired = await withTenantContext(superCtx, (tx) => tx.user.findUnique({ where: { id: user.id }, select: { email: true, account_status: true, email_verified: true, auth_token_version: true } }));
+    expect(retired).toMatchObject({ account_status: 'DEACTIVATED', email_verified: false });
+    expect(retired?.email).toBe(`deleted-unverified-${user.id}@invalid.local`);
+    const events = await withTenantContext(superCtx, tx => tx.auditLog.findMany({ where: { action_type: 'UNVERIFIED_ACCOUNT_SOFT_DELETED', entity_type: 'user', entity_id: user.id }, select: { id: true } }));
+    expect(events).toHaveLength(1);
+    await expect(auth.cleanupExpiredUnverifiedAccounts(new Date())).resolves.toBe(0);
+    const eventsAfterRetry = await withTenantContext(superCtx, tx => tx.auditLog.count({ where: { action_type: 'UNVERIFIED_ACCOUNT_SOFT_DELETED', entity_type: 'user', entity_id: user.id } }));
+    expect(eventsAfterRetry).toBe(1);
+  });
+
+  it('never cleans an old verified user or an account with a legal hold', async () => {
+    const verified = await makeUser('cleanup-verified');
+    const held = await makeUser('cleanup-held');
+    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    await withTenantContext(superCtx, async (tx) => {
+      await tx.$executeRaw`UPDATE users SET email_verified=TRUE, email_verified_at=${sixDaysAgo}, created_at=${sixDaysAgo}, account_deletion_scheduled_at=${sixDaysAgo} WHERE id=${verified.id}`;
+      await tx.$executeRaw`UPDATE users SET email_verification_legal_hold=TRUE, created_at=${sixDaysAgo}, account_deletion_scheduled_at=${sixDaysAgo} WHERE id=${held.id}`;
+    });
+    await auth.cleanupExpiredUnverifiedAccounts(new Date());
+    const rows = await withTenantContext(superCtx, (tx) => tx.user.findMany({ where: { id: { in: [verified.id, held.id] } }, select: { id: true, email: true, account_status: true } }));
+    expect(rows).toHaveLength(2);
+    expect(rows.find(row => row.id === verified.id)?.email).toBe(verified.email);
+    expect(rows.find(row => row.id === held.id)?.email).toBe(held.email);
   });
 });
 
