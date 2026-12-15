@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
@@ -14,6 +14,7 @@ import { BrandLockup } from '@/components/brand/BrandLogo';
 import api from '@/lib/api';
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
+import EmailVerificationNotice from '@/components/auth/EmailVerificationNotice';
 import { oauthErrorMessage } from '@/lib/authProviders';
 export { default as StandardLoginForm } from './LoginForm';
 
@@ -79,7 +80,7 @@ export default function PortalLoginForm({
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [bootstrapSubmitting, setBootstrapSubmitting] = useState(false);
   const [challengeError, setChallengeError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<ReactNode | null>(null);
   const { login, logout, isLoading, error, clearError } = useAuth();
   const [portalError, setPortalError] = useState<string | null>(null);
   const bot = useBotChallenge('login');
@@ -90,7 +91,7 @@ export default function PortalLoginForm({
     const params = new URLSearchParams(window.location.search);
     const oauth = oauthErrorMessage(params.get('oauth_error'));
     if (oauth) setNotice(oauth);
-    else if (params.get('registered') === '1') setNotice('Your account was created. Please sign in to continue.');
+    else if (params.get('registered') === '1') setNotice(<EmailVerificationNotice tone="inherit" showSignInHint />);
   }, []);
 
   const isAdminRole = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN'].includes(portalRole);
