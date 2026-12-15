@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import { withoutHomepageHidden } from '@/lib/homeCatalog';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import type { Product } from '@/types/product.types';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
@@ -136,7 +137,8 @@ export default function TopSellingProducts() {
   const load = useCallback(async () => {
     try {
       const { items: ranked } = await fetchTopSellingProducts({ limit: HOME_LIMIT });
-      setItems(ranked);
+      // Homepage rail only: software/etc. belongs on /software; books stay.
+      setItems(withoutHomepageHidden(ranked));
       setFailed(false);
     } catch {
       // Keep whatever rendered last; surface the failure state instead.

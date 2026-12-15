@@ -45,10 +45,6 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      <Link href="/software-licensing" className="group flex flex-col justify-between gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-950 to-indigo-900 px-5 py-4 text-white shadow-sm sm:flex-row sm:items-center sm:px-7">
-        <span><span className="block text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">WMPC Software Licensing</span><span className="mt-1 block text-lg font-extrabold">Discover licensed digital software</span><span className="mt-1 block text-sm text-violet-100">Shop software, manage your licenses, or verify a key.</span></span>
-        <span className="inline-flex w-fit items-center rounded-lg bg-white px-4 py-2 text-sm font-bold text-violet-950 transition group-hover:bg-violet-100">Explore licensing →</span>
-      </Link>
       {enabled('hero') ? <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={<OtherServices/>}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div> : (
         /* Keep this core navigation visible even when the hero is disabled. */
         <div style={{ order: 11 }}><OtherServices/></div>
