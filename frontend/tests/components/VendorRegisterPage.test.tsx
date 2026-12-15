@@ -96,7 +96,7 @@ describe('Register Your Business page selling question', () => {
     expect(body.countryCode).toBe((screen.getByLabelText('Country') as HTMLSelectElement).value);
     expect(body.vendorType).toBe('SERVICE');
     expect(body.whatAreYouSelling).toBe('Repairs & maintenance, Tech & digital — AC and laptop repair');
-    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/vendor/login'));
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/vendor/login?registered=1'));
   });
 
   it('refuses to submit a service vendor with no answer', async () => {

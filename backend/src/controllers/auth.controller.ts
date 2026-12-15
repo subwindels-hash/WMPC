@@ -221,10 +221,10 @@ export async function changeVerificationEmail(req: Request, res: Response, next:
     if (!userId) throw createError(401, 'UNAUTHORIZED', 'Sign in to change your email address');
     const data = changeVerificationEmailSchema.parse(req.body);
     await authService.changeVerificationEmail(userId, data.email, data.currentPassword);
-    successResponse(res, { sent: true, message: 'If the address can be used, a verification link has been sent.' });
+    successResponse(res, { sent: true, message: "If the address can be used, a verification link has been sent. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder." });
   } catch (error) {
     if ((error as { code?: string }).code === 'EMAIL_EXISTS') {
-      successResponse(res, { sent: true, message: 'If the address can be used, a verification link has been sent.' });
+      successResponse(res, { sent: true, message: "If the address can be used, a verification link has been sent. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder." });
       return;
     }
     next(error);
@@ -241,8 +241,8 @@ export async function resendVerification(req: Request, res: Response, next: Next
     successResponse(res, {
       sent: issued,
       message: issued
-        ? 'A new confirmation link has been sent to your email address'
-        : 'If the account is unverified and delivery is available, a confirmation email will be sent shortly.',
+        ? "A new verification link has been sent to your email address. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder."
+        : "If the account is unverified and delivery is available, a verification email will be sent shortly. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder.",
     });
   } catch (error) {
     next(error);

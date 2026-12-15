@@ -88,7 +88,9 @@ export async function register(input: RegisterInput): Promise<User> {
   // Auto sign-in with the just-created credentials (mirrors web register).
   const outcome = await login(input.email, input.password);
   if (outcome.kind !== "session") {
-    throw new Error("Account created. Please sign in to continue.");
+    throw new Error(
+      "Please check your email to complete verification. We've sent a verification link to your registered email address. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder, then sign in to continue.",
+    );
   }
   return outcome.user;
 }
@@ -115,6 +117,16 @@ export async function logout(): Promise<void> {
   } catch {
     // Local sign-out stands even when revocation is offline.
   }
+}
+
+export async function resendVerificationEmail(): Promise<string> {
+  const data = await postData<{ message?: string }>(
+    "/auth/verify-email/resend",
+  );
+  return (
+    data?.message ??
+    "If this account still needs verification, a new verification link has been sent. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder."
+  );
 }
 
 export async function requestPasswordReset(email: string): Promise<string> {

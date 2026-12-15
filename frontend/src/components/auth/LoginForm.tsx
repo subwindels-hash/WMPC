@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent, ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
@@ -9,13 +9,14 @@ import Alert from '@/components/ui/Alert';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
+import EmailVerificationNotice from '@/components/auth/EmailVerificationNotice';
 import { oauthErrorMessage } from '@/lib/authProviders';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [challengeError, setChallengeError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<ReactNode | null>(null);
   const [redirectTo, setRedirectTo] = useState<string | null>(null);
   const { login, isLoading, error, clearError } = useAuth();
   const bot = useBotChallenge('login');
@@ -29,7 +30,7 @@ export default function LoginForm() {
     const oauth = oauthErrorMessage(params.get('oauth_error'));
     if (oauth) setNotice(oauth);
     else if (params.get('registered') === '1') {
-      setNotice('Your account was created. Please sign in to continue.');
+      setNotice(<EmailVerificationNotice tone="inherit" showSignInHint />);
     }
   }, []);
 

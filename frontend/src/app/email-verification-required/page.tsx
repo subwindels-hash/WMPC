@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import api from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import EmailVerificationNotice from '@/components/auth/EmailVerificationNotice';
 
 export default function EmailVerificationRequiredPage() {
   const { logout, user } = useAuth();
@@ -17,7 +18,7 @@ export default function EmailVerificationRequiredPage() {
     setBusy(true); setMessage(''); setError('');
     try {
       const response = await api.post('/auth/verify-email/resend');
-      setMessage(response.data?.data?.message || 'If this account still needs verification, a new link has been sent.');
+      setMessage(response.data?.data?.message || "If this account still needs verification, a new verification link has been sent. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder.");
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Unable to send a verification email right now. Please try again later.');
     } finally { setBusy(false); }
@@ -27,7 +28,7 @@ export default function EmailVerificationRequiredPage() {
     event.preventDefault(); setBusy(true); setMessage(''); setError('');
     try {
       const response = await api.post('/auth/verify-email/change-email', { email, currentPassword });
-      setMessage(response.data?.data?.message || 'Check your new email address for the verification link.');
+      setMessage(response.data?.data?.message || "Check your new email address for the verification link. If you don't see it in your inbox, please check your Spam, Junk, or Promotions folder.");
       setChangeOpen(false); setCurrentPassword('');
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Unable to update the address. Check your password and try again.');
@@ -43,8 +44,7 @@ export default function EmailVerificationRequiredPage() {
     <section className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10">
       <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-800">WMPC account security</p>
       <h1 className="mt-3 text-3xl font-black text-slate-900">Verify Your Email Address</h1>
-      <p className="mt-4 text-sm leading-6 text-slate-600">Your account has been created successfully, but your email address has not yet been verified. Please check your inbox and click the verification link to unlock your dashboard.</p>
-      {user?.email && <p className="mt-3 text-sm font-semibold text-slate-800">Use the verification link sent to {user.email}. If it hasn’t arrived, check spam or request a resend.</p>}
+      <EmailVerificationNotice email={user?.email} className="mt-4" />
       <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">Your account will be automatically deleted if your email address is not verified within five days of registration.</p>
       {message && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}

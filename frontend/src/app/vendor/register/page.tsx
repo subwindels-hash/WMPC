@@ -62,7 +62,7 @@ export default function VendorRegisterPage() {
         whatAreYouSelling: sellingAnswer,
         vendorType: form.vendorType,
       });
-      router.push('/vendor/login');
+      router.push('/vendor/login?registered=1');
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Registration failed. Please review your details and try again.');
     } finally {
