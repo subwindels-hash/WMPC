@@ -290,7 +290,7 @@ console.log(markdown);
 
 // Keep the existing combined `nigeria.json` / `nigeria.md` artifact for
 // compatibility, while also writing one redacted report per integration. This
-// makes VTPass, Twilio, Vonage, Airalo, 1GLOBAL and Reloadly evidence separately
+// makes VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly and HeroSMS evidence separately
 // reviewable without changing provider execution or mutation policy.
 if (selected('nigeria')) {
   for (const evidence of splitNigeriaCertificationResults(results)) {

@@ -1,0 +1,7 @@
+# FF-2026-12-15 · HeroSMS OTP activations and virtual numbers
+
+Development scope approved in this branch under the feature freeze. This exception covers two backend service files — `nigeria-providers/herosms.config.ts` and `nigeria-providers/herosms.provider.ts` — plus the `HEROSMS` value added to the `ServiceProvider` enum. No new model, route path, router or frontend page is added: the three admin operations (`GET/PUT /api/v1/ng/admin/providers/herosms`, `POST /api/v1/ng/admin/providers/herosms/test`) are counted under the separate OpenAPI/operations delta already carried by this branch, and the admin UI panel lives inside the existing `/dashboard/admin/ng-services` page.
+
+HeroSMS is registered in the Nigerian provider registry as a fail-closed adapter with declared operation capabilities `['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE']` and product capabilities `['VIRTUAL_NUMBER', 'OTP']`. Purchases resolve the country from a pinned ISO-to-provider country-id table (202 entries); unsupported country codes fail closed with `HEROSMS_COUNTRY_UNSUPPORTED` rather than guessing. Credentials are stored in the super-admin vault at `nigerian.provider.herosms.api_key` with the `HEROSMS_API_KEY` environment fallback; no credential is seeded.
+
+Certification is balance-only (`NG_CERT_HEROSMS_API_KEY`), matching the absence of a HeroSMS sandbox host, and the activation purchase is recorded as a permanent mutation-policy skip. The feature freeze stays active; no production activation, rollout or credentialed provider call is authorized by this exception.

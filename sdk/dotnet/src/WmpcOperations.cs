@@ -2286,6 +2286,10 @@ public sealed class WmpcOperations
     public Task<object?> AuthVerifyEmail(object? body) =>
         _client.Request("POST", "/api/v1/auth/verify-email", body: body);
 
+    /// <summary>POST /api/v1/auth/verify-email/change-email · operationId: auth_changeVerificationEmail · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthChangeVerificationEmail(object? body) =>
+        _client.Request("POST", "/api/v1/auth/verify-email/change-email", body: body);
+
     /// <summary>POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AuthResendVerification(object? body) =>
         _client.Request("POST", "/api/v1/auth/verify-email/resend", body: body);
@@ -3306,9 +3310,17 @@ public sealed class WmpcOperations
     public Task<object?> CreatorCreateDigital(object? body) =>
         _client.Request("POST", "/api/v1/creator/digital", body: body);
 
+    /// <summary>POST /api/v1/creator/digital/{productId}/private-artifact · operationId: creator_uploadDigitalArtifact · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorUploadDigitalArtifact(string productId) =>
+        _client.Request("POST", "/api/v1/creator/digital/{productId}/private-artifact", new Dictionary<string, object?> { ["productId"] = productId });
+
     /// <summary>POST /api/v1/creator/digital/mint-licenses · operationId: creator_mintLicenses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorMintLicenses(object? body) =>
         _client.Request("POST", "/api/v1/creator/digital/mint-licenses", body: body);
+
+    /// <summary>POST /api/v1/creator/digital/private · operationId: creator_createPrivateDigital · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorCreatePrivateDigital() =>
+        _client.Request("POST", "/api/v1/creator/digital/private");
 
     /// <summary>GET /api/v1/creator/leaderboard · operationId: creator_leaderboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorLeaderboard() =>
@@ -3317,6 +3329,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/creator/library · operationId: creator_myLibrary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorMyLibrary() =>
         _client.Request("GET", "/api/v1/creator/library");
+
+    /// <summary>GET /api/v1/creator/library/{digitalProductId}/content · operationId: creator_downloadPrivateContent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CreatorDownloadPrivateContent(string digitalProductId) =>
+        _client.Request("GET", "/api/v1/creator/library/{digitalProductId}/content", new Dictionary<string, object?> { ["digitalProductId"] = digitalProductId });
 
     /// <summary>POST /api/v1/creator/library/{digitalProductId}/download · operationId: creator_download · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CreatorDownload(string digitalProductId, object? body) =>
@@ -6106,6 +6122,10 @@ public sealed class WmpcOperations
     public Task<object?> LicensingGetProductsProductIdSupportRatings(string productId) =>
         _client.Request("GET", "/api/v1/licensing/products/{productId}/support-ratings", new Dictionary<string, object?> { ["productId"] = productId });
 
+    /// <summary>POST /api/v1/licensing/public/verify · operationId: licensing_post_public_verify · public endpoint (no bearer token required)</summary>
+    public Task<object?> LicensingPostPublicVerify(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/public/verify", body: body);
+
     /// <summary>GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> LicensingGetTickets() =>
         _client.Request("GET", "/api/v1/licensing/tickets");
@@ -6249,6 +6269,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> LicensingPostVendorVersionsVersionIdPublish(string versionId, object? body) =>
         _client.Request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", new Dictionary<string, object?> { ["versionId"] = versionId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/vendor/versions/{versionId}/restore · operationId: licensing_post_vendor_versions_versionId_restore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorVersionsVersionIdRestore(string versionId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/versions/{versionId}/restore", new Dictionary<string, object?> { ["versionId"] = versionId }, body: body);
 
     /// <summary>POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> LicensingPostVendorVersionsVersionIdWithdraw(string versionId, object? body) =>
@@ -6705,6 +6729,18 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/ng/admin/providers/gds/test · operationId: nigerianService_adminTestGds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceAdminTestGds(object? body) =>
         _client.Request("POST", "/api/v1/ng/admin/providers/gds/test", body: body);
+
+    /// <summary>GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetHerosmsConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/herosms");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveHerosmsConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/herosms", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestHerosms(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/herosms/test", body: body);
 
     /// <summary>GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceAdminGetReloadlyConfig() =>

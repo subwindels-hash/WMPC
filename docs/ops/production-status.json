@@ -22,10 +22,10 @@
   "verifiedInventory": {
     "prismaModels": 904,
     "prismaEnums": 115,
-    "openApiPaths": 2089,
-    "openApiOperations": 2583,
-    "graphQlQueries": 1155,
-    "graphQlMutations": 1428,
+    "openApiPaths": 2097,
+    "openApiOperations": 2592,
+    "graphQlQueries": 1157,
+    "graphQlMutations": 1435,
     "rlsTenantTables": 877,
     "backendTestsPassed": 6138,
     "frontendTestsPassed": 3223,
@@ -153,8 +153,8 @@
       "evidence": [
         "Latest visible provider workflow run 40484022059 had seven jobs, zero runner assignments and zero steps because of the GitHub billing/spending-limit restriction.",
         "No provider sandbox credentials were supplied to the local process or inspected in GitHub; no external calls or transactions occurred.",
-        "The no-credential Nigeria harness wrote separate provider reports for VTPass, Twilio, Vonage, Airalo, 1GLOBAL and Reloadly, recorded missing-credential failures, and exited non-zero as designed; this proves fail-closed report generation only.",
-        "Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo and 1GLOBAL have local adapter/contract tests only; no credentialed sandbox report exists for any of them.",
+        "The no-credential Nigeria harness wrote separate provider reports for VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly and HeroSMS, recorded missing-credential failures, and exited non-zero as designed; this proves fail-closed report generation only.",
+        "Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly and HeroSMS have local adapter/contract tests only; no credentialed sandbox report exists for any of them.",
         "Provider certification run 41631995961 (2026-11-03) had seven failed jobs, zero runner assignments and zero steps due the same billing annotation. The later environment-name query showed only provider-certification; no provider calls or artifacts were produced.",
         "GitHub environment API returned only provider-certification; its protection_rules were empty, can_admins_bypass was true, and deployment_branch_policy was null. This does not meet evidence for an approved protected environment; no secrets were read."
       ],
@@ -1504,9 +1504,9 @@
         "asOf": "2026-11-02"
       },
       "providerAdapterContracts": {
-        "command": "npx vitest run --maxWorkers=1 tests/airaloProvider.test.ts tests/reloadlyProvider.test.ts tests/truphoneProvider.test.ts tests/twilioProvider.test.ts tests/vonageProvider.test.ts tests/vtpassProvider.test.ts tests/paymentAdapterVerification.test.ts tests/paymentVerification.test.ts",
-        "filesPassed": 8,
-        "testsPassed": 101,
+        "command": "npx vitest run --maxWorkers=1 tests/airaloProvider.test.ts tests/herosmsProvider.test.ts tests/reloadlyProvider.test.ts tests/truphoneProvider.test.ts tests/twilioProvider.test.ts tests/vonageProvider.test.ts tests/vtpassProvider.test.ts tests/paymentAdapterVerification.test.ts tests/paymentVerification.test.ts",
+        "filesPassed": 9,
+        "testsPassed": 117,
         "testsFailed": 0,
         "testsSkipped": 0,
         "scopeNote": "Mocked/local provider-adapter behavior; no external provider credentials or network certification."
@@ -2162,6 +2162,13 @@
         "sandboxCertification": "NOT_RUN",
         "credentialedCalls": 0,
         "topUp": "PERMANENT_SKIP"
+      },
+      {
+        "provider": "HeroSMS",
+        "localAdapterTestsPassed": 16,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "numberActivation": "PERMANENT_SKIP"
       },
       {
         "provider": "S3/ClamAV",

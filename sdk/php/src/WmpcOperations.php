@@ -3411,6 +3411,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/auth/verify-email', body: $body);
     }
 
+    /** POST /api/v1/auth/verify-email/change-email · operationId: auth_changeVerificationEmail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auth_changeVerificationEmail(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auth/verify-email/change-email', body: $body);
+    }
+
     /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
     public function auth_resendVerification(array $body): mixed
     {
@@ -4941,10 +4947,22 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/creator/digital', body: $body);
     }
 
+    /** POST /api/v1/creator/digital/{productId}/private-artifact · operationId: creator_uploadDigitalArtifact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function creator_uploadDigitalArtifact(string $productId): mixed
+    {
+        return $this->client->request('POST', '/api/v1/creator/digital/{productId}/private-artifact', ['productId' => $productId]);
+    }
+
     /** POST /api/v1/creator/digital/mint-licenses · operationId: creator_mintLicenses · requires bearer JWT (tenant scoping server-side via RLS) */
     public function creator_mintLicenses(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/creator/digital/mint-licenses', body: $body);
+    }
+
+    /** POST /api/v1/creator/digital/private · operationId: creator_createPrivateDigital · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function creator_createPrivateDigital(): mixed
+    {
+        return $this->client->request('POST', '/api/v1/creator/digital/private');
     }
 
     /** GET /api/v1/creator/leaderboard · operationId: creator_leaderboard · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -4957,6 +4975,12 @@ final class WmpcOperations
     public function creator_myLibrary(): mixed
     {
         return $this->client->request('GET', '/api/v1/creator/library');
+    }
+
+    /** GET /api/v1/creator/library/{digitalProductId}/content · operationId: creator_downloadPrivateContent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function creator_downloadPrivateContent(string $digitalProductId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/creator/library/{digitalProductId}/content', ['digitalProductId' => $digitalProductId]);
     }
 
     /** POST /api/v1/creator/library/{digitalProductId}/download · operationId: creator_download · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9141,6 +9165,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/licensing/products/{productId}/support-ratings', ['productId' => $productId]);
     }
 
+    /** POST /api/v1/licensing/public/verify · operationId: licensing_post_public_verify · public endpoint (no bearer token required) */
+    public function licensing_post_public_verify(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/public/verify', body: $body);
+    }
+
     /** GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
     public function licensing_get_tickets(): mixed
     {
@@ -9355,6 +9385,12 @@ final class WmpcOperations
     public function licensing_post_vendor_versions_versionId_publish(string $versionId, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/licensing/vendor/versions/{versionId}/publish', ['versionId' => $versionId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/restore · operationId: licensing_post_vendor_versions_versionId_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_versions_versionId_restore(string $versionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/versions/{versionId}/restore', ['versionId' => $versionId], body: $body);
     }
 
     /** POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10039,6 +10075,24 @@ final class WmpcOperations
     public function nigerianService_adminTestGds(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/ng/admin/providers/gds/test', body: $body);
+    }
+
+    /** GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminGetHerosmsConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ng/admin/providers/herosms');
+    }
+
+    /** PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminSaveHerosmsConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/ng/admin/providers/herosms', body: $body);
+    }
+
+    /** POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminTestHerosms(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ng/admin/providers/herosms/test', body: $body);
     }
 
     /** GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS) */

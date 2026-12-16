@@ -10063,7 +10063,7 @@
       "title": "Email Verification Required",
       "pageTitle": "Email Verification Required",
       "description": "Email Verification Required workspace and resources on Windels Marketplace Community.",
-      "content": "Email Verification Required workspace and resources on Windels Marketplace Community. WMPC account security Your account has been created successfully, but your email address has not yet been verified. Please check your inbox and click the verification link to unlock your dashboard. Verification email sent to Your account will be automatically deleted if your email address is not verified within five days of registration.",
+      "content": "Email Verification Required workspace and resources on Windels Marketplace Community. WMPC account security Your account will be automatically deleted if your email address is not verified within five days of registration.",
       "pageType": "landing",
       "group": "Marketplace",
       "badge": null,
@@ -16116,29 +16116,6 @@
       ],
       "linkType": "contextual",
       "navigationPath": null,
-      "visibility": "PUBLIC",
-      "allowedRoles": [
-        "PUBLIC",
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": false
-    },
-    {
-      "title": "Browse digital products",
-      "url": "/products?type=DIGITAL",
-      "destinationPath": "/products",
-      "destinationTitle": "Shop all products",
-      "sourcePage": "/software-licensing",
-      "sourcePages": [
-        "/software-licensing"
-      ],
-      "linkType": "contextual",
-      "navigationPath": "Global Footer → Shop by Category → Shop all products",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",

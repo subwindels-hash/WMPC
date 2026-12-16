@@ -3416,6 +3416,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/auth/verify-email", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/auth/verify-email/change-email · operationId: auth_changeVerificationEmail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auth_changeVerificationEmail(String body)
+    {
+        return client.request("POST", "/api/v1/auth/verify-email/change-email", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object auth_resendVerification(String body)
     {
@@ -4946,10 +4952,22 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/creator/digital", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/creator/digital/{productId}/private-artifact · operationId: creator_uploadDigitalArtifact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object creator_uploadDigitalArtifact(String productId)
+    {
+        return client.request("POST", "/api/v1/creator/digital/{productId}/private-artifact", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
     /** POST /api/v1/creator/digital/mint-licenses · operationId: creator_mintLicenses · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object creator_mintLicenses(String body)
     {
         return client.request("POST", "/api/v1/creator/digital/mint-licenses", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/creator/digital/private · operationId: creator_createPrivateDigital · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object creator_createPrivateDigital()
+    {
+        return client.request("POST", "/api/v1/creator/digital/private", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/creator/leaderboard · operationId: creator_leaderboard · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -4962,6 +4980,12 @@ public final class WmpcOperations
     public Object creator_myLibrary()
     {
         return client.request("GET", "/api/v1/creator/library", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/creator/library/{digitalProductId}/content · operationId: creator_downloadPrivateContent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object creator_downloadPrivateContent(String digitalProductId)
+    {
+        return client.request("GET", "/api/v1/creator/library/{digitalProductId}/content", WmpcClient.of("digitalProductId", digitalProductId), Map.of(), null);
     }
 
     /** POST /api/v1/creator/library/{digitalProductId}/download · operationId: creator_download · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9146,6 +9170,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/licensing/products/{productId}/support-ratings", WmpcClient.of("productId", productId), Map.of(), null);
     }
 
+    /** POST /api/v1/licensing/public/verify · operationId: licensing_post_public_verify · public endpoint (no bearer token required) */
+    public Object licensing_post_public_verify(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/public/verify", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object licensing_get_tickets()
     {
@@ -9360,6 +9390,12 @@ public final class WmpcOperations
     public Object licensing_post_vendor_versions_versionId_publish(String versionId, String body)
     {
         return client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", WmpcClient.of("versionId", versionId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/restore · operationId: licensing_post_vendor_versions_versionId_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_versions_versionId_restore(String versionId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/restore", WmpcClient.of("versionId", versionId), Map.of(), body);
     }
 
     /** POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10044,6 +10080,24 @@ public final class WmpcOperations
     public Object nigerianService_adminTestGds(String body)
     {
         return client.request("POST", "/api/v1/ng/admin/providers/gds/test", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminGetHerosmsConfig()
+    {
+        return client.request("GET", "/api/v1/ng/admin/providers/herosms", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminSaveHerosmsConfig(String body)
+    {
+        return client.request("PUT", "/api/v1/ng/admin/providers/herosms", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminTestHerosms(String body)
+    {
+        return client.request("POST", "/api/v1/ng/admin/providers/herosms/test", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS) */

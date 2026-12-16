@@ -516,6 +516,7 @@ enum ServiceProvider {
   AIRALO  // eSIM/data
   TRUPHONE // eSIM
   RELOADLY // international airtime top-up (170+ countries)
+  HEROSMS  // OTP receipt + virtual number activations (HeroSMS)
 }
 
 // ---- Service catalog (super-admin controlled: enable/disable + pricing) ----

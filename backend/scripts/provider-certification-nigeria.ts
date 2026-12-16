@@ -33,6 +33,8 @@ import { listAiraloPackages, getAiraloUsage, getAiraloInstructions } from '../sr
 import { AIRALO_BASE_URL, type AiraloFullConfig } from '../src/services/nigeria-providers/airalo.config.js';
 import { listTruphonePackages, getTruphoneUsage, oneGlobalCorrelationId } from '../src/services/nigeria-providers/truphone.provider.js';
 import { ONEGLOBAL_API_BASE, type TruphoneFullConfig } from '../src/services/nigeria-providers/truphone.config.js';
+import { testHerosmsConnection } from '../src/services/nigeria-providers/herosms.provider.js';
+import type { HerosmsFullConfig } from '../src/services/nigeria-providers/herosms.config.js';
 import { PROVIDER_OPERATIONS, providerOperationCapabilities, type ProviderOperation } from '../src/services/nigeria-providers/index.js';
 import type { ServiceProvider } from '@prisma/client';
 
@@ -67,6 +69,7 @@ function configuredProviders(): Record<string, boolean> {
     airalo: !!(env('NG_CERT_AIRALO_CLIENT_ID') && env('NG_CERT_AIRALO_CLIENT_SECRET')),
     truphone: !!(env('NG_CERT_TRUPHONE_CLIENT_ID') && env('NG_CERT_TRUPHONE_CLIENT_SECRET')),
     reloadly: !!(env('NG_CERT_RELOADLY_CLIENT_ID') && env('NG_CERT_RELOADLY_CLIENT_SECRET')),
+    herosms: !!(env('NG_CERT_HEROSMS_API_KEY')),
   };
 }
 
@@ -156,6 +159,17 @@ function truphoneConfig(): TruphoneFullConfig {
     hasWebhookPassword: false,
     clientId: required('NG_CERT_TRUPHONE_CLIENT_ID'),
     clientSecret: required('NG_CERT_TRUPHONE_CLIENT_SECRET'),
+  };
+}
+
+function herosmsConfig(): HerosmsFullConfig {
+  const apiKey = required('NG_CERT_HEROSMS_API_KEY');
+  return {
+    enabled: true,
+    timeoutMs: Number(env('NG_CERT_TIMEOUT_MS') ?? 15_000),
+    configured: true,
+    hasApiKey: true,
+    apiKey,
   };
 }
 
@@ -429,6 +443,26 @@ async function certifyReloadly(ctx: NigeriaCertificationContext, configured: boo
   });
 }
 
+async function certifyHerosms(ctx: NigeriaCertificationContext, configured: boolean): Promise<void> {
+  if (!configured) {
+    return ctx.check('nigeria.herosms.configuration', async () => {
+      throw new Error('NG_CERT_HEROSMS_API_KEY is required');
+    });
+  }
+
+  let config: HerosmsFullConfig;
+  try { config = herosmsConfig(); }
+  catch (error) { return ctx.check('nigeria.herosms.configuration', async () => { throw error; }); }
+
+  // Balance-only: HeroSMS has no sandbox host, so certification reads the
+  // account balance and never buys or cancels an activation.
+  await ctx.check('nigeria.herosms.balance', async () => {
+    const result = await testHerosmsConnection({ loadConfig: async () => config });
+    return `account balance=${result.balance}`;
+  });
+
+}
+
 // ---------- mutation policy ----------
 
 /**
@@ -446,6 +480,7 @@ function recordMutationPolicy(ctx: NigeriaCertificationContext): void {
   ctx.skip('nigeria.vonage.number-provision-release', `number provisioning is ${refusal}`);
   ctx.skip('nigeria.airalo.order-issue', `issuing a real eSIM is ${refusal}`);
   ctx.skip('nigeria.reloadly.topup', `international top-ups are ${refusal}`);
+  ctx.skip('nigeria.herosms.number-provision-release', `number activation is ${refusal}`);
 }
 
 // ---------- capability-registry truthfulness ----------
@@ -480,6 +515,11 @@ const OPERATION_EVIDENCE: Partial<Record<ServiceProvider, Partial<Record<Provide
     ESIM_USAGE: 'nigeria.truphone.usage-lookup',
     ESIM_INSTRUCTIONS: 'nigeria.truphone.oauth-and-offerings',
     RESOURCE_TOP_UP: 'nigeria.truphone.oauth-and-offerings',
+  },
+  HEROSMS: {
+    OTP_VERIFY: 'nigeria.herosms.balance',
+    NUMBER_SEARCH: 'nigeria.herosms.balance',
+    NUMBER_RELEASE: 'nigeria.herosms.number-provision-release',
   },
 };
 
@@ -517,4 +557,5 @@ export async function certifyNigeria(ctx: NigeriaCertificationContext): Promise<
   await certifyAiralo(ctx, configured.airalo);
   await certifyTruphone(ctx, configured.truphone);
   await certifyReloadly(ctx, configured.reloadly);
+  await certifyHerosms(ctx, configured.herosms);
 }

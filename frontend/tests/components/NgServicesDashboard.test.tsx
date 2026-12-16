@@ -20,14 +20,15 @@ describe('NG Services dashboard feed states', () => {
     render(<NgServicesPage />);
 
     expect(await screen.findByText(/Some data feeds could not be loaded/)).toBeInTheDocument();
-    expect(screen.getAllByText('Status: unavailable')).toHaveLength(2);
+    expect(screen.getAllByText('Status: unavailable')).toHaveLength(3);
     expect(screen.getByText('Reloadly configuration could not be loaded.')).toBeInTheDocument();
+    expect(screen.getByText('HeroSMS configuration could not be loaded.')).toBeInTheDocument();
     expect(screen.getByText('GDS configuration could not be loaded.')).toBeInTheDocument();
     expect(screen.getByText('Airline partners could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByText('loading…')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry all' }));
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(26));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(28));
   });
 
   it('keeps the rest of the dashboard usable when just one provider feed fails, then retries that feed', async () => {

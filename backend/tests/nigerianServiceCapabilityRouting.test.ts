@@ -12,7 +12,7 @@ import {
 const root = path.resolve(__dirname, '../..');
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 
-function order(provider: 'SANDBOX' | 'VTPASS' | 'TWILIO' | 'VONAGE' | 'AIRALO' | 'TRUPHONE' | 'RELOADLY', service_type: string, status: string, resource_status: string | null = null) {
+function order(provider: 'SANDBOX' | 'VTPASS' | 'TWILIO' | 'VONAGE' | 'AIRALO' | 'TRUPHONE' | 'RELOADLY' | 'HEROSMS', service_type: string, status: string, resource_status: string | null = null) {
   return { provider, service_type, status, resource_status } as Parameters<typeof availableNigerianServiceActions>[0];
 }
 
@@ -26,6 +26,7 @@ describe('Nigerian-service provider capability routing', () => {
       ['AIRALO', ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'PROVIDER_REFUND']],
       ['TRUPHONE', ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP']],
       ['RELOADLY', []],
+      ['HEROSMS', ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE']],
     ]);
   });
 
@@ -44,6 +45,8 @@ describe('Nigerian-service provider capability routing', () => {
     expect(availableNigerianServiceActions(order('AIRALO', 'ESIM', 'SUCCESS'))).toEqual(['ESIM_USAGE', 'ESIM_INSTRUCTIONS']);
     expect(availableNigerianServiceActions(order('TRUPHONE', 'ESIM', 'SUCCESS'))).toEqual(['ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP']);
     expect(availableNigerianServiceActions(order('TRUPHONE', 'ESIM', 'PROCESSING'))).toEqual([]);
+    expect(availableNigerianServiceActions(order('HEROSMS', 'OTP', 'PROCESSING'))).toEqual(['OTP_VERIFY']);
+    expect(availableNigerianServiceActions(order('HEROSMS', 'VIRTUAL_NUMBER', 'SUCCESS', 'ACTIVE'))).toEqual(['NUMBER_RELEASE']);
   });
 
   it('removes dead-end HTTP 501 paths and makes the UI consume server-derived actions', () => {

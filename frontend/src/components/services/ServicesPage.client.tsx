@@ -83,6 +83,7 @@ function Services() {
   const [otpCodes, setOtpCodes] = useState<Record<number, string>>({});
   const [esimDetails, setEsimDetails] = useState<Record<number, unknown>>({});
   const [esimSubscriber, setEsimSubscriber] = useState({ firstName: '', lastName: '', country: '' });
+  const [herosmsCountry, setHerosmsCountry] = useState('');
   const [esimPackages, setEsimPackages] = useState<Array<{ productCode: string; label?: string; faceValue: number; currency: string }>>([]);
   const [loadingPackages, setLoadingPackages] = useState(false);
   const [amount, setAmount] = useState('');
@@ -114,6 +115,7 @@ function Services() {
     setMessage('');
     setProductCode('');
     setEsimSubscriber({ firstName: '', lastName: '', country: '' });
+    setHerosmsCountry('');
     setEsimPackages([]);
     setAmount('');
     setQuote(null);
@@ -151,6 +153,9 @@ function Services() {
       data.lastName = esimSubscriber.lastName;
       data.countryOfResidence = esimSubscriber.country.toUpperCase();
       data.purchaseLocation = esimSubscriber.country.toUpperCase();
+    }
+    if (active?.provider === 'HEROSMS' && /^[A-Za-z]{2}$/.test(herosmsCountry.trim())) {
+      data.country = herosmsCountry.trim().toUpperCase();
     }
     return Object.keys(data).length ? data : undefined;
   }
@@ -198,6 +203,9 @@ function Services() {
     if (['AIRALO', 'TRUPHONE'].includes(active.provider) && !productCode.trim()) { toast.error('Select an eSIM package'); return; }
     if (active.provider === 'TRUPHONE' && (!esimSubscriber.firstName || !esimSubscriber.lastName || !/^[A-Za-z]{2}$/.test(esimSubscriber.country))) {
       toast.error('1GLOBAL requires first name, last name and two-letter country'); return;
+    }
+    if (active.provider === 'HEROSMS' && !/^[A-Za-z]{2}$/.test(herosmsCountry.trim())) {
+      toast.error('HeroSMS requires a two-letter activation country (for example NG)'); return;
     }
     setQuoting(true);
     try {
@@ -352,6 +360,9 @@ function Services() {
                 <span className="block">Message</span>
                 <textarea className="block min-h-24 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" maxLength={1600} value={message} onChange={(event) => editField(setMessage, event.target.value)} />
               </label>
+            )}
+            {active.provider === 'HEROSMS' && (
+              <Input label="Activation country (ISO-2)" maxLength={2} value={herosmsCountry} onChange={(e) => editField((value) => setHerosmsCountry(value.toUpperCase()), e.target.value)} placeholder="e.g. NG" />
             )}
             {active.provider === 'TRUPHONE' && (
               <>

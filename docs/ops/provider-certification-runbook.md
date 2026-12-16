@@ -96,6 +96,7 @@ re-implement any provider protocol — re-implementation would certify a copy.
 | Airalo | `NG_CERT_AIRALO_CLIENT_ID`, `NG_CERT_AIRALO_CLIENT_SECRET` | `NG_CERT_AIRALO_ICCID` |
 | 1GLOBAL/Truphone | `NG_CERT_TRUPHONE_CLIENT_ID`, `NG_CERT_TRUPHONE_CLIENT_SECRET` | `NG_CERT_TRUPHONE_SUBSCRIPTION_ID` |
 | Reloadly | `NG_CERT_RELOADLY_CLIENT_ID`, `NG_CERT_RELOADLY_CLIENT_SECRET` | — |
+| HeroSMS | `NG_CERT_HEROSMS_API_KEY` | — (balance-only; no sandbox host) |
 
 Non-secret tuning uses variables: `NG_CERT_TWILIO_COUNTRY`,
 `NG_CERT_VONAGE_COUNTRY`, `NG_CERT_VTPASS_PRODUCT_CODE`,
@@ -109,13 +110,14 @@ warning. A malformed Twilio account SID is rejected before any request is sent.
 
 ### What is never executed
 
-Four operations are recorded as permanent skips, *before any credential is
+Five operations are recorded as permanent skips, *before any credential is
 inspected*, so the boundary stays visible even when nothing is configured:
 
 - `nigeria.twilio.number-provision-release`
 - `nigeria.vonage.number-provision-release`
 - `nigeria.airalo.order-issue`
 - `nigeria.reloadly.topup`
+- `nigeria.herosms.number-provision-release`
 
 They provision numbers, issue eSIMs, or move money. Exercise them in a
 supervised staging drill, never in an automated schedule.
@@ -147,7 +149,7 @@ covered offline by `backend/tests/providerCertificationNigeria.test.ts`.
 The `nigeria` workflow job keeps its historical combined `nigeria.json` and
 `nigeria.md` reports and also emits separate JSON/Markdown evidence files:
 `nigeria-vtpass`, `nigeria-twilio`, `nigeria-vonage`, `nigeria-airalo`,
-`nigeria-1global`, and `nigeria-reloadly`. Each individual file has its own
+`nigeria-1global`, `nigeria-reloadly`, and `nigeria-herosms`. Each individual file has its own
 check results and pass/fail/skip counts; the shared capability-registry check
 is included in each slice. `1GLOBAL` is still implemented under the legacy
 `truphone` adapter/check prefix. These files are separate reports within the

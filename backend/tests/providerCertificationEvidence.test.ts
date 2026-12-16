@@ -10,11 +10,12 @@ describe('per-provider certification evidence partitioning', () => {
       'nigeria.airalo.oauth-and-packages',
       'nigeria.truphone.oauth-and-offerings',
       'nigeria.reloadly.oauth',
+      'nigeria.herosms.balance',
     ].map((check) => ({ check, status: 'passed' as const, durationMs: 1, detail: 'synthetic test' }));
 
     const slices = splitNigeriaCertificationResults(checks);
     expect(slices.map(({ provider }) => provider)).toEqual([
-      'vtpass', 'twilio', 'vonage', 'airalo', '1global', 'reloadly',
+      'vtpass', 'twilio', 'vonage', 'airalo', '1global', 'reloadly', 'herosms',
     ]);
     expect(slices.map(({ results }) => results.map(({ check }) => check))).toEqual(
       checks.map(({ check }) => [check]),

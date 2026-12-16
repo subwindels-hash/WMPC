@@ -2281,6 +2281,10 @@ class WmpcOperations:
         """POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/auth/verify-email", body=body)
 
+    def auth_changeVerificationEmail(self, body: object) -> object:
+        """POST /api/v1/auth/verify-email/change-email · operationId: auth_changeVerificationEmail · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auth/verify-email/change-email", body=body)
+
     def auth_resendVerification(self, body: object) -> object:
         """POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/auth/verify-email/resend", body=body)
@@ -3301,9 +3305,17 @@ class WmpcOperations:
         """POST /api/v1/creator/digital · operationId: creator_createDigital · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/creator/digital", body=body)
 
+    def creator_uploadDigitalArtifact(self, productId: str) -> object:
+        """POST /api/v1/creator/digital/{productId}/private-artifact · operationId: creator_uploadDigitalArtifact · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/creator/digital/{productId}/private-artifact", path_params={"productId": productId})
+
     def creator_mintLicenses(self, body: object) -> object:
         """POST /api/v1/creator/digital/mint-licenses · operationId: creator_mintLicenses · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/creator/digital/mint-licenses", body=body)
+
+    def creator_createPrivateDigital(self) -> object:
+        """POST /api/v1/creator/digital/private · operationId: creator_createPrivateDigital · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/creator/digital/private")
 
     def creator_leaderboard(self) -> object:
         """GET /api/v1/creator/leaderboard · operationId: creator_leaderboard · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -3312,6 +3324,10 @@ class WmpcOperations:
     def creator_myLibrary(self) -> object:
         """GET /api/v1/creator/library · operationId: creator_myLibrary · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/creator/library")
+
+    def creator_downloadPrivateContent(self, digitalProductId: str) -> object:
+        """GET /api/v1/creator/library/{digitalProductId}/content · operationId: creator_downloadPrivateContent · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/creator/library/{digitalProductId}/content", path_params={"digitalProductId": digitalProductId})
 
     def creator_download(self, digitalProductId: str, body: object) -> object:
         """POST /api/v1/creator/library/{digitalProductId}/download · operationId: creator_download · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6101,6 +6117,10 @@ class WmpcOperations:
         """GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/licensing/products/{productId}/support-ratings", path_params={"productId": productId})
 
+    def licensing_post_public_verify(self, body: object) -> object:
+        """POST /api/v1/licensing/public/verify · operationId: licensing_post_public_verify · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/licensing/public/verify", body=body)
+
     def licensing_get_tickets(self) -> object:
         """GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/licensing/tickets")
@@ -6244,6 +6264,10 @@ class WmpcOperations:
     def licensing_post_vendor_versions_versionId_publish(self, versionId: str, body: object) -> object:
         """POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", path_params={"versionId": versionId}, body=body)
+
+    def licensing_post_vendor_versions_versionId_restore(self, versionId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/versions/{versionId}/restore · operationId: licensing_post_vendor_versions_versionId_restore · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/restore", path_params={"versionId": versionId}, body=body)
 
     def licensing_post_vendor_versions_versionId_withdraw(self, versionId: str, body: object) -> object:
         """POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6700,6 +6724,18 @@ class WmpcOperations:
     def nigerianService_adminTestGds(self, body: object) -> object:
         """POST /api/v1/ng/admin/providers/gds/test · operationId: nigerianService_adminTestGds · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ng/admin/providers/gds/test", body=body)
+
+    def nigerianService_adminGetHerosmsConfig(self) -> object:
+        """GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ng/admin/providers/herosms")
+
+    def nigerianService_adminSaveHerosmsConfig(self, body: object) -> object:
+        """PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/ng/admin/providers/herosms", body=body)
+
+    def nigerianService_adminTestHerosms(self, body: object) -> object:
+        """POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ng/admin/providers/herosms/test", body=body)
 
     def nigerianService_adminGetReloadlyConfig(self) -> object:
         """GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)"""

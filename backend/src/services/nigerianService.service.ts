@@ -1341,6 +1341,10 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
     if (!order.external_ref) throw createError(409, 'OTP_REFERENCE_MISSING', 'Vonage verification reference is missing');
     const { checkVonageOtp } = await import('./nigeria-providers/vonage.provider.js');
     checked = await checkVonageOtp(order.external_ref, code);
+  } else if (order.provider === 'HEROSMS') {
+    if (!order.external_ref) throw createError(409, 'OTP_REFERENCE_MISSING', 'HeroSMS activation reference is missing');
+    const { checkHerosmsOtp } = await import('./nigeria-providers/herosms.provider.js');
+    checked = await checkHerosmsOtp(order.external_ref, code);
   } else if (order.provider === 'SANDBOX') {
     // SANDBOX advertises every service, so a SANDBOX OTP order is reachable and
     // payable. Without this branch it hit 501 and the paid order was stranded.
@@ -1371,6 +1375,13 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
     const allowed = ['landline', 'mobile-lvn', 'landline-toll-free'];
     const type = input.type && allowed.includes(input.type) ? input.type as 'landline' | 'mobile-lvn' | 'landline-toll-free' : undefined;
     return searchVonageNumbers({ country: input.country, type, features: input.features, pattern: input.contains, limit: input.limit });
+  }
+  if (input.provider === 'HEROSMS') {
+    const { searchHerosmsNumbers } = await import('./nigeria-providers/herosms.provider.js');
+    const allowed = ['sms', 'call'];
+    const verificationType = input.type && allowed.includes(input.type.toLowerCase()) ? input.type.toLowerCase() : undefined;
+    // `contains` carries an optional comma-separated HeroSMS service-code filter (tg,wa,…).
+    return searchHerosmsNumbers({ country: input.country, verificationType, services: input.contains, limit: input.limit });
   }
   if (input.provider === 'SANDBOX') {
     // SANDBOX advertises every service and the catalog seeds a SANDBOX
@@ -1474,6 +1485,9 @@ export async function releaseVirtualNumber(userId: number, orderId: number) {
   } else if (order.provider === 'VONAGE') {
     const { releaseVonageNumber } = await import('./nigeria-providers/vonage.provider.js');
     await releaseVonageNumber(order.external_ref);
+  } else if (order.provider === 'HEROSMS') {
+    const { releaseHerosmsNumber } = await import('./nigeria-providers/herosms.provider.js');
+    await releaseHerosmsNumber(order.external_ref);
   } else if (order.provider === 'SANDBOX') {
     // Without this a SANDBOX virtual number could never be released.
     const { releaseSandboxNumber } = await import('./nigeria-providers/sandbox.provider.js');
