@@ -15887,6 +15887,9 @@ type User {
   account_status: AccountStatus!
   affiliate_status: AffiliateStatus!
   email_verified: Boolean!
+  email_verified_at: DateTime
+  account_deletion_scheduled_at: DateTime
+  email_verification_legal_hold: Boolean!
   is_demo: Boolean!
   two_factor_enabled: Boolean!
   two_factor_secret: String
@@ -17722,6 +17725,8 @@ type Query {
   creator_leaderboard: JSON
   """GET /api/v1/creator/library · operationId `creator_myLibrary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_myLibrary: JSON
+  """GET /api/v1/creator/library/{digitalProductId}/content · operationId `creator_downloadPrivateContent` · requires bearer JWT (tenant scoping server-side via RLS) · response no-body (x-schema-derived: false → JSON)"""
+  creator_downloadPrivateContent(digitalProductId: String!): JSON
   """GET /api/v1/creator/onboarding · operationId `creator_getOnboarding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_getOnboarding: JSON
   """GET /api/v1/creator/progress/{digitalProductId} · operationId `creator_getProgress` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19893,6 +19898,8 @@ type Mutation {
   auth_resetPassword(input: JSON!): JSON
   """POST /api/v1/auth/verify-email · operationId `auth_verifyEmail` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   auth_verifyEmail(input: JSON!): JSON
+  """POST /api/v1/auth/verify-email/change-email · operationId `auth_changeVerificationEmail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auth_changeVerificationEmail(input: JSON!): JSON
   """POST /api/v1/auth/verify-email/resend · operationId `auth_resendVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   auth_resendVerification(input: JSON!): JSON
   """POST /api/v1/b2b-accounts · operationId `b2bAccount_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20183,8 +20190,12 @@ type Mutation {
   course_updateProgress(productId: String!, input: JSON!): JSON
   """POST /api/v1/creator/digital · operationId `creator_createDigital` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_createDigital(input: JSON!): JSON
+  """POST /api/v1/creator/digital/{productId}/private-artifact · operationId `creator_uploadDigitalArtifact` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  creator_uploadDigitalArtifact(productId: String!): JSON
   """POST /api/v1/creator/digital/mint-licenses · operationId `creator_mintLicenses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_mintLicenses(input: JSON!): JSON
+  """POST /api/v1/creator/digital/private · operationId `creator_createPrivateDigital` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  creator_createPrivateDigital: JSON
   """POST /api/v1/creator/library/{digitalProductId}/download · operationId `creator_download` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   creator_download(digitalProductId: String!, input: JSON!): JSON
   """POST /api/v1/creator/licenses/verify · operationId `creator_verifyLicense` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20963,6 +20974,8 @@ type Mutation {
   licensing_post_me_team_seats(input: JSON!): JSON
   """POST /api/v1/licensing/me/transfers · operationId `licensing_post_me_transfers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_post_me_transfers(input: JSON!): JSON
+  """POST /api/v1/licensing/public/verify · operationId `licensing_post_public_verify` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_public_verify(input: JSON!): JSON
   """POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId `licensing_post_tickets_ticketId_attachments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_post_tickets_ticketId_attachments(ticketId: String!): JSON
   """POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId `licensing_post_tickets_ticketId_attachments_attachmentId_access` · requires bearer JWT (tenant scoping server-side via RLS) · response no-body (x-schema-derived: false → JSON)"""
@@ -21005,6 +21018,8 @@ type Mutation {
   licensing_put_vendor_versions_versionId_package(versionId: String!): JSON
   """POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId `licensing_post_vendor_versions_versionId_publish` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_post_vendor_versions_versionId_publish(versionId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/versions/{versionId}/restore · operationId `licensing_post_vendor_versions_versionId_restore` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_versions_versionId_restore(versionId: String!, input: JSON!): JSON
   """POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId `licensing_post_vendor_versions_versionId_withdraw` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   licensing_post_vendor_versions_versionId_withdraw(versionId: String!, input: JSON!): JSON
   """POST /api/v1/licensing/verify · operationId `licensing_post_verify` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

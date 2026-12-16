@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
+import { isHomepageHiddenListing } from '@/lib/homeCatalog';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { Product } from '@/types/product.types';
 import ProductCard from '@/components/products/ProductCard';
@@ -31,7 +32,10 @@ function isEligibleProduct(product: Product): boolean {
     String(product.status ?? '').toUpperCase() === 'ACTIVE' &&
     Number(product.stock) > 0 &&
     Number.isSafeInteger(product.id) &&
-    product.id > 0
+    product.id > 0 &&
+    // Software/themes/plugins/modules stay on /software; books and ebooks are
+    // the deliberate homepage exception (lib/homeCatalog).
+    !isHomepageHiddenListing(product)
   );
 }
 

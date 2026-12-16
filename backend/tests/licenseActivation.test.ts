@@ -25,6 +25,7 @@ import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { customer360Routes } from '../src/routes/customer360.routes.js';
 import { policyManagementRoutes } from '../src/routes/policyManagement.routes.js';
 import { licensingRoutes } from '../src/routes/licensing.routes.js';
+import { creatorRoutes } from '../src/routes/creator.routes.js';
 import { enterpriseOfferText, agreementDigest, packageDigest as quoteDigest, bindLicenseLines, checkLicenseReplay, issuePaidLicenses, termsDigest } from '../src/services/licensing.service.js';
 import { canonicalTarget } from '../src/services/licenseActivation.service.js';
 import { signStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
@@ -166,6 +167,7 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
     });
     app.use(tenantMiddleware, databaseContextMiddleware);
     app.use(prefix, licensingRoutes);
+    app.use('/api/v1/creator', creatorRoutes);
     app.use('/api/v1/policies', policyManagementRoutes);
     app.use('/api/v1/crm', customer360Routes);
     app.use(globalErrorHandler);
@@ -178,9 +180,10 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const f = await fixture(limit,encryption,downloads,ageDays,additional,quantity,fixed,deliveryDays,consoleDays,mixed);
       let replicaPort=0,number=0;
       const call = async (path: string, body: unknown, token?: string, extra: Record<string,string> = {}, method = body ? 'POST' : 'GET') => {
+        const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
         const response = await fetch(`http://127.0.0.1:${replicaPort&&number++%2?replicaPort:address.port}${path.startsWith('/api/v1/') ? '' : prefix}${path}`, {
-          method, body: Buffer.isBuffer(body) ? body : JSON.stringify(body), headers: {
-            'content-type': 'application/json', 'x-tenant-id': String(f.tenant), 'idempotency-key': randomUUID(),
+          method, body: multipart ? body : Buffer.isBuffer(body) ? body : JSON.stringify(body), headers: {
+            ...(!multipart ? { 'content-type': 'application/json' } : {}), 'x-tenant-id': String(f.tenant), 'idempotency-key': randomUUID(),
             ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra,
           },
         });
@@ -1447,6 +1450,37 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       expect(withdrawn.items[0].withdrawn).toBe(true);
     } finally { server.close(); vi.unstubAllEnvs(); }
   },45000);
+  it('preserves the exact purchased version after seller deactivation without extending update access', async () => {
+    const { f, call, server } = await setup(1, 1);
+    const ctx = context(f.tenant);
+    try {
+      const newerBytes = Buffer.from('Seller replacement release');
+      const sha256 = createHash('sha256').update(newerBytes).digest('hex');
+      const draft = (await call(`/vendor/products/${f.productId}/versions`, {
+        version: '2.0.0', kind: 'BUGFIX', changelog: 'Follow-up', sha256,
+        size: newerBytes.length, contentType: 'application/octet-stream',
+      }, f.vendor.token)).data;
+      expect((await call(draft.uploadPath, newerBytes, f.vendor.token,
+        { 'content-type': 'application/octet-stream' }, 'PUT')).status).toBe(200);
+      expect((await call(`/vendor/versions/${draft.versionId}/publish`, {}, f.vendor.token)).status).toBe(200);
+
+      await withTenantContext(ctx, (tx) => tx.user.update({
+        where: { id: f.vendor.id }, data: { account_status: 'DEACTIVATED', auth_token_version: { increment: 1 } },
+      }));
+
+      const original = await call('/downloads', {
+        licenseId: f.licenseId, versionId: f.baseVersion,
+      }, f.buyer.token);
+      expect(original.status).toBe(200);
+      expect(original.data.version).toBe('1.0.0');
+      expect((await call('/downloads/consume', { grant: original.data.grant }, f.buyer.token)).data.toString())
+        .toBe('Private base release');
+      expect((await call('/downloads', {
+        licenseId: f.licenseId, versionId: draft.versionId,
+      }, f.buyer.token)).error.code).toBe('UPDATE_INACTIVE');
+    } finally { server.close(); vi.unstubAllEnvs(); }
+  }, 45000);
+
   it('audits the exact scoped aggregate export and rechecks grants, ownership and permission',async()=>{
     const {f,server,call}=await setup(1);
     const ctx=context(f.tenant);
@@ -4010,6 +4044,69 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
         });
       }finally{server.close();vi.unstubAllEnvs();}
     },45000);
+
+    it('publicly verifies managed license status without returning the key or owner identity', async () => {
+      const { f, call, server } = await setup(1);
+      try {
+        const valid = await call('/public/verify', { key: f.key });
+        expect(valid.status).toBe(200);
+        expect(valid.data).toMatchObject({ verified: true, status: 'PENDING_ACTIVATION', productName: 'Licensed software' });
+        expect(JSON.stringify(valid.data)).not.toContain(f.key);
+        expect(valid.data).not.toHaveProperty('owner');
+        expect(valid.data).not.toHaveProperty('licenseId');
+        const invalid = await call('/public/verify', { key: 'WIND-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA' });
+        expect(invalid.status).toBe(200);
+        expect(invalid.data).toMatchObject({ verified: false, status: 'NOT_VERIFIED' });
+        expect(Object.keys(invalid.data).sort()).toEqual(['checkedAt', 'status', 'verified']);
+      } finally { server.close(); vi.unstubAllEnvs(); }
+    }, 45000);
+
+    it('creates and serves a private digital artifact only to entitled buyers and enforces the byte-download cap', async () => {
+      const { f, call, server } = await setup(1);
+      const bytes = Buffer.from('future private digital artifact');
+      let privateReference: string | undefined;
+      try {
+        const product = await withTenantContext(context(f.tenant), tx => tx.product.create({
+          data: { tenant_id: f.tenant, vendor_id: f.vendor.id, name: 'Private digital test', slug: randomUUID(), price: 1, product_type: 'DIGITAL' },
+        }));
+        const form = new FormData();
+        form.set('productId', String(product.id));
+        form.set('licenseEnabled', 'false');
+        form.set('maxDownloads', '1');
+        form.set('file', new Blob([bytes], { type: 'application/octet-stream' }), 'artifact.bin');
+        const created = await call('/api/v1/creator/digital/private', form, f.vendor.token);
+        expect(created.status).toBe(201);
+        privateReference = created.data.file_url;
+        expect(privateReference).toMatch(/^wmpc-private-digital:\/\//);
+        expect(privateReference).not.toContain('/uploads/');
+        const digital = await withTenantContext(context(f.tenant), tx => tx.digitalProduct.findUniqueOrThrow({ where: { product_id: product.id } }));
+        await withTenantContext(context(f.tenant), tx => tx.digitalAccess.create({
+          data: { tenant_id: f.tenant, user_id: f.buyer.id, digital_product_id: digital.id },
+        }));
+
+        const downloadPath = `/api/v1/creator/library/${digital.id}/content`;
+        expect((await call(downloadPath, undefined, undefined, {}, 'GET')).status).toBe(401);
+        expect((await call(downloadPath, undefined, f.other.token, {}, 'GET')).status).toBe(403);
+        const ticket = await call(`/api/v1/creator/library/${digital.id}/download`, {}, f.buyer.token);
+        expect(ticket.status).toBe(200);
+        expect(ticket.data.fileUrl).toBe(`/creator/library/${digital.id}/content`);
+        expect(ticket.data.downloadsRemaining).toBe(1);
+        const first = await call(downloadPath, undefined, f.buyer.token, {}, 'GET');
+        expect(first.status).toBe(200);
+        expect(first.data).toEqual(bytes);
+        expect((await call(downloadPath, undefined, f.buyer.token, {}, 'GET')).status).toBe(403);
+        expect(await withTenantContext(context(f.tenant), tx => tx.digitalAccess.findUnique({
+          where: { user_id_digital_product_id: { user_id: f.buyer.id, digital_product_id: digital.id } },
+        }))).toMatchObject({ downloads_used: 1 });
+      } finally {
+        if (privateReference) {
+          const match = /^wmpc-private-digital:\/\/([0-9a-f-]{36})\/([a-f0-9]{64})\/(\d+)$/.exec(privateReference);
+          if (match) await privateStorage.deletePrivateFile(f.tenant, match[1], match[2], 'digital').catch(() => undefined);
+        }
+        server.close();
+        vi.unstubAllEnvs();
+      }
+    }, 45000);
 
     it('recovers after an interrupted worker without duplicating an inbox entry',async()=>{
       const {f,server}=await setup(1);

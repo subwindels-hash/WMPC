@@ -6,6 +6,7 @@ import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
+import { isHomepageHiddenCategory, withoutHomepageHidden } from '@/lib/homeCatalog';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
 import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES } from './demoData';
@@ -23,8 +24,12 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
   // app/page.tsx), so the tiles and their glyphs are already in the HTML
   // before this hook runs. Without that seed the whole categories section was
   // blank until hydration finished and two API round trips came back.
+  // Software/theme/plugin/module listings and their department tiles live on
+  // /software only — books and ebooks stay on the homepage (lib/homeCatalog).
   const [data, setData] = useState<MarketplaceHomeData>(() => (
-    initialCategories.length ? { ...initial, categories: initialCategories } : initial
+    initialCategories.length
+      ? { ...initial, categories: initialCategories.filter((category) => !isHomepageHiddenCategory(category)) }
+      : initial
   ));
   const [loading, setLoading] = useState(true);
   const [, setPrefsTick] = useState(0);
@@ -56,10 +61,10 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
       const categoryResponse = responseData(1);
       const streamResponse = responseData(2);
       const announcementResponse = responseData(3);
-      const products = shuffleProducts(Array.isArray(productResponse) ? productResponse as Product[] : []);
+      const products = shuffleProducts(withoutHomepageHidden(Array.isArray(productResponse) ? productResponse as Product[] : []));
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? (() => {
-            const real = categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
+            const real = categoryResponse.filter((category: any) => !category.parent_id && !isHomepageHiddenCategory(category)).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
             const names = new Set(real.map((category: HomeCategory) => category.name.toLowerCase()));
             // Keep every real department for the mobile category rail. Only pad
             // short catalogs with the existing demo entries, never after a full catalog.

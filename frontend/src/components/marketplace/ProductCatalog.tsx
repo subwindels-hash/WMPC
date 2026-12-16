@@ -27,12 +27,20 @@ interface CatalogVendorMatch {
 }
 
 /** Server-filtered catalog with AliExpress-style automatic infinite scrolling,
- * shared by categories, search and supplier stores. */
-export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
+ * shared by categories, search and supplier stores. `defaultQuery` pins fixed
+ * filters for dedicated stores (e.g. /software) — URL parameters still win,
+ * so the built-in filter controls can refine or override them. */
+export default function ProductCatalog({ vendorId, defaultQuery }: { vendorId?: number; defaultQuery?: Record<string, string> }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const queryKey = params.toString();
+  const urlKey = params.toString();
+  const queryKey = useMemo(() => {
+    if (!defaultQuery) return urlKey;
+    const merged = new URLSearchParams(defaultQuery);
+    new URLSearchParams(urlKey).forEach((value, key) => merged.set(key, value));
+    return merged.toString();
+  }, [urlKey, defaultQuery]);
   const query = catalogQuery(new URLSearchParams(queryKey), vendorId);
   const [items, setItems] = useState<Product[]>([]);
   const [matchedVendors, setMatchedVendors] = useState<CatalogVendorMatch[]>([]);

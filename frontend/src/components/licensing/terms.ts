@@ -32,6 +32,7 @@ export type Terms = {
   use: Term;
   support: Term;
   updates: Term;
+  offlineGraceHours?: number;
   terms: string;
   refundPolicy: string;
   responsePolicy?: string;

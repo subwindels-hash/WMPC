@@ -207,6 +207,7 @@ export async function seedDemoSupermarket(vendorId: number) {
             role_id: cashierRoleId,
             account_status: 'ACTIVE',
             email_verified: true,
+            is_demo: true,
             tenant_id: vendor.tenant_id ?? vendorId,
           }),
         });

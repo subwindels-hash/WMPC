@@ -61,6 +61,7 @@ export const PAGE_GROUPS: PageGroup[] = [
 export const SITE_PAGES: SitePage[] = [
   // ── Shop ────────────────────────────────────────────────────────────────
   { href: '/products', label: 'Shop all products', group: 'Shop', description: 'Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.', menu: true, featured: true },
+  { href: '/software', label: 'Software store', group: 'Shop', description: 'Buy licensed software from verified vendors — business, accounting, CRM, antivirus, design and developer tools delivered digitally with license keys.', menu: true, badge: 'NEW' },
   { href: '/products/top-selling', label: 'Top selling products', group: 'Shop', description: 'Best sellers ranked by real sales — the most-ordered products across paid and delivered WMPC orders.', menu: false },
   { href: '/auctions', label: 'Live auctions', group: 'Shop', description: 'Bid on products from WMPC vendors in live auctions with transparent timers and secure checkout.', menu: true, featured: true },
   { href: '/categories', label: 'Categories', group: 'Shop', description: 'Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.', menu: true, featured: true },
@@ -122,6 +123,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/creator', label: 'Creator hub', group: 'Sell & Grow', description: 'Publish digital products, courses and content and earn from the WMPC creator economy.', menu: true },
   { href: '/affiliate', label: 'Affiliate programme', group: 'Sell & Grow', description: 'Earn commissions by recommending WMPC products, stores and services.', menu: true },
   { href: '/partners', label: 'Partners', group: 'Sell & Grow', description: 'Technology, payment, logistics and enterprise partners building with WMPC.', menu: true },
+  { href: '/software-licensing', label: 'Software licensing', group: 'Sell & Grow', description: 'Discover licensed software, manage purchases and verify WMPC software licenses.', menu: true },
   { href: '/app-store', label: 'App store', group: 'Sell & Grow', description: 'Discover apps, extensions and integrations that extend the WMPC marketplace.', menu: true },
   { href: '/developer', label: 'Developer platform', group: 'Sell & Grow', description: 'Reviewed REST v1 API documentation and account-owned key management.', menu: true },
   { href: '/developer/licensing/v1', label: 'Licensing API', group: 'Sell & Grow', description: 'Pair installations, interpret decisions and explore licensing v1 examples.' },

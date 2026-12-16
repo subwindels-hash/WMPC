@@ -790,11 +790,23 @@
       "sha256": "cc7ac38a5ac84d710be19ce808f788c9763e79e15c22fd409cb04b1bc7c11b94"
     },
     {
+      "name": "20261214120000_mandatory_email_verification",
+      "sha256": "2a1ce03910c966c0294388cbab6d77669eeec84201c9af359c80fa08681433ae"
+    },
+    {
+      "name": "20261214130000_email_verification_message",
+      "sha256": "bebe01bf50e41c002ad40d07b47c0f731697652409b4fc301754c2077b6973f5"
+    },
+    {
+      "name": "20261214140000_verification_token_lookup_index",
+      "sha256": "b70a50645dfe154e039d027d558c8e366d581e3660fab7576b43035058195b96"
+    },
+    {
       "name": "20261215000000_ng_services_herosms_provider",
       "sha256": "b16af29496f8ad0e86b82b11236f3a37e8a3de50536db0dc1d76c30748be3ae5"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "87f8e90c30113bdea89134298d99250be3b242b277e468d2c82e3efcd80a3f24",
-  "projection": "c3eb5eb9b010759a2d725bdee7c99b6b8c1fa7dce59d2e39343d9646d77ebae5"
+  "schema": "70f6d3fbcb299e602199c678bd4143dd808ad50d25441d060af09eaaed2559ca",
+  "projection": "c8a20b41c94213b64eda39d95a06d82179e0145c054d43185cbff73be6c2d1e5"
 }

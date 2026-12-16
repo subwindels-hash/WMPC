@@ -377,7 +377,8 @@ export async function createCashier(
     pin?: string;
   },
 ) {
-  return withTenantContext(getServiceContext('retail.stores'), async (dbtx) => {
+  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Cashier provisioning requires configured verification email delivery');
+  const result = await withTenantContext(getServiceContext('retail.stores'), async (dbtx) => {
     const prisma = dbtx as unknown as PrismaClient;
     const branch = await prisma.retailBranch.findFirst({
       where: { id: input.branchId, store_id: input.storeId, store: { vendor_id: vendorId } },
@@ -408,10 +409,11 @@ export async function createCashier(
         phone: input.phone ?? null,
         role_id: roleId,
         account_status: 'ACTIVE',
-        email_verified: true,
+        email_verified: false,
         tenant_id: vendor?.tenant_id ?? vendorId,
       }),
     });
+    await prisma.$executeRaw`UPDATE users SET account_deletion_scheduled_at=${new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)} WHERE id=${user.id}`;
     const profile = await prisma.cashierProfile.create({
       data: withTenantId({
         user_id: user.id,
@@ -428,6 +430,8 @@ export async function createCashier(
     });
     return { user: { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name }, profile };
   });
+  await (await import('../auth.service.js')).issueEmailVerification(result.user.id);
+  return result;
 }
 
 interface CashierUser {

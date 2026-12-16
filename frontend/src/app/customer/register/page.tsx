@@ -30,7 +30,7 @@ export default function CustomerRegisterPage() {
         // Auto-login after registration
         const loginResult = await login({ email: form.email, password: form.password } as any);
         if ((loginResult as any).meta?.requestStatus === 'fulfilled') {
-          router.push('/dashboard');
+          router.push('/email-verification-required');
         }
       } else {
         throw new Error(data.error?.message || 'Registration failed');

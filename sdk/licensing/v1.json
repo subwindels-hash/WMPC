@@ -31,7 +31,7 @@
     [200, {"activation":{"bindingValid":null},"use":{"allowed":false}}, {"use":"unavailable"}],
     [200, {"status":"UNKNOWN"}, {"use":"unavailable"}],
     [200, {"updates":{"allowed":false},"support":{"allowed":true}}, {"use":"allow","support":true,"updates":false}],
-    [401, {}, {"use":"unavailable"}],
+    [401, {}, {"use":"deny","support":false,"updates":false}],
     [429, {}, {"use":"unavailable"}],
     [503, {}, {"use":"unavailable"}]
   ],

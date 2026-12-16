@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { normalizeQuery, tokenize, expandSynonyms, spellCheck, hybridScore, rankResults, successRate, popularQueries, autocompleteSuggest } from '../src/services/searchIntelligence.service.js';
 import { canGrant, revokeAllowed, consentValid, grantSummary, privacyRequestStatus } from '../src/services/consentPrivacy.service.js';
 import { hasConflict, findFirstFreeSlot, isInAvailability, recurringOccurrences, capacityUtilization, timezoneConvert } from '../src/services/schedulingCalendar.service.js';
 import { validateSubmission, evaluateConditional, validateFieldValue, multiStepProgress, aiGenerateForm } from '../src/services/formsBuilder.service.js';
-import { encryptSecret, decryptSecret, generateApiKey, rotationDue, nextRotationDate, certificateStatus, policyCompliant } from '../src/services/secretsKeyManagement.service.js';
+import { encryptSecret, decryptSecret, generateApiKey, rotationDue, nextRotationDate, certificateStatus, policyCompliant, sealWebhookSecret, openWebhookSecret } from '../src/services/secretsKeyManagement.service.js';
 import { categoryTotals, costForecast, budgetStatus, cac, roi, vendorProfitability } from '../src/services/finOps.service.js';
 import { providerScore, bestProvider, failoverChain, costOptimization, verificationStatus, aiProviderRecommendation } from '../src/services/identityVerification.service.js';
 import { trustLevel, clampScore, weightedTrustScore, factorImpact, disputePenalty, deliveryFactor, explainScore } from '../src/services/trustReputation.service.js';
@@ -144,6 +144,21 @@ describe('Step 175 secrets & key management', () => {
   it('wrong master key fails', () => {
     const enc = encryptSecret('x', 'k1');
     expect(() => decryptSecret(enc, 'k2')).toThrow();
+  });
+  it('encrypts webhook secrets at rest and reads legacy rows for compatible rollout', () => {
+    vi.stubEnv('SECRETS_MASTER_KEY', 'webhook-test-master-key');
+    try {
+      const plaintext = 'whsec_sensitive-signing-key';
+      const stored = sealWebhookSecret(plaintext);
+      expect(stored).not.toContain(plaintext);
+      expect(stored).toMatch(/^wmpc-encrypted:v1:/);
+      expect(openWebhookSecret(stored)).toBe(plaintext);
+      expect(openWebhookSecret('whsec_legacy-row')).toBe('whsec_legacy-row');
+      vi.stubEnv('SECRETS_MASTER_KEY', 'different-key');
+      expect(() => openWebhookSecret(stored)).toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it('generateApiKey format', () => {
     const { key, secret } = generateApiKey('wmpc');

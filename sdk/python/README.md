@@ -9,9 +9,11 @@ WINDELS MarketPlace Community — Python client. Generic runtime: zero dependenc
 - `wmpc/_runtime.py` — hand-written client: bearer auth, `X-Tenant-ID`,
   JSON bodies, `WmpcApiError` on non-2xx.
 
-## Online licensing v1 (preview)
+## Installation licensing v1 (preview)
 
 Install `python3 -m pip install './sdk/python[licensing]'` and import `InstallationClient` from `wmpc.installation`. The optional extra supplies Ed25519 verification. See the [server example](examples/installation.py) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing.
+
+For plan-authorized offline grace, pass `offlineLease` in the config with a pinned raw Ed25519 `publicKey` plus integrator-owned `load` and `save` callables. The SDK validates the signed lease against tenant, product, license, activation and expiry, with a hard 24-hour maximum. Legacy plans default to online-only. A revocation occurring during network isolation can take effect only when the lease expires; keep configured grace minimal.
 
 ## Usage
 

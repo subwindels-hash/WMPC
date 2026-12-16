@@ -102,6 +102,12 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const apiError = error.response?.data as { error?: { code?: string } } | undefined;
+    const unverifiedAllowedPaths = ['/email-verification-required', '/contact'];
+    if (error.response?.status === 403 && apiError?.error?.code === 'EMAIL_VERIFICATION_REQUIRED' && typeof window !== 'undefined' && !unverifiedAllowedPaths.includes(window.location.pathname)) {
+      window.location.assign('/email-verification-required');
+      return Promise.reject(error);
+    }
 
     // Auth failures belong to the sign-in form, not the refresh queue. In
     // particular a logout must never renew the session it is revoking.

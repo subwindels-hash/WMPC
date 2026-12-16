@@ -27,6 +27,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   role: 'CUSTOMER',
+  emailVerified: true,
 }));
 
 vi.mock('@prisma/client', () => ({ PrismaClient: class {}, Prisma: {} }));
@@ -48,6 +49,7 @@ vi.mock('../src/config/database.js', async (importOriginal) => {
           role_id: 3,
           // F-02: the identity lookup returns the live token version.
           auth_token_version: 0,
+          email_verified: state.emailVerified,
           role: { name: state.role },
         }),
       },
@@ -143,6 +145,14 @@ describe('D-25 header containment (AUTHZ-16, AUTHZ-18)', () => {
     expect(result.body.ctx.platformRole).toBe('CUSTOMER');
     expect(result.body.guc['app.service_identity']).toBe('');
     expect(result.body.guc['app.tenant_role']).toBe('');
+  });
+
+  it('authoritatively denies an authenticated user whose current database email is unverified', async () => {
+    state.emailVerified = false;
+    const result = await call('GET', '/probe/context', { token: true });
+    expect(result.status).toBe(403);
+    expect(result.body.error.code).toBe('EMAIL_VERIFICATION_REQUIRED');
+    state.emailVerified = true;
   });
 
   it('authenticated request: legitimate identity (tenant, user, role) still reaches the DB context', async () => {

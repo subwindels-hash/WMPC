@@ -56,9 +56,10 @@ interface CreateAdminInput {
 }
 
 export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {
+  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('admin.service'), async (dbtx) => {
+  const result = await withTenantContext(getServiceContext('admin.service'), async (dbtx) => {
   const prisma = dbtx;
 
   // Provisioning is deliberately blocked until the legacy authorization audit
@@ -88,10 +89,11 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
       last_name: input.lastName,
       role_id: role.id,
       account_status: 'ACTIVE',
-      email_verified: true, // Admin accounts auto-verified
+      email_verified: false,
     }),
     include: { role: true },
   });
+  await prisma.$executeRaw`UPDATE users SET account_deletion_scheduled_at=${new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)} WHERE id=${user.id}`;
 
   // Audit log
   await prisma.auditLog.create({
@@ -103,7 +105,6 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
       metadata: { roleName: input.roleName, email: input.email },
     }),
   });
-
   return {
     id: user.id,
     email: user.email,
@@ -112,7 +113,10 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
     roleName: user.role.name,
     accountStatus: user.account_status,
   };
-  });}
+  });
+  await (await import('./auth.service.js')).issueEmailVerification(result.id);
+  return result;
+}
 
 // ---- Bootstrap First Super Admin (One-Time Initial Setup) ----
 
@@ -123,6 +127,7 @@ export async function bootstrapFirstSuperAdmin(input: {
   lastName: string;
   phone?: string;
 }) {
+  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
   const bootstrapCtx = {
     tenantId: null,
     userId: null,
@@ -132,7 +137,7 @@ export async function bootstrapFirstSuperAdmin(input: {
     requestId: undefined,
   };
 
-  return withTenantContext(bootstrapCtx, async (dbtx) => {
+  const result = await withTenantContext(bootstrapCtx, async (dbtx) => {
     const superAdminCount = await dbtx.user.count({
       where: { role: { name: 'SUPER_ADMIN' } },
     });
@@ -168,10 +173,11 @@ export async function bootstrapFirstSuperAdmin(input: {
         phone: input.phone || null,
         role_id: role.id,
         account_status: 'ACTIVE',
-        email_verified: true,
+        email_verified: false,
       }),
       include: { role: true },
     });
+    await dbtx.$executeRaw`UPDATE users SET account_deletion_scheduled_at=${new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)} WHERE id=${user.id}`;
 
     await dbtx.auditLog.create({
       data: withTenantId({
@@ -182,7 +188,6 @@ export async function bootstrapFirstSuperAdmin(input: {
         metadata: { roleName: 'SUPER_ADMIN', email: input.email },
       }),
     });
-
     return {
       id: user.id,
       email: user.email,
@@ -192,6 +197,8 @@ export async function bootstrapFirstSuperAdmin(input: {
       accountStatus: user.account_status,
     };
   });
+  await (await import('./auth.service.js')).issueEmailVerification(result.id);
+  return result;
 }
 
 // ---- List Admin Accounts ----

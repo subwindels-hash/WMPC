@@ -18,6 +18,11 @@ class LicensingError(Exception):
         super().__init__("Licensing operation unavailable")
 
 
+class _HttpRejected(Exception):
+    def __init__(self, status):
+        self.status = status
+
+
 def _require(ok):
     if not ok:
         raise LicensingError()
@@ -65,6 +70,10 @@ class InstallationClient:
             _key(c["publicKey"])
             _require(c["environment"] in ("PRODUCTION", "STAGING", "DEVELOPMENT", "LOCALHOST"))
             _require("host" not in c or re.fullmatch("[a-z0-9.-]{1,253}", c["host"]))
+            offline = c.get("offlineLease")
+            if offline is not None:
+                _require(isinstance(offline, dict) and callable(offline.get("load")) and callable(offline.get("save")))
+                _key(offline.get("publicKey"))
             self._config, self._sign, self._send = c, sign, send
         except Exception:
             raise LicensingError() from None
@@ -105,7 +114,8 @@ class InstallationClient:
             "Signature": "sig1=:" + _b64(signature) + ":",
         }
         status, raw = self._send(url, headers, body, size or 131072)
-        _require(status == (201 if path == "/activations" else 200))
+        if status != (201 if path == "/activations" else 200):
+            raise _HttpRejected(status)
         if size is not None:
             _require(len(raw) == size)
             return raw
@@ -142,7 +152,35 @@ class InstallationClient:
         except Exception:
             raise LicensingError() from None
 
+    def _offline_decision(self, binding):
+        store = self._config.get("offlineLease")
+        if store is None:
+            return None
+        try:
+            cached = store["load"]()
+            _require(isinstance(cached, dict) and isinstance(cached.get("manifest"), str))
+            _require(isinstance(cached.get("signature"), str) and isinstance(cached.get("expiresAt"), str))
+            signature = base64.b64decode(cached["signature"], validate=True)
+            _require(base64.b64encode(signature).decode("ascii") == cached["signature"])
+            _key(store["publicKey"]).verify(signature, cached["manifest"].encode())
+            payload = json.loads(cached["manifest"])
+            decision = payload["decision"]
+            issued = datetime.fromisoformat(payload["issuedAt"].replace("Z", "+00:00")).timestamp()
+            expires = datetime.fromisoformat(payload["expiresAt"].replace("Z", "+00:00")).timestamp()
+            now = time.time()
+            _require(payload["version"] == 1 and payload["tenantId"] == self._config["tenantId"]
+                and payload["productId"] == self._config["productId"]
+                and payload["activationId"] == binding["activationId"]
+                and payload["licenseId"] == binding["licenseId"] and decision["use"] == "allow"
+                and type(decision["support"]) is bool and type(decision["updates"]) is bool
+                and issued <= now + 300 and issued < expires <= issued + 86400 and now < expires
+                and cached["expiresAt"] == payload["expiresAt"])
+            return {"use": "allow", "support": decision["support"], "updates": decision["updates"]}
+        except Exception:
+            return None
+
     def check(self, binding, installed_version):
+        server_responded = False
         try:
             aid = binding["activationId"]
             product = self._config["productId"]
@@ -152,6 +190,7 @@ class InstallationClient:
                 aid,
                 {"activationId": aid, "productId": product, "installedVersion": installed_version},
             )
+            server_responded = True
             _require(
                 type(data["productId"]) is int
                 and data["productId"] == product
@@ -163,9 +202,33 @@ class InstallationClient:
             _require(type(valid) is bool and type(allowed) is bool)
             denied = valid is False or allowed is False
             _require(denied or (valid is True and allowed is True and data["status"] == "ACTIVE"))
+            store = self._config.get("offlineLease")
+            if store is not None:
+                lease = data.get("offlineLease")
+                if not denied and lease is not None:
+                    _require(isinstance(lease, dict) and isinstance(lease.get("manifest"), str)
+                        and isinstance(lease.get("signature"), str) and isinstance(lease.get("expiresAt"), str))
+                    store["save"](lease)
+                else:
+                    try:
+                        store["save"](None)
+                    except Exception:
+                        pass
             return {"use": "deny" if denied else "allow", "support": support, "updates": updates}
+        except _HttpRejected as error:
+            if error.status < 500 and error.status != 429:
+                store = self._config.get("offlineLease")
+                if store is not None:
+                    try:
+                        store["save"](None)
+                    except Exception:
+                        pass
+                return {"use": "deny", "support": False, "updates": False}
         except Exception:
-            return {"use": "unavailable"}
+            if server_responded:
+                return {"use": "unavailable"}
+        offline = self._offline_decision(binding)
+        return offline if offline is not None else {"use": "unavailable"}
 
     def release(self, binding, reason, request_id):
         try:

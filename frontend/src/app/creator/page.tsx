@@ -37,7 +37,8 @@ function CreatorWorkspace() {
   const [onboarding, setOnboarding] = useState<{ current_step: string; completed_steps: string[]; status: string } | null>(null);
   const [stats, setStats] = useState<{ digitalSalesCount: number; digitalRevenue: number; totalRevenue: number; totalDownloads: number; totalAccess: number } | null>(null);
   const [digital, setDigital] = useState<Array<{ id: number; product: { name: string } }>>([]);
-  const [draft, setDraft] = useState({ productId: '', fileUrl: '', contentType: '', licenseEnabled: false });
+  const [draft, setDraft] = useState({ productId: '', licenseEnabled: false });
+  const [artifact, setArtifact] = useState<File | null>(null);
 
   async function load() {
     const [o, s, d] = await Promise.all([
@@ -58,11 +59,16 @@ function CreatorWorkspace() {
 
   async function createDigital(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.productId || !draft.fileUrl) { toast.error('Product ID + file URL required'); return; }
+    if (!draft.productId || !artifact) { toast.error('Product ID + digital file required'); return; }
     try {
-      await api.post('/creator/digital', { productId: Number(draft.productId), fileUrl: draft.fileUrl, contentType: draft.contentType, licenseEnabled: draft.licenseEnabled });
-      toast.success('Digital product created');
-      setDraft({ productId: '', fileUrl: '', contentType: '', licenseEnabled: false });
+      const form = new FormData();
+      form.set('productId', draft.productId);
+      form.set('licenseEnabled', String(draft.licenseEnabled));
+      form.set('file', artifact);
+      await api.post('/creator/digital/private', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      toast.success('Private digital product created');
+      setDraft({ productId: '', licenseEnabled: false });
+      setArtifact(null);
       load();
     } catch (e: any) { toast.error(e?.response?.data?.error?.message || 'Failed'); }
   }
@@ -105,12 +111,14 @@ function CreatorWorkspace() {
       <Card title="Add digital content">
         <form onSubmit={createDigital} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <Input label="Product ID" type="number" value={draft.productId} onChange={(e: any) => setDraft({ ...draft, productId: e.target.value })} />
-          <Input label="File URL" value={draft.fileUrl} onChange={(e: any) => setDraft({ ...draft, fileUrl: e.target.value })} />
-          <Input label="Content type" placeholder="ebook / video / pdf" value={draft.contentType} onChange={(e: any) => setDraft({ ...draft, contentType: e.target.value })} />
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            Digital file (private, malware-scanned; up to 16 MiB)
+            <input type="file" required onChange={(e) => setArtifact(e.target.files?.[0] ?? null)} className="rounded border border-slate-300 p-2 text-sm" />
+          </label>
           <label className="flex items-end gap-2 text-sm">
             <input type="checkbox" checked={draft.licenseEnabled} onChange={(e) => setDraft({ ...draft, licenseEnabled: e.target.checked })} /> License keys
           </label>
-          <div className="sm:col-span-4"><Button type="submit">Create digital product</Button></div>
+          <div className="sm:col-span-4"><Button type="submit">Create private digital product</Button></div>
         </form>
       </Card>
 

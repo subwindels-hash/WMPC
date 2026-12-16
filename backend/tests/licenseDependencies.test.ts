@@ -129,7 +129,7 @@ afterAll(async () => {
 });
 const bytes = Buffer.alloc(70001, 65),
   digest = createHash('sha256').update(bytes).digest('hex');
-it.each(['releases', 'support'] as const)('scans and verifies private %s using the S3 wire client', async (purpose) => {
+it.each(['releases', 'support', 'digital'] as const)('scans and verifies private %s using the S3 wire client', async (purpose) => {
   answer = 'stream: OK\0';
   const id = randomUUID(),
     key = `/private-test/${purpose}/1/${id}/${digest}`;

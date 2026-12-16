@@ -16,6 +16,7 @@ import { licenseBudget, verifyInstallationProof } from '../middleware/installati
 import { withFreshTenantContext, withFreshCommerceContext, getServiceContext } from '../config/database.js';
 import { audit, history, libraryQuery, listOwned, rotateOwned, revealOwned, licenseState, moderate, pair, pairing, redeem, redemption, release, verification, type Principal } from '../services/licenseActivation.service.js';
 import { successResponse } from '../utils/response.js';
+import { verifyPublicLicense } from '../services/publicLicenseVerification.service.js';
 
 import { canExport, report } from '../services/licenseReport.service.js';
 import * as staff from '../services/adminLicensing.service.js';
@@ -95,6 +96,14 @@ export const verifyOwnedLicense = run('OWNER','VERIFY', async (tx,p,req) => {
   return state.decision;
 });
 router.post('/verify', authenticate, verifyOwnedLicense);
+router.post('/public/verify', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  try {
+    await licenseBudget(`public-verify:${req.ip}`, 20);
+    successResponse(res, await verifyPublicLicense(req.body));
+  } catch (error) { next(error); }
+});
 router.get('/me/licenses', authenticate, run('OWNER','LIST', async (tx,p,req) => {
   const library = { ...await listOwned(tx,p,libraryQuery.parse(req.query)),
     ...(await showTransfers(tx,p)?{personalTransfers:true}:{}),
@@ -196,7 +205,20 @@ router.post('/installations/check', run('INSTALLATION','CHECK', async (tx,p,req)
     await tx.licenseActivation.update({ where: { id: row.id }, data: { installed_version: input.installedVersion } });
   }
   await audit(tx,p,'CHECK',row.license_id,{ activationId: row.id, status: state.decision.status });
-  return state.decision;
+  const graceHours = state.terms.offlineGraceHours ?? 0;
+  if (!graceHours || !state.decision.use.allowed || !state.standing) return state.decision;
+  const deadlines = [+state.decision.asOf + graceHours * 3600000];
+  for (const right of [state.decision.use, state.decision.support, state.decision.updates]) {
+    if (right.allowed && right.endsAt) deadlines.push(+right.endsAt);
+  }
+  const offlineUntil = new Date(Math.min(...deadlines));
+  if (offlineUntil <= state.decision.asOf) return state.decision;
+  const offlineLease = releases.signOfflineLease({
+    version: 1, tenantId: p.tenant, productId: input.productId, licenseId: state.decision.licenseId,
+    activationId: row.id, issuedAt: state.decision.asOf.toISOString(), expiresAt: offlineUntil.toISOString(),
+    decision: { use: 'allow', support: state.decision.support.allowed, updates: state.decision.updates.allowed },
+  });
+  return { ...state.decision, offlineLease: { ...offlineLease, expiresAt: offlineUntil.toISOString() } };
 }));
 
 const authorizeAction: RequestHandler = (req,res,next) => {
@@ -288,6 +310,8 @@ router.post('/vendor/versions/:versionId/publish', authenticate, requireRoles('V
   releases.publish(tx,p,uuid.parse(req.params.versionId),releases.publishInput.parse(req.body),token)));
 router.post('/vendor/versions/:versionId/withdraw', authenticate, requireRoles('VENDOR'), requirePermission('licensing','release'), run('VENDOR','WITHDRAW_VERSION', (tx,p,req,token) =>
   releases.withdraw(tx,p,uuid.parse(req.params.versionId),z.object({ reason }).strict().parse(req.body).reason,token)));
+router.post('/vendor/versions/:versionId/restore', authenticate, requireRoles('VENDOR'), requirePermission('licensing','release'), run('VENDOR','RESTORE_VERSION', (tx,p,req,token) =>
+  releases.restore(tx,p,uuid.parse(req.params.versionId),z.object({ reason }).strict().parse(req.body).reason,token)));
 router.get('/me/licenses/:id/versions', authenticate, run('OWNER','VERSIONS', (tx,p,req) =>
   releases.versions(tx,p,uuid.parse(req.params.id),releases.versionsQuery.parse(req.query))));
 router.post('/updates/check', run('INSTALLATION','CHECK', async (tx,p,req) => {

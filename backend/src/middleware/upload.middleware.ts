@@ -44,6 +44,64 @@ function s3(): S3Client {
   return s3Instance;
 }
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+/** Local uploads are development-only, but they still pass through the same
+ * malware verdict gate as S3. Buffer at most the configured upload limit so an
+ * unscanned artifact is never briefly written to the served upload directory. */
+export class LocalScannedStorage implements StorageEngine {
+  constructor(
+    private readonly scan = scanBufferForMalware,
+    private readonly directory = getStorageDir,
+  ) {}
+
+  _handleFile(_req: Express.Request, file: Express.Multer.File, cb: (error?: Error | null, info?: Partial<Express.Multer.File>) => void): void {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      cb(error);
+    };
+    file.stream.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_FILE_SIZE) {
+        fail(createError(413, 'UPLOAD_TOO_LARGE', 'Upload exceeds the file size limit'));
+        file.stream.resume();
+        return;
+      }
+      if (!settled) chunks.push(chunk);
+    });
+    file.stream.once('error', fail);
+    file.stream.once('end', () => {
+      if (settled) return;
+      if ((file.stream as typeof file.stream & { truncated?: boolean }).truncated)
+        return fail(createError(413, 'UPLOAD_TOO_LARGE', 'Upload exceeds the file size limit'));
+      const body = Buffer.concat(chunks, size);
+      this.scan(body)
+        .then((result) => {
+          if (!result.clean) throw createError(422, 'MALWARE_DETECTED', 'Upload rejected by malware scanner');
+          const filename = generatedFilename(file.originalname);
+          const target = path.join(this.directory(), filename);
+          return fs.promises.writeFile(target, body, { flag: 'wx', mode: 0o600 })
+            .then(() => ({ filename, size, destination: this.directory(), path: target }));
+        })
+        .then((info) => {
+          if (settled) return;
+          settled = true;
+          cb(null, info);
+        })
+        .catch(fail);
+    });
+  }
+
+  _removeFile(_req: Express.Request, file: Express.Multer.File, cb: (error: Error | null) => void): void {
+    if (!file.path) return cb(null);
+    fs.promises.rm(file.path, { force: true }).then(() => cb(null)).catch(cb);
+  }
+}
+
 class S3MulterStorage implements StorageEngine {
   _handleFile(_req: Express.Request, file: Express.Multer.File, cb: (error?: Error | null, info?: Partial<Express.Multer.File>) => void): void {
     const chunks: Buffer[] = [];
@@ -78,12 +136,7 @@ class S3MulterStorage implements StorageEngine {
   }
 }
 
-const localStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, getStorageDir()),
-  filename: (_req, file, cb) => cb(null, generatedFilename(file.originalname)),
-});
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const localStorage = new LocalScannedStorage();
 
 const s3Storage = new S3MulterStorage();
 const runtimeStorage: StorageEngine = {
@@ -324,10 +377,11 @@ export async function storePublicBuffer(buffer: Buffer, extension: string, conte
 
 /** Only a server-derived tenant, release UUID and verified digest may name a
  * package. Never place it below the public /uploads directory or S3 prefix. */
-export async function storePrivateFile(buffer: Buffer, tenant: number, id: string, digest: string, purpose: 'releases' | 'support') {
+export async function storePrivateFile(buffer: Buffer, tenant: number, id: string, digest: string, purpose: 'releases' | 'support' | 'digital') {
   if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)
+    || buffer.length === 0 || buffer.length > 16 * 1024 * 1024
     || crypto.createHash('sha256').update(buffer).digest('hex') !== digest) {
-    throw createError(422,'PACKAGE_MISMATCH','Release does not match its declared digest');
+    throw createError(422,'PACKAGE_MISMATCH','Private file does not match its declared digest or size');
   }
   if (!env.MALWARE_SCAN_HOST && env.NODE_ENV !== 'test') {
     throw createError(503,'MALWARE_SCANNER_UNAVAILABLE','Private files require malware scanning');
@@ -358,10 +412,25 @@ export async function storePrivateFile(buffer: Buffer, tenant: number, id: strin
 }
 
 /** Read only after participant/entitlement checks. Never return a storage URL. */
-export async function readPrivateFile(tenant: number, id: string, digest: string, size: number, purpose: 'support'|'releases') {
+export async function deletePrivateFile(tenant: number, id: string, digest: string, purpose: 'releases'|'support'|'digital'): Promise<void> {
+  if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest))
+    throw createError(422, 'PRIVATE_FILE_INVALID', 'Invalid private file reference');
+  const relative = `${purpose}/${tenant}/${id}/${digest}`;
+  if (env.STORAGE_PROVIDER === 's3') {
+    const bucket = process.env.LICENSE_PRIVATE_BUCKET;
+    if (!bucket || bucket === env.S3_BUCKET) throw createError(503, 'PRIVATE_STORAGE_REQUIRED', 'Configure dedicated private storage');
+    await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: relative }));
+    return;
+  }
+  if (env.NODE_ENV === 'production') throw createError(503, 'PRIVATE_STORAGE_REQUIRED', 'Private object storage required');
+  await fs.promises.rm(path.resolve('uploads-private', relative), { force: true });
+}
+
+export async function readPrivateFile(tenant: number, id: string, digest: string, size: number, purpose: 'support'|'releases'|'digital') {
   const unavailable = () => createError(503,'FILE_UNAVAILABLE','Private file unavailable');
+  const maxSize = purpose === 'support' ? MAX_VERIFIED_IMAGE_BYTES : 16 * 1024 * 1024;
   if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)
-    || !Number.isSafeInteger(size) || size<=0 || size > (purpose==='support'?MAX_VERIFIED_IMAGE_BYTES:16*1024*1024)) throw unavailable();
+    || !Number.isSafeInteger(size) || size<=0 || size > maxSize) throw unavailable();
   const relative = `${purpose}/${tenant}/${id}/${digest}`;
   let bytes: Buffer;
   if (env.STORAGE_PROVIDER === 's3') {

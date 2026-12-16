@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,9 +17,10 @@ import { Button } from "../../components/ui/Button";
 import { Input, OptionChips } from "../../components/ui/Input";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { clearAuthError, register } from "../../store/authSlice";
+import { resendVerificationEmail } from "../../services/auth.service";
+import { apiErrorMessage } from "../../api/client";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
-import { useToast } from "../../components/feedback/Toast";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 type Role = "CUSTOMER" | "VENDOR" | "DELIVERY";
@@ -27,7 +28,6 @@ type Role = "CUSTOMER" | "VENDOR" | "DELIVERY";
 export function RegisterScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
-  const toast = useToast();
   const { isLoading, error, user } = useAppSelector((s) => s.auth);
   const [form, setForm] = useState({
     firstName: "",
@@ -42,17 +42,21 @@ export function RegisterScreen({ navigation, route }: Props) {
     vendorType: "GENERAL" as "GENERAL" | "FOOD" | "DIGITAL" | "SERVICE",
   });
   const [localError, setLocalError] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     dispatch(clearAuthError());
   }, [dispatch]);
 
   useEffect(() => {
-    if (user) {
-      toast.success("Account created — welcome to WMPC");
+    if (user && !submittingRef.current && !registeredEmail) {
       navigation.reset({ index: 0, routes: [{ name: "Tabs" }] });
     }
-  }, [user, navigation, toast]);
+  }, [user, registeredEmail, navigation]);
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -76,11 +80,13 @@ export function RegisterScreen({ navigation, route }: Props) {
         "Vendor accounts need a business name and what you are selling",
       );
     }
-    await dispatch(
+    const trimmedEmail = form.email.trim();
+    submittingRef.current = true;
+    const result = await dispatch(
       register({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        email: form.email.trim(),
+        email: trimmedEmail,
         phone: form.phone.trim() || undefined,
         password: form.password,
         roleName: form.roleName,
@@ -92,6 +98,97 @@ export function RegisterScreen({ navigation, route }: Props) {
             : undefined,
         vendorType: form.roleName === "VENDOR" ? form.vendorType : undefined,
       }),
+    );
+    if (register.fulfilled.match(result)) {
+      setRegisteredEmail(trimmedEmail);
+    } else {
+      submittingRef.current = false;
+    }
+  }
+
+  async function handleResend() {
+    setResending(true);
+    setResendStatus(null);
+    setResendError(null);
+    try {
+      const message = await resendVerificationEmail();
+      setResendStatus(message);
+    } catch (err) {
+      setResendError(
+        apiErrorMessage(
+          err,
+          "Unable to send a verification email right now. Please try again later.",
+        ),
+      );
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (registeredEmail) {
+    return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.background }}
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: insets.top + spacing.xl },
+        ]}
+      >
+        <BrandLockup
+          height={38}
+          style={{ alignSelf: "center" }}
+          onPress={() => openPath(navigation as never, "/")}
+        />
+        <View style={styles.card}>
+          <Text style={styles.eyebrow}>WMPC ACCOUNT SECURITY</Text>
+          <Text style={styles.title}>Verify Your Email Address</Text>
+          <Text style={styles.lead}>
+            Please check your email to complete verification.
+          </Text>
+          <Text style={styles.noticeBody}>
+            We&apos;ve sent a verification link to{" "}
+            <Text style={styles.bold}>{registeredEmail}</Text>. If you
+            don&apos;t see it in your inbox, please check your{" "}
+            <Text style={styles.bold}>Spam, Junk, or Promotions</Text> folder,
+            as the email may have been filtered there.
+          </Text>
+          <Text style={styles.noticeBody}>
+            If you still can&apos;t find the email, please request a new
+            verification link or contact our support team for assistance.
+          </Text>
+          <Text style={styles.noticeBody}>
+            Thank you for choosing Windels Marketplace Community!
+          </Text>
+          <View style={styles.warningBox}>
+            <Text style={styles.warningText}>
+              Your account will be automatically deleted if your email address
+              is not verified within five days of registration.
+            </Text>
+          </View>
+          {resendStatus ? (
+            <Text style={styles.success}>{resendStatus}</Text>
+          ) : null}
+          {resendError ? <Text style={styles.error}>{resendError}</Text> : null}
+          <Button
+            title="Resend verification email"
+            onPress={() => void handleResend()}
+            loading={resending}
+            size="lg"
+          />
+          <Button
+            title="Contact support"
+            variant="secondary"
+            onPress={() => openPath(navigation as never, "/contact")}
+          />
+          <Button
+            title="Continue"
+            variant="ghost"
+            onPress={() =>
+              navigation.reset({ index: 0, routes: [{ name: "Tabs" }] })
+            }
+          />
+        </View>
+      </ScrollView>
     );
   }
 
@@ -291,6 +388,46 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger[50],
     borderRadius: radius.sm,
     padding: spacing.sm,
+  },
+  success: {
+    ...typography.caption,
+    color: colors.success[800],
+    backgroundColor: colors.success[50],
+    borderRadius: radius.sm,
+    padding: spacing.sm,
+  },
+  eyebrow: {
+    ...typography.small,
+    color: colors.primary[700],
+    fontWeight: "700",
+    letterSpacing: 1.4,
+  },
+  lead: {
+    ...typography.body,
+    color: colors.text.primary,
+    fontWeight: "700",
+    lineHeight: 20,
+  },
+  noticeBody: {
+    ...typography.body,
+    color: colors.text.secondary,
+    lineHeight: 21,
+  },
+  bold: {
+    color: colors.text.primary,
+    fontWeight: "700",
+  },
+  warningBox: {
+    backgroundColor: colors.warning[50],
+    borderWidth: 1,
+    borderColor: colors.warning[200],
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  warningText: {
+    ...typography.caption,
+    color: colors.warning[800],
+    lineHeight: 19,
   },
   link: {
     ...typography.body,

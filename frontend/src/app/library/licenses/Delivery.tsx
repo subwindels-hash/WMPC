@@ -161,8 +161,8 @@ export default function Delivery({ licenseId }: { licenseId: string }) {
           {quota.consumed} started
         </p>
         <p className={muted}>
-          The purchased release does not require update coverage. Each transfer counts when it starts, even if
-          interrupted.
+          The purchased release does not require update coverage. Other active releases, including older rollback versions,
+          require update coverage. Each transfer counts when it starts, even if interrupted.
         </p>
         {quota.reason && (
           <p className="font-semibold text-orange-900">{human(quota.reason)}. Contact Windels if you need help.</p>

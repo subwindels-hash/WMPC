@@ -36,7 +36,7 @@ composer require windels/wmpc-sdk:@dev
 
 ## Installation licensing v1 (preview)
 
-Use [InstallationClient](src/InstallationClient.php) instead of generated operations for signed requests. See the [WordPress example](examples/wordpress.php) and [integration notes](../licensing/README.md). Requires PHP 8.1+, Sodium and WordPress HTTP or cURL.
+Use [InstallationClient](src/InstallationClient.php) instead of generated operations for signed requests. See the [WordPress example](examples/wordpress.php) and [integration notes](../licensing/README.md). Requires PHP 8.1+, Sodium and WordPress HTTP or cURL. Plan-authorized offline grace can be enabled with `offlineLease` callbacks (`load`/`save`) and a pinned raw Ed25519 public key. Leases are activation-bound and capped at 24 hours; revocations during an outage can take effect after expiry. Keep grace minimal. The generic WordPress bridge remains online-only unless the integrator explicitly supplies offline storage.
 
 ## Honest limits
 

@@ -1394,7 +1394,8 @@ model LicenseRequest {
   @@map("license_requests")
 }
 
-// Publication is an irreversible transition. Withdrawal preserves the manifest.
+// Publication metadata and package are immutable. Withdrawal is reversible only
+// through the audited seller restore action after scan and signature checks.
 model ProductVersion {
   compatibility      Json?
   id                 String @id @db.Uuid

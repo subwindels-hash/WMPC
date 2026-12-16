@@ -90,6 +90,9 @@ export async function resolveRegistrationTenantId(): Promise<number> {
 }
 
 export async function register(input: RegisterInput) {
+  if (!env.EMAIL_FROM) {
+    throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Account registration is temporarily unavailable because verification email delivery is not configured');
+  }
   // Module 12 — the email-uniqueness check is a PLATFORM-level identity
   // lookup: it must span tenants (under a tenant GUC it only sees
   // same-tenant rows, allowing cross-tenant duplicate emails — verified
@@ -168,34 +171,21 @@ export async function register(input: RegisterInput) {
     });
   }
 
-  // Account goes ACTIVE immediately either way. `email_verified` reflects
-  // whether we can actually ask the user to prove the address:
-  //
-  //   • verification ON and a transport is configured → write `false` and send
-  //     a confirmation link (issued below, after the account is committed).
-  //   • otherwise → write `true`, exactly as before. Writing `false` with no
-  //     transport would strand every new account permanently unverified, which
-  //     silently breaks auction eligibility where `bidder_verification_required`
-  //     is set while changing no other access outcome.
-  //
-  // `email_verified` is not consulted at login; it gates auction bidding and is
-  // consumed by OAuth sign-in. See issueEmailVerification/verifyEmail.
-  const verificationPossible = env.WMPC_EMAIL_VERIFICATION_REQUIRED === 'true' && Boolean(env.EMAIL_FROM);
+  // Every password registration starts unverified and is denied authenticated
+  // access by auth.middleware until the single-use email token is redeemed.
   await prisma.user.update({
     where: { id: user.id },
     data: {
-      account_status: 'ACTIVE',
-      email_verified: !verificationPossible,
+      account_status: 'ACTIVE', email_verified: false,
     },
   });
+  await prisma.$executeRaw`UPDATE users SET email_verified_at=NULL, account_deletion_scheduled_at=${new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)} WHERE id=${user.id}`;
 
-  // Issue the confirmation link only once the account row exists. Failures are
-  // logged by the callee and never roll back a completed registration.
-  if (verificationPossible) {
-    await issueEmailVerification(user.id).catch((err) => {
-      console.warn(`📧 Verification could not be issued for ${maskEmail(user.email)} (${redactError(err)})`);
-    });
-  }
+  // Issue after the account exists. Delivery failures are logged and the
+  // authenticated resend endpoint remains available once the user signs in.
+  await issueEmailVerification(user.id).catch((err) => {
+    console.warn(`📧 Verification could not be issued for ${maskEmail(user.email)} (${redactError(err)})`);
+  });
 
   // Session 40 — issue the first 24-hour Security PIN with the account. The
   // PIN is sealed + keyed-hashed; only the expiry leaves this function.
@@ -857,23 +847,9 @@ export async function resetPassword(
 
 // ---- Email Verification ----
 //
-// Closes the long-standing open item tracked in SESSION_TRACKER.md §5:
-// "no token model, no verify route, no page — registration sets
-// `email_verified: true`". The token half reuses `password_reset_tokens`
-// (see TOKEN_PURPOSE); this section is the issue + redeem half.
-//
-// DESIGN NOTE — why issuing is opt-in:
-// `email_verified` is NOT checked anywhere at login. Only auction bidding
-// (`bidder_verification_required`) and OAuth sign-in consume it. Registration
-// therefore keeps writing `true`: flipping it to `false` with no transport
-// provisioned would silently break auction eligibility for every new account
-// while changing no other access outcome. Once a transactional provider is
-// configured, set WMPC_EMAIL_VERIFICATION_REQUIRED=true and registration
-// writes `false` and issues a token.
-//
-// Consequence, stated plainly: until that flag is on, `email_verified` is still
-// not evidence of address ownership for password sign-ups. What changes is that
-// the flow now EXISTS and is wired end to end.
+// Verification uses the existing single-use password_reset_tokens table with
+// a distinct purpose discriminator. Registration fails closed if email delivery
+// is not configured; auth.middleware independently checks current DB state.
 
 /** Issue a single-use address-ownership token for a password sign-up. */
 export async function issueEmailVerification(userId: number): Promise<boolean> {
@@ -886,7 +862,10 @@ export async function issueEmailVerification(userId: number): Promise<boolean> {
   return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
     const prisma = dbtx;
     const rawToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = await bcrypt.hash(rawToken, 10);
+    // 256-bit random tokens already have high entropy; a SHA-256 digest is
+    // non-reversible and indexable, unlike a bcrypt hash that required a
+    // bounded global scan as verification traffic grew.
+    const tokenHash = `sha256:${crypto.createHash('sha256').update(rawToken).digest('hex')}`;
     const expiry = new Date();
     expiry.setHours(expiry.getHours() + 24); // 24 hours — longer than a reset
 
@@ -913,12 +892,14 @@ export async function issueEmailVerification(userId: number): Promise<boolean> {
     });
 
     const verifyLink = `${env.FRONTEND_URL}/verify-email?token=${rawToken}`;
+    let delivered = false;
     try {
       const rendered = await renderNamedTemplate('email_verification', {
         first_name: user.first_name,
         verify_link: verifyLink,
       });
       const sent = await sendEmail({ to: user.email, subject: rendered.subject, text: rendered.body });
+      delivered = sent;
       if (!sent) {
         // Transport returned false (provider unset or rejected). The token is
         // valid and can be re-sent; never log the link itself (live credential).
@@ -930,8 +911,29 @@ export async function issueEmailVerification(userId: number): Promise<boolean> {
       // Same posture as the reset flow: email failure never breaks the write.
       console.warn(`📧 Verification email failed for ${maskEmail(user.email)} (${redactError(err)}) — token remains valid`);
     }
-    return true;
+    return delivered;
   });
+}
+
+/** Change the pending verification address only after the user proves the current password. */
+export async function changeVerificationEmail(userId: number, newEmail: string, password: string) {
+  const user = await withTenantContext(authIdentityContext(), (dbtx) => dbtx.user.findUnique({
+    where: { id: userId }, select: { id: true, tenant_id: true, email: true, password_hash: true, email_verified: true },
+  }));
+  if (!user) throw createError(404, 'USER_NOT_FOUND', 'Account not found');
+  if (user.email_verified) throw createError(409, 'EMAIL_ALREADY_VERIFIED', 'Verified email addresses cannot be changed through this flow');
+  if (!(await verifyPassword(password, user.password_hash))) throw createError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect');
+  const email = newEmail.trim().toLowerCase();
+  const existing = await withTenantContext(authIdentityContext(), (dbtx) => dbtx.user.findUnique({ where: { email }, select: { id: true } }));
+  if (existing && existing.id !== user.id) throw createError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
+  await withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
+    await dbtx.user.update({ where: { id: user.id }, data: { email, email_verified: false } });
+    await dbtx.$executeRaw`UPDATE users SET email_verified_at=NULL WHERE id=${user.id}`;
+    await dbtx.passwordResetToken.updateMany({ where: { user_id: user.id, purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION, is_used: false }, data: { is_used: true } });
+    await dbtx.auditLog.create({ data: withTenantId({ user_id: user.id, role: 'USER', action_type: 'EMAIL_CHANGE_PENDING_VERIFICATION', entity_type: 'user', entity_id: user.id, metadata: { email: maskEmail(email) } }) });
+  });
+  const sent = await issueEmailVerification(user.id);
+  return { sent };
 }
 
 /**
@@ -946,18 +948,27 @@ export async function verifyEmail(token: string): Promise<{ email: string }> {
   }
 
   const matched = await withTenantContext(authIdentityContext(), async (dbtx) => {
-    const candidates = await dbtx.passwordResetToken.findMany({
-      where: {
-        purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION,
-        is_used: false,
-        expires_at: { gt: new Date() },
-      },
+    const common = {
+      purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION,
+      is_used: false,
+      expires_at: { gt: new Date() },
+    };
+    const digest = `sha256:${crypto.createHash('sha256').update(token).digest('hex')}`;
+    const indexed = await dbtx.passwordResetToken.findFirst({
+      where: { ...common, token_hash: digest },
+      select: { id: true, user_id: true, tenant_id: true },
+    });
+    if (indexed) return { ...indexed, tenant_id: indexed.tenant_id ?? null };
+
+    // Graceful short-lived compatibility for bcrypt verification links issued
+    // before the indexed digest migration. New tokens never enter this scan.
+    const legacy = await dbtx.passwordResetToken.findMany({
+      where: { ...common, token_hash: { startsWith: '$2' } },
       orderBy: { created_at: 'desc' },
       take: MAX_TOKEN_CANDIDATES,
       select: { id: true, user_id: true, tenant_id: true, token_hash: true },
     });
-
-    for (const candidate of candidates) {
+    for (const candidate of legacy) {
       if (await bcrypt.compare(token, candidate.token_hash)) {
         return { id: candidate.id, user_id: candidate.user_id, tenant_id: candidate.tenant_id ?? null };
       }
@@ -981,11 +992,55 @@ export async function verifyEmail(token: string): Promise<{ email: string }> {
 
     const user = await prisma.user.update({
       where: { id: matched.user_id },
-      data: { email_verified: true },
+      data: { email_verified: true, account_status: 'ACTIVE', auth_token_version: { increment: 1 } },
       select: { email: true },
     });
+    await prisma.$executeRaw`UPDATE users SET email_verified_at=${new Date()}, account_deletion_scheduled_at=NULL WHERE id=${matched.user_id}`;
+    await prisma.auditLog.create({ data: withTenantId({
+      user_id: matched.user_id, role: 'USER', action_type: 'EMAIL_ADDRESS_VERIFIED',
+      entity_type: 'user', entity_id: matched.user_id, metadata: { verifiedAt: new Date().toISOString() },
+    }) });
     return { email: user.email };
   });
+}
+
+/** Daily, idempotent privacy-preserving expiry of accounts never verified. Financial
+ * and compliance rows retain their original FK identity; the user row is
+ * deactivated and its direct identifiers are anonymized rather than cascade-deleted.
+ */
+export async function cleanupExpiredUnverifiedAccounts(now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000);
+  const expired = await withTenantContext(authIdentityContext(), (dbtx) =>
+    dbtx.$queryRaw<Array<{ id: number; tenant_id: number | null; email: string }>>`
+      SELECT id, tenant_id, email FROM users
+      WHERE email_verified = FALSE AND is_demo = FALSE
+        AND email_verification_legal_hold = FALSE
+        AND account_deletion_scheduled_at <= ${now} AND created_at <= ${cutoff}
+      ORDER BY id LIMIT 500`);
+  let cleaned = 0;
+  for (const user of expired) {
+    const didClean = await withTenantContext(authUserWriteContext(user.tenant_id), async (tx) => {
+        const changed = await tx.$queryRaw<Array<{ id: number }>>`
+          UPDATE users SET account_status='DEACTIVATED',
+            email=${`deleted-unverified-${user.id}@invalid.local`}, first_name='Deleted', last_name='Unverified',
+            phone=NULL, password_hash=${await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 10)},
+            auth_token_version=auth_token_version+1, account_deletion_scheduled_at=NULL
+          WHERE id=${user.id} AND tenant_id IS NOT DISTINCT FROM ${user.tenant_id}
+            AND email_verified=FALSE AND is_demo=FALSE AND email_verification_legal_hold=FALSE
+            AND account_deletion_scheduled_at <= ${now} AND created_at <= ${cutoff}
+          RETURNING id`;
+        if (!changed.length) return false;
+        await tx.$executeRaw`UPDATE password_reset_tokens SET is_used=TRUE WHERE user_id=${user.id} AND is_used=FALSE`;
+        await tx.auditLog.create({ data: withTenantId({
+          user_id: null, role: 'SYSTEM', action_type: 'UNVERIFIED_ACCOUNT_SOFT_DELETED',
+          entity_type: 'user', entity_id: user.id,
+          metadata: { reason: 'email_unverified_after_five_days', originalEmail: maskEmail(user.email), deletedAt: now.toISOString() },
+        }) });
+        return true;
+      });
+    if (didClean) cleaned++;
+  }
+  return cleaned;
 }
 
 // ---- Helpers ----

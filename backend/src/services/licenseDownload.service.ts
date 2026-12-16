@@ -5,7 +5,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { licenseBudget } from '../middleware/installationProof.middleware.js';
 import { audit, licenseState, receipt, type Principal } from './licenseActivation.service.js';
 import { keyMaterial } from './licensing.service.js';
-import { compareVersion, purchasedNumber, scanStates, verifyRelease, updateCheck } from './productVersion.service.js';
+import { compareVersion, scanStates, verifyRelease, updateCheck } from './productVersion.service.js';
 
 type Tx = Prisma.TransactionClient;
 type State = Awaited<ReturnType<typeof licenseState>>;
@@ -18,6 +18,10 @@ const missing = () => createError(404, 'DOWNLOAD_NOT_FOUND', 'Download not found
 const expired = () => createError(410, 'GRANT_EXPIRED', 'Request a new download');
 const used = () => createError(409, 'GRANT_USED', 'This grant has already been used');
 const digest = (grant: string) => createHash('sha256').update(grant).digest('hex');
+
+export function versionEntitlementAllowed(versionId: string, purchasedVersionId: string | null, updatesAllowed: boolean) {
+  return versionId === purchasedVersionId || updatesAllowed;
+}
 const secret = (tenant: number, id: string) =>
   createHmac('sha256', keyMaterial().lookup).update(`download:v1:${tenant}:${id}`).digest('hex');
 
@@ -57,12 +61,12 @@ async function authorize(tx: Tx, p: Principal, state: State, versionId: string, 
     },
   });
   if (!release) throw missing();
-  if (versionId !== purchased_version_id) {
-    if (!state.decision.updates.allowed)
-      throw createError(422, 'UPDATE_INACTIVE', 'This version requires active update coverage');
-    const base = await purchasedNumber(tx, state);
-    if (base && compareVersion(release.version, base) <= 0) throw missing();
-  }
+  if (!versionEntitlementAllowed(versionId, purchased_version_id, state.decision.updates.allowed))
+    throw createError(422, 'UPDATE_INACTIVE', 'This version requires active update coverage');
+  // A customer may select an older, still-published release while update
+  // coverage is active. Once coverage ends, only the originally purchased
+  // release remains available. The published release and its signature are
+  // still checked below; withdrawn releases are never downloadable.
   if (p.scope === 'INSTALLATION') {
     if (!activationId || p.verifiedUnit !== state.key.id) throw missing();
     const binding = await tx.licenseActivation.findFirst({
