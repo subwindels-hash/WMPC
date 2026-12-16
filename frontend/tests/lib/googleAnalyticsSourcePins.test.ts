@@ -287,9 +287,18 @@ describe('who may use it', () => {
   });
 
   const mineAll = files.filter((file) => file.path.startsWith(`${LIB}/`) || file.path.startsWith('components/analytics/') || file.path.includes('google-analytics') || file.path.includes('GoogleAnalytics'));
+  /**
+   * Under `app/`, only the segment's own entry files (page/layout/template)
+   * count as "that surface's code" — a `loading.tsx` streaming skeleton that
+   * merely lives in the route directory is shared UI, not this or that
+   * integration's code, and must not move these pins when it appears.
+   */
+  const isAppEntry = (path: string) => path.startsWith('app/') && /\/(page|layout|template)\.tsx?$/.test(path);
+
   /** Google Ads (from main): its library, its component and its settings page. */
   const isGoogleAds = (path: string) =>
-    path.startsWith('lib/googleAds/') || path === 'components/marketing/GoogleAds.tsx' || path.startsWith('app/dashboard/admin/marketing/google-ads/');
+    path.startsWith('lib/googleAds/') || path === 'components/marketing/GoogleAds.tsx'
+    || (path.startsWith('app/dashboard/admin/marketing/google-ads/') && isAppEntry(path));
   const isTheirs = (path: string) =>
     path.startsWith('lib/metaPixel/') || path.startsWith('lib/tiktokPixel/') || path.startsWith('components/marketing/')
     || path.startsWith('components/admin/MetaPixelSettingsCard') || path.startsWith('components/admin/TikTokPixelAdminPanel')
@@ -373,7 +382,8 @@ describe('who may use it', () => {
   /** Visitor Intelligence (from main): the site's own visitor statistics — its tracker, its components, its pages. */
   const isVisitorIntelligence = (path: string) =>
     path === 'lib/visitorTracker.ts' || path.startsWith('components/visitorIntelligence/')
-    || /^app\/dashboard\/(admin|super-admin)\/(traffic-sources|visitor-analytics|visitor-map|visitor-reports|who-online|analytics-configuration)\//.test(path);
+    || (/^app\/dashboard\/(admin|super-admin)\/(traffic-sources|visitor-analytics|visitor-map|visitor-reports|who-online|analytics-configuration)\//.test(path)
+      && isAppEntry(path));
 
   it('Visitor Intelligence is asked one thing — is its question on the screen — by one component', () => {
     const taken: string[] = [];

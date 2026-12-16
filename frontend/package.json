@@ -18,6 +18,8 @@
     "tokens:check": "node scripts/generate-tokens.mjs --check",
     "routes:generate": "node scripts/generate-page-routes.mjs",
     "routes:check": "node scripts/generate-page-routes.mjs --check",
+    "loading:generate": "node scripts/generate-loading-fallbacks.mjs",
+    "loading:check": "node scripts/generate-loading-fallbacks.mjs --check",
     "ui:generate": "node scripts/generate-component-catalog.mjs",
     "ui:check": "node scripts/generate-component-catalog.mjs --check"
   },

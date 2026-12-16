@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -10,10 +11,17 @@ import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
 import EscrowLedger from '@/components/escrow/EscrowLedger';
 import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
-import FraudDashboard from '@/components/fraud/FraudDashboard';
 import AdminCommissionReport from '@/components/commission/AdminCommissionReport';
 import FinancialOverview from '@/components/storefront/FinancialOverview';
 import LocationSystemControls from '@/components/storefront/LocationSystemControls';
+
+// The fraud tab owns the recharts bundle (~100 kB gz); it only renders when
+// the tab is active, so it ships as its own chunk instead of riding along on
+// every visit to the admin overview.
+const FraudDashboard = dynamic(
+  () => import('@/components/fraud/FraudDashboard'),
+  { ssr: false, loading: () => <div aria-busy="true" className="h-72 w-full animate-pulse rounded-lg bg-gray-200" /> },
+);
 
 type Tab = 'overview' | 'financials' | 'escrow' | 'fraud' | 'commissions';
 
