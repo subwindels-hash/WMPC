@@ -108,6 +108,19 @@ export function maskBankAccountNumber(accountNumber: string): string {
 /**
  * Constant-time hex HMAC signature comparison.
  */
+export function verifyBase64SignatureConstantTime(expectedBase64: string, receivedBase64: string): boolean {
+  const cleanExpected = expectedBase64.trim();
+  const cleanReceived = receivedBase64.trim().replace(/^sha256=/i, '');
+  if (!cleanExpected || !cleanReceived || cleanExpected.length !== cleanReceived.length) return false;
+  try {
+    const a = Buffer.from(cleanExpected, 'base64');
+    const b = Buffer.from(cleanReceived, 'base64');
+    return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
 export function verifyHexSignatureConstantTime(expectedHex: string, receivedHex: string): boolean {
   const cleanExpected = expectedHex.trim().toLowerCase();
   const cleanReceived = receivedHex.trim().toLowerCase().replace(/^sha(256|512)=/, '');

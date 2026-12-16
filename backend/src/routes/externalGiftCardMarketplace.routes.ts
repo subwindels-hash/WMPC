@@ -25,6 +25,7 @@ router.post('/webhooks/:provider', express.raw({ type: '*/*', limit: '2mb' }), c
 router.get('/admin/providers', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminProviders);
 router.post('/admin/providers', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminUpsertProvider);
 router.post('/admin/providers/:id/credentials', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminProviderCredentials);
+router.put('/admin/providers/:id/commercial-approval', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminProviderCommercialApproval);
 router.post('/admin/providers/:id/test-connection', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminTestConnection);
 router.post('/admin/providers/:id/sync', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminSyncCatalog);
 router.get('/admin/pricing', authenticate, requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminPricing);

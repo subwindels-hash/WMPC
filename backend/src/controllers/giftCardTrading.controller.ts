@@ -15,6 +15,52 @@ function userId(req: Request): number {
 
 const currencyCode = z.string().regex(/^[A-Za-z]{3}$/).transform((v) => v.toUpperCase());
 const gatewaySchema = z.enum(['PAYSTACK', 'FLUTTERWAVE']).default('PAYSTACK');
+const providerPathSchema = z.string().min(1).max(200).refine((path) => path.startsWith('/') && !path.startsWith('//') && !path.includes('..') && !path.includes('\\') && !path.includes('?') && !path.includes('#'), 'Provider paths must be safe relative API paths');
+const providerJsonPathSchema = z.string().min(1).max(200).refine((path) => path.split('.').length <= 12 && path.split('.').every((part) => /^(?:[A-Za-z][A-Za-z0-9_-]*|\\d+)$/.test(part) && !['__proto__', 'prototype', 'constructor'].includes(part)), 'Provider JSON field mapping path is invalid');
+const providerFieldNameSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,79}$/);
+const providerRequestFieldMapSchema = z.record(providerFieldNameSchema, providerFieldNameSchema);
+const providerResponseFieldMapSchema = z.record(providerFieldNameSchema, providerJsonPathSchema);
+const transportConfigSchema = z.object({
+  authMode: z.enum(['BEARER', 'API_KEY_HEADER', 'BASIC', 'OAUTH2_CLIENT_CREDENTIALS']).optional(),
+  apiKeyHeader: z.string().regex(/^[A-Za-z0-9-]{1,80}$/).optional(),
+  oauthTokenUrl: z.string().url().optional(),
+  oauthAudience: z.string().max(300).optional(),
+  signRequests: z.boolean().optional(),
+  paths: z.object({
+    health: providerPathSchema.optional(), products: providerPathSchema.optional(), quotes: providerPathSchema.optional(),
+    redemptions: providerPathSchema.optional(), redemptionStatus: providerPathSchema.optional(),
+  }).strict().optional(),
+  requestFields: z.object({ quote: providerRequestFieldMapSchema.optional(), redemption: providerRequestFieldMapSchema.optional() }).strict().optional(),
+  responseFields: z.object({
+    catalogItemsPath: providerJsonPathSchema.optional(), catalog: providerResponseFieldMapSchema.optional(),
+    quote: providerResponseFieldMapSchema.optional(), redemption: providerResponseFieldMapSchema.optional(),
+    webhook: providerResponseFieldMapSchema.optional(),
+  }).strict().optional(),
+  webhook: z.object({
+    signatureHeader: z.string().regex(/^[A-Za-z0-9-]{1,80}$/).optional(),
+    timestampHeader: z.string().regex(/^[A-Za-z0-9-]{1,80}$/).optional(),
+    signedMessage: z.enum(['TIMESTAMP_DOT_BODY', 'RAW_BODY']).optional(),
+    signatureEncoding: z.enum(['HEX', 'BASE64']).optional(),
+  }).strict().optional(),
+}).strict().superRefine((config, ctx) => {
+  if (config.authMode === 'API_KEY_HEADER' && !config.apiKeyHeader) ctx.addIssue({ code: 'custom', message: 'apiKeyHeader is required for API_KEY_HEADER authentication', path: ['apiKeyHeader'] });
+  if (config.authMode === 'OAUTH2_CLIENT_CREDENTIALS' && !config.oauthTokenUrl) ctx.addIssue({ code: 'custom', message: 'oauthTokenUrl is required for OAuth client credentials', path: ['oauthTokenUrl'] });
+});
+const commercialApprovalSchema = z.object({
+  nigerianMerchantAccepted: z.boolean(),
+  apiAccessApproved: z.boolean(),
+  marketplaceResaleApproved: z.boolean(),
+  legalReviewApproved: z.boolean(),
+  paymentProcessingApproved: z.boolean(),
+  permittedActivities: z.array(z.enum(['BUY', 'SELL', 'EXCHANGE', 'BULK'])).min(1),
+  approvedCountries: z.array(z.string().regex(/^[A-Za-z]{2}$/)).min(1),
+  settlementCurrencies: z.array(z.string().regex(/^[A-Za-z]{3}$/)).min(1),
+  providerConfirmationReference: z.string().trim().min(1).max(500),
+  legalReviewReference: z.string().trim().min(1).max(500),
+  paymentApprovalReference: z.string().trim().min(1).max(500),
+  providerConfirmationDate: z.string().datetime(),
+  reviewExpiresAt: z.string().datetime().optional(),
+});
 
 // Customer-facing catalogue and quote lifecycle.
 export async function products(_req: Request, res: Response, next: NextFunction) {
@@ -163,6 +209,8 @@ export async function adminSaveProvider(req: Request, res: Response, next: NextF
       secretKeyPrefix: z.string().trim().min(5).max(120).optional(),
       timeoutMs: z.number().int().min(1000).max(60000).optional(),
       capabilityAttestation: z.string().trim().min(40).max(2000).optional(),
+      commercialApproval: commercialApprovalSchema.optional(),
+      transportConfig: transportConfigSchema.optional(),
     }).strict().parse(req.body);
     const actorId = userId(req);
     const pathId = req.params.id ? Number(req.params.id) : undefined;

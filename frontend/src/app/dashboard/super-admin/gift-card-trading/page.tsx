@@ -5,6 +5,19 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 
+type CommercialApprovalForm = {
+  nigerianMerchantAccepted: boolean; apiAccessApproved: boolean; marketplaceResaleApproved: boolean;
+  legalReviewApproved: boolean; paymentProcessingApproved: boolean; permittedActivities: string;
+  approvedCountries: string; settlementCurrencies: string; providerConfirmationReference: string;
+  legalReviewReference: string; paymentApprovalReference: string; providerConfirmationDate: string; reviewExpiresAt: string;
+};
+const emptyCommercialApproval: CommercialApprovalForm = {
+  nigerianMerchantAccepted: false, apiAccessApproved: false, marketplaceResaleApproved: false,
+  legalReviewApproved: false, paymentProcessingApproved: false, permittedActivities: 'SELL',
+  approvedCountries: '', settlementCurrencies: 'NGN', providerConfirmationReference: '',
+  legalReviewReference: '', paymentApprovalReference: '', providerConfirmationDate: '', reviewExpiresAt: '',
+};
+
 const errorMessage = (error: unknown) => {
   const e = error as { response?: { data?: { error?: { message?: string } } } };
   return e?.response?.data?.error?.message ?? 'Request failed. Please retry.';
@@ -18,7 +31,7 @@ function GiftCardTradingAdmin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
-  const [providerForm, setProviderForm] = useState({ id: '', code: '', name: '', providerType: 'BUYBACK_API', environment: 'SANDBOX', baseUrl: '', apiKey: '', apiSecret: '', webhookSecret: '', isEnabled: false, buybackCapabilitiesConfirmed: false, capabilityAttestation: '' });
+  const [providerForm, setProviderForm] = useState({ id: '', code: '', name: '', providerType: 'BUYBACK_API', environment: 'SANDBOX', baseUrl: '', apiKey: '', apiSecret: '', webhookSecret: '', isEnabled: false, buybackCapabilitiesConfirmed: false, capabilityAttestation: '', commercialApproval: emptyCommercialApproval, transportConfig: '{}' });
   const [productForm, setProductForm] = useState({ providerId: '', externalProductCode: '', brand: '', name: '', country: 'US', currency: 'USD', cardType: 'DIGITAL_CODE', cardFormat: 'DIGITAL', minValue: '10.00', maxValue: '500.00', rateSource: 'PROVIDER', exchangeRate: '', serviceFeeType: 'PERCENT', serviceFeePercent: '0', serviceFeeFlatNgn: '0', minFeeNgn: '0', maxFeeNgn: '', rateMaxAgeSeconds: '3600', quoteTtlSeconds: '300', reason: 'Initial provider catalogue configuration', enabled: false, requiresCode: true, requiresPin: false, requiresImage: false, requiresReceipt: false });
 
   const load = useCallback(async () => {
@@ -48,8 +61,34 @@ function GiftCardTradingAdmin() {
 
   const saveProvider = async (event: React.FormEvent) => {
     event.preventDefault();
+    let transportConfig: unknown;
+    try {
+      transportConfig = JSON.parse(providerForm.transportConfig || '{}');
+      if (!transportConfig || typeof transportConfig !== 'object' || Array.isArray(transportConfig)) throw new Error('object required');
+    } catch {
+      setError('Provider transport configuration must be a valid JSON object.');
+      return;
+    }
     setBusy(true); setError(''); setStatus('');
     try {
+      const a = providerForm.commercialApproval;
+      const splitCodes = (value: string) => value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+      const approvalReady = Boolean(a.providerConfirmationDate && a.providerConfirmationReference.trim() && a.legalReviewReference.trim() && a.paymentApprovalReference.trim() && splitCodes(a.approvedCountries).length && splitCodes(a.settlementCurrencies).length && splitCodes(a.permittedActivities).length);
+      const commercialApproval = approvalReady ? {
+        nigerianMerchantAccepted: a.nigerianMerchantAccepted,
+        apiAccessApproved: a.apiAccessApproved,
+        marketplaceResaleApproved: a.marketplaceResaleApproved,
+        legalReviewApproved: a.legalReviewApproved,
+        paymentProcessingApproved: a.paymentProcessingApproved,
+        permittedActivities: splitCodes(a.permittedActivities),
+        approvedCountries: splitCodes(a.approvedCountries),
+        settlementCurrencies: splitCodes(a.settlementCurrencies),
+        providerConfirmationReference: a.providerConfirmationReference.trim(),
+        legalReviewReference: a.legalReviewReference.trim(),
+        paymentApprovalReference: a.paymentApprovalReference.trim(),
+        providerConfirmationDate: new Date(`${a.providerConfirmationDate}T12:00:00.000Z`).toISOString(),
+        ...(a.reviewExpiresAt ? { reviewExpiresAt: new Date(`${a.reviewExpiresAt}T12:00:00.000Z`).toISOString() } : {}),
+      } : undefined;
       const providerPayload = {
         id: providerForm.id ? Number(providerForm.id) : undefined,
         code: providerForm.code,
@@ -59,6 +98,8 @@ function GiftCardTradingAdmin() {
         baseUrl: providerForm.baseUrl || null,
         isEnabled: providerForm.isEnabled,
         capabilityAttestation: providerForm.capabilityAttestation || undefined,
+        commercialApproval,
+        transportConfig,
         capabilities: providerForm.buybackCapabilitiesConfirmed ? {
           canQuote: true, canVerify: true, canRedeem: true, canSettle: true,
           canWebhook: true, canPollStatus: true, manualReviewOnly: false,
@@ -75,7 +116,7 @@ function GiftCardTradingAdmin() {
           webhookSecret: providerForm.webhookSecret || undefined,
         });
       }
-      setProviderForm({ id: '', code: '', name: '', providerType: 'BUYBACK_API', environment: 'SANDBOX', baseUrl: '', apiKey: '', apiSecret: '', webhookSecret: '', isEnabled: false, buybackCapabilitiesConfirmed: false, capabilityAttestation: '' });
+      setProviderForm({ id: '', code: '', name: '', providerType: 'BUYBACK_API', environment: 'SANDBOX', baseUrl: '', apiKey: '', apiSecret: '', webhookSecret: '', isEnabled: false, buybackCapabilitiesConfirmed: false, capabilityAttestation: '', commercialApproval: emptyCommercialApproval, transportConfig: '{}' });
       setStatus(providerForm.isEnabled ? 'Provider enabled. Product listing still remains health- and capability-gated.' : 'Provider saved disabled. A production provider must be contractually authorized, sandbox-tested, settlement-confirmed, and reviewed before any product is enabled.');
       await load();
     } catch (e) { setError(errorMessage(e)); }
@@ -132,15 +173,33 @@ function GiftCardTradingAdmin() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold">Provider registry</h2><p className="mt-1 text-sm text-slate-600">No plaintext secret is shown after save.</p></div><button onClick={() => void load()} className="rounded-lg border px-4 py-2 text-sm font-semibold">Refresh</button></div>
         <div className="mt-4 grid gap-3">{providers.map((provider) => <article key={String(provider.id)} className="rounded-xl border border-slate-200 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{String(provider.name)} <span className="font-normal text-slate-500">({String(provider.code)})</span></h3><p className="mt-1 text-xs text-slate-600">{String(provider.provider_type)} · {String(provider.environment)} · {String(provider.health_status)} · {provider.is_enabled ? 'enabled' : 'disabled'}</p><p className="mt-1 text-xs text-slate-500">{JSON.stringify(provider.capabilities ?? {})}</p></div><div className="flex gap-2"><button onClick={() => {
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{String(provider.name)} <span className="font-normal text-slate-500">({String(provider.code)})</span></h3><p className="mt-1 text-xs text-slate-600">{String(provider.provider_type)} · {String(provider.environment)} · {String(provider.health_status)} · {provider.is_enabled ? 'enabled' : 'disabled'}</p><p className={`mt-1 text-xs font-semibold ${provider.environment === 'PRODUCTION' ? (provider.commercialSellApproved ? 'text-emerald-700' : 'text-rose-700') : 'text-slate-500'}`}>{provider.environment === 'PRODUCTION' ? (provider.commercialSellApproved ? 'Commercial SELL approval recorded' : 'Commercial SELL approval missing — production stays blocked') : 'Sandbox — approval gate bypassed for test traffic'}</p><p className="mt-1 text-xs text-slate-500">{JSON.stringify(provider.capabilities ?? {})}</p></div><div className="flex gap-2"><button onClick={() => {
             const caps = (provider.capabilities ?? {}) as Record<string, unknown>;
+            const storedApproval = (provider.commercialApproval ?? {}) as Partial<CommercialApprovalForm> & { permittedActivities?: string[]; approvedCountries?: string[]; settlementCurrencies?: string[] };
+            const toDate = (value?: string) => value ? new Date(value).toISOString().slice(0, 10) : '';
             setProviderForm({
               id: String(provider.id), code: String(provider.code), name: String(provider.name),
               providerType: String(provider.provider_type), environment: String(provider.environment),
               baseUrl: String(provider.base_url ?? ''), apiKey: '', apiSecret: '', webhookSecret: '',
+              transportConfig: JSON.stringify(provider.transportConfig ?? {}, null, 2),
               isEnabled: Boolean(provider.is_enabled),
               buybackCapabilitiesConfirmed: Boolean(caps.canQuote && caps.canVerify && caps.canRedeem && caps.canSettle && (caps.canWebhook || caps.canPollStatus)),
               capabilityAttestation: '',
+              commercialApproval: {
+                nigerianMerchantAccepted: storedApproval.nigerianMerchantAccepted ?? false,
+                apiAccessApproved: storedApproval.apiAccessApproved ?? false,
+                marketplaceResaleApproved: storedApproval.marketplaceResaleApproved ?? false,
+                legalReviewApproved: storedApproval.legalReviewApproved ?? false,
+                paymentProcessingApproved: storedApproval.paymentProcessingApproved ?? false,
+                permittedActivities: storedApproval.permittedActivities?.join(', ') ?? 'SELL',
+                approvedCountries: storedApproval.approvedCountries?.join(', ') ?? '',
+                settlementCurrencies: storedApproval.settlementCurrencies?.join(', ') ?? 'NGN',
+                providerConfirmationReference: storedApproval.providerConfirmationReference ?? '',
+                legalReviewReference: storedApproval.legalReviewReference ?? '',
+                paymentApprovalReference: storedApproval.paymentApprovalReference ?? '',
+                providerConfirmationDate: toDate(storedApproval.providerConfirmationDate),
+                reviewExpiresAt: toDate(storedApproval.reviewExpiresAt),
+              },
             });
           }} className="rounded border px-3 py-2 text-xs font-semibold">Edit config</button><button disabled={busy} onClick={() => void run(() => api.post(`/gift-card-trading/admin/providers/${provider.id}/test`), 'Provider test completed; review health and capability details.')} className="rounded border px-3 py-2 text-xs font-semibold disabled:opacity-50">Test connection</button><button disabled={busy} onClick={() => void run(() => api.post(`/gift-card-trading/admin/providers/${provider.id}/sync`), 'Provider catalogue sync completed. Synced items remain disabled until reviewed.')} className="rounded border px-3 py-2 text-xs font-semibold disabled:opacity-50">Sync catalogue</button></div></div>
           <p className="mt-2 text-xs text-slate-600">API key {provider.hasApiKey ? `stored ${String(provider.apiKeyMasked ?? '')}` : 'not stored'} · API secret {provider.hasApiSecret ? `stored ${String(provider.apiSecretMasked ?? '')}` : 'not stored'} · webhook secret {provider.hasWebhookSecret ? `stored ${String(provider.webhookSecretMasked ?? '')}` : 'not stored'}</p>
@@ -164,8 +223,40 @@ function GiftCardTradingAdmin() {
             <select value={providerForm.providerType} onChange={(e) => setProviderForm({ ...providerForm, providerType: e.target.value })} className="rounded border p-3 text-sm"><option value="BUYBACK_API">Buyback API</option><option value="RATE_DISCOVERY">Rate discovery only</option><option value="CONTROLLED_DESK">Manual review desk</option></select>
             <select value={providerForm.environment} onChange={(e) => setProviderForm({ ...providerForm, environment: e.target.value })} className="rounded border p-3 text-sm"><option value="SANDBOX">Sandbox</option><option value="PRODUCTION">Production</option></select>
             <input value={providerForm.baseUrl} onChange={(e) => setProviderForm({ ...providerForm, baseUrl: e.target.value })} placeholder="HTTPS provider API base URL" className="rounded border p-3 text-sm sm:col-span-2" />
+            <label className="text-xs text-slate-600 sm:col-span-2">Adapter transport settings (auth mode and endpoint path overrides; do not put credentials here)
+              <textarea value={providerForm.transportConfig} onChange={(e) => setProviderForm({ ...providerForm, transportConfig: e.target.value })} placeholder={'{\n  "authMode": "OAUTH2_CLIENT_CREDENTIALS",\n  "oauthTokenUrl": "https://auth.provider.example/oauth/token",\n  "paths": { "products": "/v2/products", "quotes": "/v2/quotes" }\n}'} className="mt-1 min-h-28 w-full rounded border p-3 font-mono text-xs" />
+            </label>
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={providerForm.buybackCapabilitiesConfirmed} onChange={(e) => setProviderForm({ ...providerForm, buybackCapabilitiesConfirmed: e.target.checked })} />I have verified the provider contract and its documentation confirms quoting, verification, customer-card buyback, final cash settlement, and signed webhook/polling capabilities.</label>
             {providerForm.buybackCapabilitiesConfirmed && <textarea required minLength={40} value={providerForm.capabilityAttestation} onChange={(e) => setProviderForm({ ...providerForm, capabilityAttestation: e.target.value })} placeholder="Record the contract/documentation references and settlement guarantee (audited; no secrets)." className="min-h-20 rounded border p-3 text-sm sm:col-span-2" />}
+            {providerForm.environment === 'PRODUCTION' && <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+              <p className="text-sm font-bold text-amber-950">Production commercial approval (required before enablement)</p>
+              <p className="text-xs text-amber-900">Only attest after checking source documents. These references are audit pointers, not uploaded evidence. Customer country support alone does not qualify a Nigerian merchant.</p>
+              <div className="grid gap-2 sm:grid-cols-2 text-xs">
+                {([
+                  ['nigerianMerchantAccepted', 'Provider accepts Windels as a Nigerian-registered merchant'],
+                  ['apiAccessApproved', 'Commercial API access explicitly approved'],
+                  ['marketplaceResaleApproved', 'Third-party marketplace activity explicitly allowed'],
+                  ['legalReviewApproved', 'Legal/compliance review completed'],
+                  ['paymentProcessingApproved', 'Payment and settlement route approved'],
+                ] as const).map(([key, label]) => <label key={key} className="flex items-center gap-2"><input type="checkbox" checked={providerForm.commercialApproval[key]} onChange={(e) => setProviderForm({ ...providerForm, commercialApproval: { ...providerForm.commercialApproval, [key]: e.target.checked } })} />{label}</label>)}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {([
+                  ['permittedActivities', 'Permitted Windels activities (SELL, BUY, EXCHANGE, BULK)'],
+                  ['approvedCountries', 'Approved countries (ISO-2)'],
+                  ['settlementCurrencies', 'Approved settlement currencies (ISO-4217)'],
+                ] as const).map(([key, label]) => <label key={key} className="text-xs">{label}<input value={providerForm.commercialApproval[key]} onChange={(e) => setProviderForm({ ...providerForm, commercialApproval: { ...providerForm.commercialApproval, [key]: e.target.value } })} placeholder="comma-separated" className="mt-1 block w-full rounded border p-2" /></label>)}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {([
+                  ['providerConfirmationReference', 'Provider email / contract reference'],
+                  ['legalReviewReference', 'Legal review reference'],
+                  ['paymentApprovalReference', 'Payment approval reference'],
+                ] as const).map(([key, label]) => <label key={key} className="text-xs">{label}<input value={providerForm.commercialApproval[key]} onChange={(e) => setProviderForm({ ...providerForm, commercialApproval: { ...providerForm.commercialApproval, [key]: e.target.value } })} className="mt-1 block w-full rounded border p-2" /></label>)}
+                <label className="text-xs">Provider confirmation date<input type="date" value={providerForm.commercialApproval.providerConfirmationDate} onChange={(e) => setProviderForm({ ...providerForm, commercialApproval: { ...providerForm.commercialApproval, providerConfirmationDate: e.target.value } })} className="mt-1 block w-full rounded border p-2" /></label>
+                <label className="text-xs">Review expiry (optional)<input type="date" value={providerForm.commercialApproval.reviewExpiresAt} onChange={(e) => setProviderForm({ ...providerForm, commercialApproval: { ...providerForm.commercialApproval, reviewExpiresAt: e.target.value } })} className="mt-1 block w-full rounded border p-2" /></label>
+              </div>
+            </div>}
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={providerForm.isEnabled} onChange={(e) => setProviderForm({ ...providerForm, isEnabled: e.target.checked })} />Enable provider only after approved capability attestation and sandbox verification.</label>
             <input type="password" autoComplete="new-password" value={providerForm.apiKey} onChange={(e) => setProviderForm({ ...providerForm, apiKey: e.target.value })} placeholder="API key (write-only)" className="rounded border p-3 text-sm" />
             <input type="password" autoComplete="new-password" value={providerForm.apiSecret} onChange={(e) => setProviderForm({ ...providerForm, apiSecret: e.target.value })} placeholder="Request signing secret" className="rounded border p-3 text-sm" />

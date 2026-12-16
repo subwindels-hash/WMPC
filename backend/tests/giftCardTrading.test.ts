@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createHmac } from 'node:crypto';
 import {
   computeQuoteBreakdown,
   formatMinor2,
@@ -19,13 +20,48 @@ import {
   type ProviderSecretsBundle,
 } from '../src/services/giftCardTrading/providerAdapter.js';
 import { mapPayoutProviderStatus } from '../src/services/giftCardTrading/payoutAdapter.js';
+import { isGiftCardTradingProviderApproved } from '../src/services/giftCardTrading/commercialApproval.js';
 
 const originalAccessSecret = process.env.JWT_ACCESS_SECRET;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   if (originalAccessSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
   else process.env.JWT_ACCESS_SECRET = originalAccessSecret;
+});
+
+describe('gift-card trading provider commercial eligibility', () => {
+  const approval = {
+    nigerianMerchantAccepted: true,
+    apiAccessApproved: true,
+    marketplaceResaleApproved: true,
+    legalReviewApproved: true,
+    paymentProcessingApproved: true,
+    permittedActivities: ['SELL'],
+    approvedCountries: ['US', 'GB'],
+    settlementCurrencies: ['NGN'],
+    providerConfirmationReference: 'signed-provider-contract-2026-01',
+    legalReviewReference: 'legal-review-file-123',
+    paymentApprovalReference: 'payment-approval-case-123',
+    providerConfirmationDate: '2026-10-01T12:00:00.000Z',
+    reviewExpiresAt: '2027-10-01T12:00:00.000Z',
+  };
+
+  it('blocks production buyback unless Windels merchant, API, activity, destination, legal and payment approvals are current', () => {
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: {} }, 'SELL', 'US')).toBe(false);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'SELL', 'US')).toBe(true);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'SELL', 'US', new Date(), 'NGN')).toBe(true);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'SELL', 'US', new Date(), 'USD')).toBe(false);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'SELL', 'CA')).toBe(false);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'EXCHANGE', 'US')).toBe(false);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: { ...approval, marketplaceResaleApproved: false } } }, 'SELL', 'US')).toBe(false);
+    expect(isGiftCardTradingProviderApproved({ environment: 'PRODUCTION', capabilities: { commercialApproval: approval } }, 'SELL', 'US', new Date('2028-01-01T00:00:00Z'))).toBe(false);
+  });
+
+  it('allows sandbox tests without production merchant attestations', () => {
+    expect(isGiftCardTradingProviderApproved({ environment: 'SANDBOX', capabilities: {} }, 'SELL', 'NG')).toBe(true);
+  });
 });
 
 describe('gift-card trade monetary arithmetic — decimal exact', () => {
@@ -97,6 +133,88 @@ describe('gift-card trading credential protection', () => {
     expect(JSON.stringify(clean)).not.toContain('AABBCCDD');
     expect(JSON.stringify(clean)).not.toContain('9988');
     expect(JSON.stringify(clean)).not.toContain('private');
+  });
+});
+
+describe('provider transport configuration', () => {
+  const makeProvider = (transportConfig: Record<string, unknown>) => ({
+    code: 'partner', provider_type: 'BUYBACK_API', environment: 'PRODUCTION',
+    base_url: 'https://api.partner.example', timeout_ms: 1000,
+    capabilities: { canQuote: true, canVerify: true, canRedeem: true, canSettle: true, transportConfig },
+  } as never);
+
+  it('supports provider-specific API key headers and safe path overrides', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      new Response(JSON.stringify({ message: 'ok' }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new RestBuybackProviderAdapter(makeProvider({
+      authMode: 'API_KEY_HEADER', apiKeyHeader: 'X-Partner-Key', signRequests: false,
+      paths: { health: '/v2/ping' },
+    }), { apiKey: 'partner-key', apiSecret: null, webhookSecret: null });
+    const health = await adapter.checkHealth();
+    expect(health.healthy).toBe(true);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.partner.example/v2/ping');
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({ 'X-Partner-Key': 'partner-key' });
+  });
+
+  it('obtains and caches an OAuth client-credentials token before calling the provider API', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'access-token-1', expires_in: 3600 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: 'ok' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new RestBuybackProviderAdapter(makeProvider({
+      authMode: 'OAUTH2_CLIENT_CREDENTIALS', oauthTokenUrl: 'https://auth.partner.example/oauth/token',
+      oauthAudience: 'giftcards', signRequests: false,
+    }), { apiKey: 'client-id', apiSecret: 'client-secret', webhookSecret: null });
+    const health = await adapter.checkHealth();
+    expect(health.healthy).toBe(true);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://auth.partner.example/oauth/token');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.partner.example/health');
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer access-token-1' });
+  });
+
+  it('rejects endpoint traversal and unresolved provider path templates before making a request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new RestBuybackProviderAdapter(makeProvider({ paths: { products: '/../secrets' } }), { apiKey: 'key', apiSecret: null, webhookSecret: null });
+    await expect(adapter.listSupportedProducts()).rejects.toMatchObject({ code: 'INVALID_PROVIDER_PATH_CONFIG' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('maps provider-specific catalog and quote response fields without a new order-service implementation', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: { cards: [{ sku: 'SKU-1', merchant: 'Steam', title: 'Steam US', market: { country: 'US', currency: 'USD' }, format: 'DIGITAL_CODE', limits: { min: 5, max: 500 } }] } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { fx: '1510.2500', ref: 'quote-1' } }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new RestBuybackProviderAdapter(makeProvider({
+      paths: { products: '/catalog/v3', quotes: '/rates/v2' },
+      requestFields: { quote: { externalProductCode: 'sku', cardAmount: 'face_value' } },
+      responseFields: {
+        catalogItemsPath: 'result.cards',
+        catalog: { externalProductCode: 'sku', brand: 'merchant', name: 'title', country: 'market.country', currency: 'market.currency', cardType: 'format', minValue: 'limits.min', maxValue: 'limits.max' },
+        quote: { exchangeRate: 'data.fx', providerQuoteRef: 'data.ref' },
+      },
+    }), { apiKey: 'key', apiSecret: null, webhookSecret: null });
+    await expect(adapter.listSupportedProducts()).resolves.toMatchObject([{ externalProductCode: 'SKU-1', brand: 'Steam', country: 'US', currency: 'USD', minValue: '5', maxValue: '500' }]);
+    const quote = await adapter.getQuote({ externalProductCode: 'SKU-1', brand: 'Steam', country: 'US', currency: 'USD', cardType: 'DIGITAL_CODE', cardAmount: '50' });
+    expect(quote).toMatchObject({ exchangeRate: '1510.2500', providerQuoteRef: 'quote-1' });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.partner.example/catalog/v3');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://api.partner.example/rates/v2');
+    expect(JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body))).toMatchObject({ sku: 'SKU-1', face_value: '50' });
+  });
+
+  it('supports provider-specific webhook header names, raw-body HMAC and nested event fields', () => {
+    const rawBody = JSON.stringify({ event_key: 'evt-1', kind: 'settled', payload: { ref: 'red-1', state: 'settled', settlement: { ref: 'set-1', amount: '1500.00' } } });
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac('sha256', 'webhook-secret').update(rawBody).digest('hex');
+    const adapter = new RestBuybackProviderAdapter(makeProvider({
+      webhook: { signatureHeader: 'x-acme-signature', timestampHeader: 'x-acme-time', signedMessage: 'RAW_BODY' },
+      responseFields: { webhook: { eventId: 'event_key', eventType: 'kind', dataPath: 'payload', providerReference: 'ref', providerStatus: 'state', settlementReference: 'settlement.ref', settlementAmountNgn: 'settlement.amount' } },
+    }), { apiKey: 'key', apiSecret: null, webhookSecret: 'webhook-secret' });
+    expect(adapter.verifyAndParseWebhook(rawBody, { 'x-acme-signature': signature, 'x-acme-time': timestamp })).toMatchObject({
+      eventId: 'evt-1', providerReference: 'red-1', providerStatus: 'settled', settlementReference: 'set-1', settlementAmountNgn: '1500.00', mappedStatus: 'SETTLED',
+    });
   });
 });
 
