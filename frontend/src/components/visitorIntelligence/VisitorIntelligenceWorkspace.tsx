@@ -2,17 +2,31 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
+import dynamic from 'next/dynamic';
 import type { RootState } from '@/store';
 import type { RangeLabel } from './types';
-import VisitorAnalyticsDashboard from './VisitorAnalyticsDashboard';
 import TrafficSourcesPanel from './TrafficSourcesPanel';
 import VisitorReportsPanel from './VisitorReportsPanel';
 import AnalyticsConfigPanel from './AnalyticsConfigPanel';
 import WhosOnlinePanel from './WhosOnlinePanel';
-import WorldVisitorMap from './WorldVisitorMap';
 import { fetchLiveMap, fetchOnline } from './visitorApi';
 import { useVisitorRealtime } from './useVisitorRealtime';
 import type { LiveMapData, OnlineSnapshot } from './types';
+
+// The two heaviest panels — the chart dashboard (recharts) and the world map
+// (d3-geo + topojson + the 110m world topology) — are split out of the shared
+// workspace chunk and loaded only when their tab opens. Five of the six
+// visitor routes never render both, so First Load JS drops the packages they
+// do not show; each panel keeps a same-size placeholder so the tab switch
+// cannot shift the layout while its chunk arrives.
+const VisitorAnalyticsDashboard = dynamic(
+  () => import('./VisitorAnalyticsDashboard'),
+  { ssr: false, loading: () => <div aria-busy="true" className="h-72 w-full animate-pulse rounded-lg bg-gray-200" /> },
+);
+const WorldVisitorMap = dynamic(
+  () => import('./WorldVisitorMap'),
+  { ssr: false, loading: () => <div aria-busy="true" className="h-80 w-full animate-pulse rounded-lg bg-gray-200" /> },
+);
 
 // One shared workspace used by every Visitor Intelligence page. Each page
 // passes its initial tab so the six nav items land on the same component

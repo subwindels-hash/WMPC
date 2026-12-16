@@ -86,3 +86,134 @@ Modified (phase 2 — image rollout): 40 component/route files across discovery,
 - The mobile React Native app pass is complete — see `mobile/PERFORMANCE_REPORT.md` (expo-image migration, connection-aware polling, search/pagination/checkout guards, low-end list tuning, on-device telemetry). Device-level startup/frame numbers still require a Firebase Test Lab / Maestro run since no emulator exists in this sandbox.
 - The web-vitals collector emits structured logs but the downstream aggregation (log pipeline → p75 dashboard) is an ops deployment task, not application code.
 - No production deployment performed.
+
+---
+
+# Phase 3 — Loading speed pass (2026-12-16, branch `arena/7f0538cc-wmpc`)
+
+Phase 2 made the pages small; Phase 3 makes them *arrive* fast: TTFB on every
+route, instant navigation feedback, cached repeat visits, and a smaller startup
+payload. All figures below are measured from production builds (`next build`)
+and real HTTP against `next start`; no estimates.
+
+## 3.1 What the measurements showed
+
+| Observation | Evidence |
+|---|---|
+| Every one of the 358 routes blocked its first byte on a synchronous backend round trip | Root layout `await fetchServerLocalization()` with `cache: 'no-store'` + `headers()` — cold TTFB paid the full `/localization/context` RTT (up to 1.5 s ceiling) on every render, first *and* repeat |
+| Exactly one route had a streaming fallback | `find src/app -name loading.tsx` → 1 (root). A client navigation to any dynamic route showed the previous page until the full RSC response arrived, and link prefetch had no shell to fetch |
+| Repeat/back navigations always re-rendered on the server | `experimental.staleTimes` unset → dynamic RSC payloads cached 0 s client-side |
+| Startup-optional surfaces rode the critical path | `Providers` statically imported MetaPixel, GoogleAds, TikTokPixel, GoogleAnalytics, VisitorTracker and RealtimeSync — their chunks were in First Load JS and fetched while the LCP image was still downloading (initial home HTML: 30 script tags) |
+| Tabbed dashboards shipped charts and maps they do not show | `/dashboard/admin` 297 kB First Load (recharts inside `FraudDashboard`, one of five tabs); 11 visitor-intelligence routes 359 kB each (recharts **and** d3-geo + topojson + the 110 m world topology, on tabs most visitors never open) |
+
+## 3.2 Changes and measured impact
+
+### 3.2.1 Root-layout localization micro-cache (`src/lib/localization/serverContext.ts`)
+The cache key is the exact set of header inputs the backend can vary on
+(cookie, accept-language, client IP, geo headers), so a hit is byte-identical
+to a fresh answer — correctness unchanged, TTFB drops to render-only. On top:
+30 s fresh TTL (zero network), stale-while-revalidate out to 5 min (a blip can
+never blank the storefront), 5 s negative cache (a dead API costs one probe per
+window, not one per page), and single-flight so N concurrent renders share one
+request. Verified end-to-end against a fake backend with a deliberate 250 ms
+delay:
+
+| | Before | After |
+|---|---|---|
+| Cold TTFB (first render per visitor key) | 250 ms + render | 270–320 ms (unchanged — one honest RTT) |
+| Warm TTFB (every later render in the window) | 250 ms + render | **21–48 ms** |
+| Backend calls across 10+ page requests, 4 visitor keys | 10+ | **4** (exactly one per key) |
+
+10 new unit tests (`tests/lib/localizationServerContext.test.ts`): warm-hit
+zero-network, concurrent single-flight, header-key isolation, TTL expiry,
+stale-while-revalidate, stale-survives-outage, negative cache, ok-without-currency,
+headers() failure soft-fail.
+
+### 3.2.2 Streaming loading boundaries on all 358 route segments
+- New `src/components/ui/RouteSkeleton.tsx` — server component, **zero client
+  JS**, `role="status"`/`aria-busy`, fixed-height blocks (CLS-safe), four
+  variants matching the shells the site has: `default`, `dashboard` (sidebar),
+  `article`, `form`.
+- New `scripts/generate-loading-fallbacks.mjs` (+ `npm run loading:generate` /
+  `loading:check`): writes `loading.tsx` for every segment that has a page and
+  no boundary (357 written, root already had one; hand-written boundaries are
+  never overwritten). Variant derives from the top-level segment so nested
+  routes inherit their shell.
+
+Effect: a client navigation paints the skeleton in the first response chunk
+instead of waiting for the full server render, and — because dynamic routes
+prefetch only up to the nearest loading boundary — every in-viewport link now
+has a cheap shell to prefetch. Server-rendered HTML is unchanged (the boundary
+only shows while its segment streams).
+
+### 3.2.3 Client router cache (`next.config.mjs`)
+`experimental.staleTimes: { dynamic: 30, static: 300 }` — back/forward and
+re-visits reuse the cached RSC payload for 30 s (static payloads 5 min).
+`router.refresh()` and mutations still bypass it.
+
+### 3.2.4 Startup-optional surfaces off the critical path (`Providers.tsx`)
+MetaPixel, GoogleAds, TikTokPixel, GoogleAnalytics, VisitorTracker and
+RealtimeSync are now `next/dynamic` (own chunks, absent from First Load JS)
+behind a new `src/components/layout/DeferredMount.tsx`: renders only after the
+window `load` event **and** an idle callback, so their download/evaluation can
+never compete with the LCP image, fonts or route JS. All are inert until a
+server-side switch + consent (pixels/analytics/tracker) or only need to beat
+the *next* notification, not the first paint (realtime socket + reconcile);
+`AuthSession` stays eager and already restores the signed-in UI. Measured:
+initial home HTML 30 → 27 script tags; the six chunks fetch after load.
+
+### 3.2.5 Heavy tabbed panels split out of First Load JS
+- `dashboard/admin/page.tsx`: `FraudDashboard` (recharts) → `next/dynamic`
+  with a same-size placeholder. **First Load 297 → 190 kB (−107 kB, −36%).**
+- `VisitorIntelligenceWorkspace`: `VisitorAnalyticsDashboard` (recharts) and
+  `WorldVisitorMap` (d3-geo + topojson-client + world-atlas topology) →
+  `next/dynamic`. **All 11 visitor routes 359 → 305 kB (−54 kB, −15%)** —
+  each route now downloads only the packages its default tab shows; the other
+  panels arrive when their tab is opened.
+- Home route JS 42.3 → 39.9 kB.
+
+### 3.2.6 Test pins updated for the new file type
+`googleAnalyticsSourcePins` route-prefix matchers (`isGoogleAds`,
+`isVisitorIntelligence`) now count only `page`/`layout`/`template` entry files
+under `app/` — a generated `loading.tsx` skeleton that merely lives in a route
+directory is shared UI, not that integration's code. Behaviour pins unchanged.
+
+## 3.3 Verification gates
+- `npm run build` — clean, 373 routes (same count as baseline).
+- `npm run typecheck` — clean. `npm run lint` — 0 errors, 0 warnings.
+- `npm test` — the only failures are the six that already fail on the untouched
+  base commit (site-catalog orphan `/email-verification-required`, pinned page
+  counts 353 vs 357, GlobalFooter EN_UI_COPY labels, a11y exception budget) —
+  verified by stashing all changes and re-running. One additionally-observed
+  failure (`googleAnalyticsTracker` "no777 in the payload") is a clock flake:
+  the assertion matches the current timestamp's milliseconds and passes on
+  re-run.
+- `npm run loading:check` / `tokens:check` / `ui:check` — pass. `routes:check`
+  fails on the base commit too (stale `pageRoutes.json`, pre-existing).
+- Production smoke on `next start` with a 250 ms-slow fake backend: cold/warm
+  TTFB and per-key call counts as in §3.2.1; home HTML 97.6 kB, 4 stylesheets,
+  27 script tags; zero server errors.
+
+## 3.4 Files changed (Phase 3)
+New: `src/components/ui/RouteSkeleton.tsx`, `src/components/layout/DeferredMount.tsx`,
+`scripts/generate-loading-fallbacks.mjs`, `tests/lib/localizationServerContext.test.ts`,
+357 × `src/app/**/loading.tsx`.
+
+Modified: `src/lib/localization/serverContext.ts` (micro-cache), `src/app/Providers.tsx`
+(deferred mounts), `next.config.mjs` (`staleTimes`), `src/app/dashboard/admin/page.tsx`
+and `src/components/visitorIntelligence/VisitorIntelligenceWorkspace.tsx` (dynamic
+panels), `tests/lib/googleAnalyticsSourcePins.test.ts` (entry-file matchers),
+`package.json` (`loading:generate`/`loading:check`).
+
+## 3.5 Honest caveats (Phase 3)
+- The shared First Load chunk grew ~1 kB on ~100 routes (the `next/dynamic`
+  runtime in `Providers`); it is paid back — and more — by the six chunks that
+  no longer download during startup, and by the −54/−107 kB route wins. The
+  build metric cannot express "fetched after window load"; the 27-vs-30 script
+  tags in the initial HTML can.
+- `staleTimes.dynamic: 30` means a back-navigation can show up to 30 s-old
+  server-rendered content. Redux state (cart, orders, profile) stays fresh
+  because it is client-owned; `router.refresh()` still forces a re-render.
+- No browser binary in this sandbox, so navigation-paint and prefetch behaviour
+  is evidenced by Next.js loading-boundary semantics + the HTTP smoke, not a
+  recorded session. Field LCP/INP remains the Phase 2 web-vitals pipeline's job.

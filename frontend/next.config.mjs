@@ -28,6 +28,15 @@ const nextConfig = {
     // Inline critical CSS (no extra round trip) and de-duplicate
     // stylesheet loads across navigations.
     optimizeCss: true,
+    // Client router cache: a dynamic RSC payload (every route is dynamic —
+    // the root layout resolves per-visitor localization) may be reused for
+    // 30 s, so back/forward and re-visits paint from cache instead of
+    // waiting on a fresh server render. Static payloads keep the 5-minute
+    // default. Mutations that call router.refresh() still bypass it.
+    staleTimes: {
+      dynamic: 30,
+      static: 300,
+    },
     // Next.js 15 memory optimization: drops intermediate webpack AST/source
     // caches between build phases across the 324-page App Router graph.
     webpackMemoryOptimizations: true,
