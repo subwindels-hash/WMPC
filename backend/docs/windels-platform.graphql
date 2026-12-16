@@ -920,6 +920,7 @@ enum ServiceProvider {
   AIRALO
   TRUPHONE
   RELOADLY
+  HEROSMS
 }
 
 enum ShipmentStatus {
@@ -18473,6 +18474,8 @@ type Query {
   nigerianService_adminGetAiraloConfig: JSON
   """GET /api/v1/ng/admin/providers/gds · operationId `nigerianService_adminGetGdsConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminGetGdsConfig: JSON
+  """GET /api/v1/ng/admin/providers/herosms · operationId `nigerianService_adminGetHerosmsConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  nigerianService_adminGetHerosmsConfig: JSON
   """GET /api/v1/ng/admin/providers/reloadly · operationId `nigerianService_adminGetReloadlyConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminGetReloadlyConfig: JSON
   """GET /api/v1/ng/admin/providers/truphone · operationId `nigerianService_adminGetTruphoneConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -21124,6 +21127,10 @@ type Mutation {
   nigerianService_adminSaveGdsConfig(input: JSON!): JSON
   """POST /api/v1/ng/admin/providers/gds/test · operationId `nigerianService_adminTestGds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminTestGds(input: JSON!): JSON
+  """PUT /api/v1/ng/admin/providers/herosms · operationId `nigerianService_adminSaveHerosmsConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  nigerianService_adminSaveHerosmsConfig(input: JSON!): JSON
+  """POST /api/v1/ng/admin/providers/herosms/test · operationId `nigerianService_adminTestHerosms` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  nigerianService_adminTestHerosms(input: JSON!): JSON
   """PUT /api/v1/ng/admin/providers/reloadly · operationId `nigerianService_adminSaveReloadlyConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   nigerianService_adminSaveReloadlyConfig(input: JSON!): JSON
   """POST /api/v1/ng/admin/providers/reloadly/test · operationId `nigerianService_adminTestReloadly` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

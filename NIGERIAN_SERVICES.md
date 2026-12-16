@@ -2,7 +2,7 @@
 
 ## Status
 
-The catalog and transaction core plus VTPass, Twilio, Vonage, Airalo, and 1GLOBAL Connect (Truphone) adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
+The catalog and transaction core plus VTPass, Twilio, Vonage, Airalo, 1GLOBAL Connect (Truphone), Reloadly (international top-up), GDS, and HeroSMS (OTP activations and virtual numbers) adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
 
 ## Supported service contracts
 
@@ -55,6 +55,7 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 | `POST` | `/api/v1/ng/admin/providers/vonage/test` | Admin | Test Vonage account authentication |
 | `GET/PUT/POST` | `/api/v1/ng/admin/providers/airalo[ /test]` | Admin | Airalo encrypted configuration and balance test |
 | `GET/PUT/POST` | `/api/v1/ng/admin/providers/truphone[ /test]` | Admin | 1GLOBAL encrypted configuration and catalogue test |
+| `GET/PUT/POST` | `/api/v1/ng/admin/providers/herosms[ /test]` | Admin | HeroSMS encrypted configuration and balance test |
 | `GET/POST` | `/api/v1/ng/admin/reconciliation[ /run]` | Admin | Pending-order dashboard and immediate reconciliation sweep |
 
 ## Money-safety contract
@@ -484,3 +485,37 @@ Unsupported optional provider operations fail before money movement with
 restricted to fulfilled eSIM orders, and top-up/refund declarations are pinned
 to real adapter methods. Operational guidance:
 `docs/ops/nigerian-service-capability-runbook.md`.
+
+## Update 2026-12-15 — HeroSMS provider (OTP activations and virtual numbers)
+
+`herosms.provider.ts` + `herosms.config.ts` add a fail-closed HeroSMS adapter
+registered as `HEROSMS` with declared capabilities `OTP_VERIFY`,
+`NUMBER_SEARCH`, `NUMBER_RELEASE` (products: `VIRTUAL_NUMBER`, `OTP`).
+
+- Purchase creates an activation through the v1 API (`POST /activations`,
+  `Authorization: ApiKey`), pins the country through an embedded ISO-to-provider
+  country-id table (202 entries; unsupported codes fail closed with
+  `HEROSMS_COUNTRY_UNSUPPORTED`), and never guesses a service code — the
+  catalog `productCode` must match `^[a-z]{2,4}$`.
+- Transport failures during purchase return `PROCESSING` with
+  `HEROSMS-UNCERTAIN-<orderId>` for the reconciliation sweep; definite provider
+  rejections return `FAILED` with the payload retained so the wallet refund
+  claim runs.
+- Status polling uses the legacy text endpoint (`getStatus`), mapped by service
+  type: a virtual-number activation settles on first allocation, an OTP
+  activation stays `PROCESSING` until the customer confirms the code through
+  `POST /ng/orders/:id/verify-otp` (`GET /activations/{id}/otp/last`).
+- Number search and release call the v1 offers and DELETE endpoints; release
+  refuses `OTP_RECEIVED` and fails closed with `HEROSMS_NUMBER_RELEASE_FAILED`.
+- Admin endpoints `GET/PUT /api/v1/ng/admin/providers/herosms` and
+  `POST /api/v1/ng/admin/providers/herosms/test`; the API key is sealed in the
+  vault at `nigerian.provider.herosms.api_key` with the `HEROSMS_API_KEY`
+  environment fallback. The super-admin configuration hub carries a matching
+  `herosms` descriptor and the NG-services admin page a HeroSMS card.
+- Certification is balance-only (`NG_CERT_HEROSMS_API_KEY`); the activation
+  purchase is a permanent mutation-policy skip and evidence flows into a
+  separate `nigeria-herosms` slice.
+
+Verification: `tests/herosmsProvider.test.ts` — 16 tests over validation,
+status normalisation, purchase/OTP/search/release/health paths, failure
+mapping and service/controller/route wiring.

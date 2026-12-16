@@ -36,6 +36,7 @@ interface VonageConfig {
 }
 interface AiraloConfig { enabled: boolean; environment: 'sandbox' | 'production'; timeoutMs: number; brandSettingsName?: string; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; baseUrl: string }
 interface TruphoneConfig { enabled: boolean; timeoutMs: number; activationMode: 'first_usage' | 'immediate'; configured: boolean; hasClientId: boolean; hasClientSecret: boolean; hasWebhookUsername: boolean; hasWebhookPassword: boolean; apiBase: string; webhookUrl?: string }
+interface HerosmsConfig { enabled: boolean; timeoutMs: number; configured: boolean; hasApiKey: boolean }
 
 const SERVICE_TYPES = [
   'AIRTIME', 'DATA', 'VTU', 'ELECTRICITY', 'WATER', 'GAS', 'CABLE_TV', 'INTERNET',
@@ -43,7 +44,7 @@ const SERVICE_TYPES = [
   'BANK_WITHDRAWAL', 'VIRTUAL_NUMBER', 'VOIP', 'SMS', 'OTP', 'WHATSAPP', 'EMAIL',
   'ESIM', 'USAGE_MONITORING',
 ];
-const PROVIDERS = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'];
+const PROVIDERS = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY', 'HEROSMS'];
 
 function NgServices() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
@@ -115,12 +116,16 @@ function NgServices() {
         }),
     ));
   }
-  useEffect(() => { load(); loadReloadly(); loadGds(); loadAirlines(); }, []);
+  useEffect(() => { load(); loadReloadly(); loadGds(); loadAirlines(); loadHerosms(); }, []);
 
   const [reloadly, setReloadly] = useState<{ enabled: boolean; environment: string; configured: boolean } | null>(null);
   const [reloadlyLoading, setReloadlyLoading] = useState(true);
   const [reloadlyError, setReloadlyError] = useState('');
   const [reloadlyForm, setReloadlyForm] = useState({ enabled: true, environment: 'sandbox', clientId: '', clientSecret: '' });
+  const [herosms, setHerosms] = useState<HerosmsConfig | null>(null);
+  const [herosmsLoading, setHerosmsLoading] = useState(true);
+  const [herosmsError, setHerosmsError] = useState('');
+  const [herosmsForm, setHerosmsForm] = useState({ enabled: true, apiKey: '' });
   const [airlines, setAirlines] = useState<Array<{ id: number; code: string; name: string; country_code: string }>>([]);
   const [airlinesError, setAirlinesError] = useState('');
   const [gds, setGds] = useState<{ enabled: boolean; environment: string; configured: boolean; baseUrl: string } | null>(null);
@@ -156,6 +161,36 @@ function NgServices() {
       toast(res.data?.data?.message || 'Configuration check only; no provider connection was tested.');
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Reloadly test failed');
+    }
+  }
+  async function loadHerosms() {
+    setHerosmsError('');
+    setHerosmsLoading(true);
+    try {
+      const res = await api.get('/ng/admin/providers/herosms');
+      setHerosms(res.data?.data ?? null);
+    } catch (err: any) {
+      setHerosms(null);
+      setHerosmsError(err?.response?.data?.error?.message || 'HeroSMS configuration could not be loaded.');
+    } finally {
+      setHerosmsLoading(false);
+    }
+  }
+  async function saveHerosms() {
+    try {
+      await api.put('/ng/admin/providers/herosms', { ...herosmsForm, timeoutMs: 10000 });
+      toast.success('HeroSMS configuration saved');
+      loadHerosms();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to save HeroSMS configuration');
+    }
+  }
+  async function testHerosms() {
+    try {
+      const res = await api.post('/ng/admin/providers/herosms/test');
+      toast(res.data?.data?.message || 'HeroSMS balance request completed.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'HeroSMS test failed');
     }
   }
   async function loadGds() {
@@ -328,7 +363,7 @@ function NgServices() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Other services — super admin</h1>
-        {loadErrors.length > 0 && <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Some data feeds could not be loaded: {loadErrors.join(', ')}. <button type="button" onClick={() => { void load(); void loadReloadly(); void loadGds(); void loadAirlines(); }} className="font-semibold underline">Retry all</button></div>}
+        {loadErrors.length > 0 && <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Some data feeds could not be loaded: {loadErrors.join(', ')}. <button type="button" onClick={() => { void load(); void loadReloadly(); void loadGds(); void loadAirlines(); void loadHerosms(); }} className="font-semibold underline">Retry all</button></div>}
         <p className="text-sm text-gray-500">Enable/disable services, set pricing/markup, monitor usage & transactions.</p>
       </div>
 
@@ -512,6 +547,19 @@ function NgServices() {
           <input placeholder="Client secret" type="password" value={reloadlyForm.clientSecret} onChange={(e) => setReloadlyForm({ ...reloadlyForm, clientSecret: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
           <button onClick={saveReloadly} className="rounded bg-black px-3 py-1.5 text-xs text-white">Save</button>
           <button onClick={testReloadly} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Check configuration</button>
+        </div>
+      </Card>
+
+      <Card title="HeroSMS — OTP activations and virtual numbers">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex items-center gap-2 text-xs text-gray-500"><span>Status: {herosms ? `${herosms.enabled ? 'enabled' : 'disabled'} · ${herosms.configured ? 'credentials set' : 'API key not configured'}` : herosmsError ? 'unavailable' : herosmsLoading ? 'loading…' : 'not configured'}</span>{herosmsError && <button type="button" onClick={() => void loadHerosms()} className="font-semibold underline">Retry</button>}</div>
+          {herosmsError && <p role="alert" className="text-xs text-red-700">{herosmsError}</p>}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={herosmsForm.enabled} onChange={(e) => setHerosmsForm({ ...herosmsForm, enabled: e.target.checked })} /> Enabled
+          </label>
+          <input placeholder={`API key ${herosms?.hasApiKey ? '(stored)' : ''}`} type="password" autoComplete="new-password" value={herosmsForm.apiKey} onChange={(e) => setHerosmsForm({ ...herosmsForm, apiKey: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
+          <button onClick={saveHerosms} className="rounded bg-black px-3 py-1.5 text-xs text-white">Save</button>
+          <button onClick={testHerosms} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Test balance</button>
         </div>
       </Card>
 

@@ -67,6 +67,9 @@ router.post('/admin/providers/gds/test', requireRoles('ADMIN', 'SUPER_ADMIN'), n
 router.get('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetReloadlyConfig);
 router.put('/admin/providers/reloadly', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveReloadlyConfig);
 router.post('/admin/providers/reloadly/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestReloadly);
+router.get('/admin/providers/herosms', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminGetHerosmsConfig);
+router.put('/admin/providers/herosms', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminSaveHerosmsConfig);
+router.post('/admin/providers/herosms/test', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminTestHerosms);
 router.get('/admin/reconciliation', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminReconciliationDashboard);
 router.post('/admin/reconciliation/run', requireRoles('ADMIN', 'SUPER_ADMIN'), ngController.adminRunReconciliation);
 

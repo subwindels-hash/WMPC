@@ -94,6 +94,10 @@ const ACCESSORS: Record<string, ModuleAccessor> = {
     getPublic: async () => maskPair(await (await import('../nigeria-providers/gds.config.js')).loadConfig()),
     save: async (actorId, input) => (await import('../nigeria-providers/gds.config.js')).saveConfig(actorId, input),
   },
+  herosms: {
+    getPublic: async () => asRecord(await (await import('../nigeria-providers/herosms.config.js')).getHerosmsPublicConfig()),
+    save: async (actorId, input) => (await import('../nigeria-providers/herosms.config.js')).saveHerosmsConfig(actorId, input as never),
+  },
   whatsapp: {
     getPublic: async () => asRecord(await (await import('../whatsapp/whatsApp.config.service.js')).getWhatsAppPublicConfig()),
     save: async (actorId, input) => (await import('../whatsapp/whatsApp.config.service.js')).saveWhatsAppConfig(input as never, actorId),

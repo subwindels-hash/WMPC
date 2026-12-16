@@ -6701,6 +6701,18 @@ class WmpcOperations:
         """POST /api/v1/ng/admin/providers/gds/test · operationId: nigerianService_adminTestGds · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ng/admin/providers/gds/test", body=body)
 
+    def nigerianService_adminGetHerosmsConfig(self) -> object:
+        """GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ng/admin/providers/herosms")
+
+    def nigerianService_adminSaveHerosmsConfig(self, body: object) -> object:
+        """PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/ng/admin/providers/herosms", body=body)
+
+    def nigerianService_adminTestHerosms(self, body: object) -> object:
+        """POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ng/admin/providers/herosms/test", body=body)
+
     def nigerianService_adminGetReloadlyConfig(self) -> object:
         """GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ng/admin/providers/reloadly")

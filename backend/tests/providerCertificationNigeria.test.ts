@@ -45,6 +45,7 @@ const NG_CERT_VARS = [
   'NG_CERT_VONAGE_API_KEY', 'NG_CERT_VONAGE_API_SECRET', 'NG_CERT_AIRALO_CLIENT_ID', 'NG_CERT_AIRALO_CLIENT_SECRET',
   'NG_CERT_AIRALO_ENVIRONMENT', 'NG_CERT_AIRALO_ICCID', 'NG_CERT_TRUPHONE_CLIENT_ID', 'NG_CERT_TRUPHONE_CLIENT_SECRET',
   'NG_CERT_TRUPHONE_SUBSCRIPTION_ID', 'NG_CERT_RELOADLY_CLIENT_ID', 'NG_CERT_RELOADLY_CLIENT_SECRET',
+  'NG_CERT_HEROSMS_API_KEY',
 ];
 
 beforeEach(() => {
@@ -56,7 +57,7 @@ describe('Nigerian services certification harness', () => {
     const { ctx, recorded } = harness();
     await certifyNigeria(ctx);
 
-    for (const provider of ['vtpass', 'twilio', 'vonage', 'airalo', 'truphone', 'reloadly']) {
+    for (const provider of ['vtpass', 'twilio', 'vonage', 'airalo', 'truphone', 'reloadly', 'herosms']) {
       const row = recorded.find((entry) => entry.check === `nigeria.${provider}.configuration`);
       expect(row, `${provider} configuration check missing`).toBeDefined();
       expect(row!.status).toBe('failed');
@@ -76,7 +77,7 @@ describe('Nigerian services certification harness', () => {
 
     // Guard the guard: if a new operation is added to a provider's capability
     // list without an evidence mapping, the harness must go red.
-    const advertised = (['TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE'] as const)
+    const advertised = (['TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'HEROSMS'] as const)
       .flatMap((provider) => providerOperationCapabilities(provider));
     expect(advertised.length).toBeGreaterThan(0);
     for (const operation of advertised) expect(PROVIDER_OPERATIONS).toContain(operation);
@@ -133,6 +134,7 @@ describe('Nigerian services certification harness', () => {
       'nigeria.vonage.number-provision-release',
       'nigeria.airalo.order-issue',
       'nigeria.reloadly.topup',
+      'nigeria.herosms.number-provision-release',
     ]) {
       const row = recorded.find((entry) => entry.check === mutating);
       expect(row, `${mutating} must be recorded`).toBeDefined();

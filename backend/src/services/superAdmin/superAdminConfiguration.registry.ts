@@ -194,6 +194,18 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     ],
   },
   {
+    id: 'herosms',
+    label: 'HeroSMS (OTP activations)',
+    group: 'connectivity',
+    purpose: 'OTP receipt activations and virtual numbers; the API key is sealed in the vault and can fall back to HEROSMS_API_KEY.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'vault', secretKey: 'nigerian.provider.herosms.api_key', envVar: 'HEROSMS_API_KEY', required: true },
+    ],
+    fields: [ENABLED_FIELD, TIMEOUT_FIELD],
+    advancedHref: '/dashboard/admin/ng-services',
+    advancedLabel: 'Nigerian services provider settings',
+  },
+  {
     id: 'gds',
     label: 'GDS (gift-card marketplace)',
     group: 'commerce',

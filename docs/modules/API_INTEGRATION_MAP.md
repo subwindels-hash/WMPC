@@ -44,7 +44,8 @@ Why (cross-cutting): the Payment Intent Engine (`paymentIntentEngine.service.ts`
 | 9 | Airalo API | `partners-api.airalo.com` | eSIM package browse (authoritative pricing), purchase, usage/balance, QR/LPA install instructions. | ✅ Adapter: `airalo.provider.ts` |
 | 10 | 1GLOBAL (Truphone) API | `api.1global.com` | Second eSIM provider + virtual numbers (VoIP). | ✅ Adapter: `truphone.provider.ts` |
 | 11 | Reloadly API | `auth.reloadly.com`, `topups.reloadly.com`, `giftcards.reloadly.com` | Gift-card mall: browse brands/facets/products, quotes, purchase, catalog sync (external gift-card marketplace, Session 35). | ✅ Adapter + admin provider management (`EXTERNAL_GIFT_CARD_MARKETPLACE.md`) |
-| 12 | Amadeus API | `test.api.amadeus.com` | Flight booking (airlines/routes/flight search inside Nigerian services catalog). | ⚠️ Adapter present, needs live credentials |
+| 12 | HeroSMS API | `hero-sms.com` | OTP receipt activations and virtual numbers: buy an activation per service/country, confirm the received code, release unused numbers. Fail-closed country table and balance-only certification. | ✅ Adapter: `services/nigeria-providers/herosms.provider.ts` (+ admin config/test endpoints) |
+| 13 | Amadeus API | `test.api.amadeus.com` | Flight booking (airlines/routes/flight search inside Nigerian services catalog). | ⚠️ Adapter present, needs live credentials |
 
 Why: this turns WMPC from "just a marketplace" into the Nigerian services super-app. All purchases go through the wallet + idempotency-key + deterministic reference (`NGSVC-{orderId}`) money-safety contract, and provider webhooks at `POST /api/v1/ng/webhooks/:provider` are signature-verified. Each provider is fail-closed: until encrypted credentials are configured and sandbox/UAT certified, the catalog entry is disabled — the platform never half-runs a provider.
 
@@ -52,8 +53,8 @@ Why: this turns WMPC from "just a marketplace" into the Nigerian services super-
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 13 | Meta WhatsApp Cloud API | `graph.facebook.com` | WhatsApp commerce channel: send text/media/template/button messages, fetch media, receive inbound messages + status callbacks. One catalog/cart/payment engine — WhatsApp is only an adapter. | ✅ Full adapter: `services/whatsapp/**` (gateway, identity, cart, shopping, assistant, care, webhook) — `WHATSAPP_COMMERCE.md` |
-| 14 | Telegram Bot API | `api.telegram.org` | Telegram commerce channel: bot messages, inline queries, Mini App (reuses WMPC frontend), payment initiation. | ✅ Adapter: `services/telegram/**` — `TELEGRAM_COMMERCE.md` |
+| 14 | Meta WhatsApp Cloud API | `graph.facebook.com` | WhatsApp commerce channel: send text/media/template/button messages, fetch media, receive inbound messages + status callbacks. One catalog/cart/payment engine — WhatsApp is only an adapter. | ✅ Full adapter: `services/whatsapp/**` (gateway, identity, cart, shopping, assistant, care, webhook) — `WHATSAPP_COMMERCE.md` |
+| 15 | Telegram Bot API | `api.telegram.org` | Telegram commerce channel: bot messages, inline queries, Mini App (reuses WMPC frontend), payment initiation. | ✅ Adapter: `services/telegram/**` — `TELEGRAM_COMMERCE.md` |
 
 Why: meet customers in the apps they already live in. Both channels require Webhook URLs (HTTPS) registered with the provider, signature/idempotency handling on `webhook.service`, and identity federation (`IdentityFederation` provider='whatsapp'/'telegram') mapping channel users to WMPC accounts.
 
@@ -61,8 +62,8 @@ Why: meet customers in the apps they already live in. Both channels require Webh
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 15 | SMTP (email) | Any SMTP (`.env`: SMTP_HOST/PORT/USER/PASS, EMAIL_FROM) | Order confirmations, receipts, OTPs, subscription renewals, gift-card delivery, admin alerts. Swappable transport (SMTP/SES/SendGrid) via nodemailer. | ✅ `utils/email.ts` (Ethereal placeholder in dev) |
-| 16 | SMS API | Any HTTP SMS provider (`.env`: SMS_API_URL/KEY/SENDER) | Delivery/fulfilment notifications, OTP fallback, service-fulfilment SMS (numbers, eSIM credentials). No-op with a log line in dev. | ✅ `utils` + notification worker (channel='SMS') |
+| 16 | SMTP (email) | Any SMTP (`.env`: SMTP_HOST/PORT/USER/PASS, EMAIL_FROM) | Order confirmations, receipts, OTPs, subscription renewals, gift-card delivery, admin alerts. Swappable transport (SMTP/SES/SendGrid) via nodemailer. | ✅ `utils/email.ts` (Ethereal placeholder in dev) |
+| 17 | SMS API | Any HTTP SMS provider (`.env`: SMS_API_URL/KEY/SENDER) | Delivery/fulfilment notifications, OTP fallback, service-fulfilment SMS (numbers, eSIM credentials). No-op with a log line in dev. | ✅ `utils` + notification worker (channel='SMS') |
 
 Why: the notification engine fans out to IN_APP / EMAIL / SMS / PUSH / WHATSAPP; without at least email+SMS, order and wallet events are in-app only.
 
@@ -70,9 +71,9 @@ Why: the notification engine fans out to IN_APP / EMAIL / SMS / PUSH / WHATSAPP;
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 17 | WMPC Native AI inference | WMPC-private Ollama only (`WMPC_AI_BASE_URL`, `WMPC_AI_MODEL`) | Native AI Agent planning, grounded answers, tool use, RAG, workflows and delegation. Public inference hosts and external AI-provider keys are rejected. | ✅ Runtime: `aiInference.service.ts` + `aiAgentRuntime.service.ts` |
-| 18 | Speech-to-Text | `.env`: AI_STT_API_URL / KEY (Whisper-compatible) | Voice search + WhatsApp/Telegram voice shopping: transcribe audio → product search. Fails closed to no transcription when unset. | ✅ Seam: `voiceSearch.service.ts` |
-| 19 | Meilisearch API | `.env`: MEILISEARCH_URL / API_KEY / INDEX | Optional relevance-first search backend (typographic tolerance, faceting). PostgreSQL full-text is the default + authoritative filter layer; Meilisearch is an enhancement. | ✅ Seam: `searchBackends/` router |
+| 18 | WMPC Native AI inference | WMPC-private Ollama only (`WMPC_AI_BASE_URL`, `WMPC_AI_MODEL`) | Native AI Agent planning, grounded answers, tool use, RAG, workflows and delegation. Public inference hosts and external AI-provider keys are rejected. | ✅ Runtime: `aiInference.service.ts` + `aiAgentRuntime.service.ts` |
+| 19 | Speech-to-Text | `.env`: AI_STT_API_URL / KEY (Whisper-compatible) | Voice search + WhatsApp/Telegram voice shopping: transcribe audio → product search. Fails closed to no transcription when unset. | ✅ Seam: `voiceSearch.service.ts` |
+| 20 | Meilisearch API | `.env`: MEILISEARCH_URL / API_KEY / INDEX | Optional relevance-first search backend (typographic tolerance, faceting). PostgreSQL full-text is the default + authoritative filter layer; Meilisearch is an enhancement. | ✅ Seam: `searchBackends/` router |
 
 Why: WMPC-native AI, voice/image search and the AI care workforce improve marketplace access and conversion. The core Agent stays inside WMPC and degrades explicitly when private Ollama is unavailable.
 
@@ -100,10 +101,10 @@ certification exist.
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
-| 20 | AWS S3 | `.env`: AWS_* / AWS_S3_BUCKET | Product images, chat attachments, delivery proofs, gift-card artwork. Local `FILE_STORAGE_DIR` is the dev fallback (`/uploads`). | ✅ S3 adapter; local default |
-| 21 | Live-stream ingest/playback | `.env`: STREAM_INGEST_BASE_URL / STREAM_PLAYBACK_BASE_URL / STREAM_INGEST_SECRET (e.g. Mux, Cloudflare Stream) | Livestream commerce (Step 19): mint per-stream RTMP publish keys + playback URLs, HLS delivery. Placeholder URL used in dev with provider='placeholder'. | ✅ Seam: `livestream.service.ts` |
-| 22 | Redis | `.env`: REDIS_URL | BullMQ queues (notifications, subscriptions, events, escrow, fraud scans, sweeps, financial event bus), rate limiting, socket adapter. Optional in dev (queue layer degrades with warnings), required for production background jobs. | ✅ `queue/queue.ts` + 8 workers |
-| 23 | WINDELS AI OS (M2M) | `app.windels.com` gateway / docs `windels.openapi.yaml` | The sister AI OS consumes WMPC for commerce/financial execution — WMPC is the authoritative side; see §2.2. | ✅ Gateway + SDK |
+| 21 | AWS S3 | `.env`: AWS_* / AWS_S3_BUCKET | Product images, chat attachments, delivery proofs, gift-card artwork. Local `FILE_STORAGE_DIR` is the dev fallback (`/uploads`). | ✅ S3 adapter; local default |
+| 22 | Live-stream ingest/playback | `.env`: STREAM_INGEST_BASE_URL / STREAM_PLAYBACK_BASE_URL / STREAM_INGEST_SECRET (e.g. Mux, Cloudflare Stream) | Livestream commerce (Step 19): mint per-stream RTMP publish keys + playback URLs, HLS delivery. Placeholder URL used in dev with provider='placeholder'. | ✅ Seam: `livestream.service.ts` |
+| 23 | Redis | `.env`: REDIS_URL | BullMQ queues (notifications, subscriptions, events, escrow, fraud scans, sweeps, financial event bus), rate limiting, socket adapter. Optional in dev (queue layer degrades with warnings), required for production background jobs. | ✅ `queue/queue.ts` + 8 workers |
+| 24 | WINDELS AI OS (M2M) | `app.windels.com` gateway / docs `windels.openapi.yaml` | The sister AI OS consumes WMPC for commerce/financial execution — WMPC is the authoritative side; see §2.2. | ✅ Gateway + SDK |
 
 ---
 
@@ -157,7 +158,7 @@ Why: one generated contract drives every client; drift guards (`openapi:check`, 
 |---|---|---|
 | 1. Core commerce | Paystack + Flutterwave (sandbox → live), SMTP email, Redis | Nothing sells, emails receipts, or runs background jobs without these |
 | 2. Money safety | PayPal + Stripe + Blockonomics, webhook IDs, payout/settlement config | Multi-currency + refund/chargeback paths |
-| 3. Nigeria services | VTPass, Twilio (or Vonage), Airalo, 1GLOBAL, Reloadly, Amadeus | Revenue-diversifying VAS module; each is individually fail-closed |
+| 3. Nigeria services | VTPass, Twilio (or Vonage), Airalo, 1GLOBAL, Reloadly, HeroSMS, Amadeus | Revenue-diversifying VAS module; each is individually fail-closed |
 | 4. Channels | WhatsApp Cloud API, Telegram Bot API + webhook URLs (public HTTPS) | Reach customers where they chat |
 | 5. Differentiation | WMPC-private Ollama AI, STT (voice search), Meilisearch, live-stream ingest | AI + search conversion uplift; all degrade gracefully |
 | 6. Infra | S3 (uploads/CDN), Redis HA, event-bus consumers | Scale + durability |

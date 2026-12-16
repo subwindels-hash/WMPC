@@ -6706,6 +6706,18 @@ public sealed class WmpcOperations
     public Task<object?> NigerianServiceAdminTestGds(object? body) =>
         _client.Request("POST", "/api/v1/ng/admin/providers/gds/test", body: body);
 
+    /// <summary>GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminGetHerosmsConfig() =>
+        _client.Request("GET", "/api/v1/ng/admin/providers/herosms");
+
+    /// <summary>PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminSaveHerosmsConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/ng/admin/providers/herosms", body: body);
+
+    /// <summary>POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NigerianServiceAdminTestHerosms(object? body) =>
+        _client.Request("POST", "/api/v1/ng/admin/providers/herosms/test", body: body);
+
     /// <summary>GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NigerianServiceAdminGetReloadlyConfig() =>
         _client.Request("GET", "/api/v1/ng/admin/providers/reloadly");

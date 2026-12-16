@@ -8,8 +8,9 @@ import { vonageProvider } from './vonage.provider.js';
 import { airaloProvider } from './airalo.provider.js';
 import { truphoneProvider } from './truphone.provider.js';
 import { reloadlyProvider } from './reloadly.provider.js';
+import { herosmsProvider } from './herosms.provider.js';
 
-export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY'] as const;
+export const NIGERIAN_PROVIDER_NAMES = ['SANDBOX', 'VTPASS', 'TWILIO', 'VONAGE', 'AIRALO', 'TRUPHONE', 'RELOADLY', 'HEROSMS'] as const;
 
 export const PROVIDER_OPERATIONS = [
   'OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE', 'ESIM_PACKAGES',
@@ -25,6 +26,7 @@ const OPERATION_CAPABILITIES: Record<ServiceProvider, readonly ProviderOperation
   AIRALO: ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'PROVIDER_REFUND'],
   TRUPHONE: ['ESIM_PACKAGES', 'ESIM_USAGE', 'ESIM_INSTRUCTIONS', 'RESOURCE_TOP_UP'],
   RELOADLY: [],
+  HEROSMS: ['OTP_VERIFY', 'NUMBER_SEARCH', 'NUMBER_RELEASE'],
 };
 
 const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
@@ -35,6 +37,7 @@ const CAPABILITIES: Record<ServiceProvider, readonly string[] | '*'> = {
   AIRALO: ['ESIM', 'DATA'],
   TRUPHONE: ['ESIM'],
   RELOADLY: ['INTERNATIONAL_AIRTIME'],
+  HEROSMS: ['VIRTUAL_NUMBER', 'OTP'],
 };
 
 export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
@@ -45,6 +48,7 @@ export const PROVIDER_REGISTRY: Record<ServiceProvider, Provider> = {
   AIRALO: airaloProvider,
   TRUPHONE: truphoneProvider,
   RELOADLY: reloadlyProvider,
+  HEROSMS: herosmsProvider,
 };
 
 export function getProvider(name: ServiceProvider, serviceType?: string): Provider {

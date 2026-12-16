@@ -454,7 +454,7 @@ describe('SANDBOX provider covers post-purchase operations', () => {
     // A service-layer branch is unreachable if the controller's enum rejects
     // the value before it is ever called.
     expect(read('src/controllers/nigerianService.controller.ts')).toContain(
-      "z.enum(['TWILIO', 'VONAGE', 'SANDBOX'])"
+      "z.enum(['TWILIO', 'VONAGE', 'SANDBOX', 'HEROSMS'])"
     );
   });
 

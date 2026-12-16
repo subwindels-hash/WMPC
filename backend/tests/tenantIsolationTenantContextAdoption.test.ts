@@ -677,8 +677,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // learning insights, each stamped with the caller's tenant.
     // 2026-11-21 (ecosystem Phase 10): 1242 -> 1243 spans, files unchanged.
     // playbookInsights adds one tenant-scoped read model in the existing service.
-    expect(spans).toBe(1243);
-    expect(files).toBe(255);
+    // 2026-12-15 (HeroSMS provider, FF-2026-12-15): 1243 -> 1244 spans,
+    // 255 -> 256 files. services/nigeria-providers/herosms.config.ts is new and
+    // opens one ambient wrapper, withTenantContext(getServiceContext(
+    // 'nigeria-providers.herosms.config')) around its platform-setting upsert.
+    expect(spans).toBe(1244);
+    expect(files).toBe(256);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

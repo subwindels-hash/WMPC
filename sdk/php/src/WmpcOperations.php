@@ -10041,6 +10041,24 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/ng/admin/providers/gds/test', body: $body);
     }
 
+    /** GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminGetHerosmsConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ng/admin/providers/herosms');
+    }
+
+    /** PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminSaveHerosmsConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/ng/admin/providers/herosms', body: $body);
+    }
+
+    /** POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function nigerianService_adminTestHerosms(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ng/admin/providers/herosms/test', body: $body);
+    }
+
     /** GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS) */
     public function nigerianService_adminGetReloadlyConfig(): mixed
     {

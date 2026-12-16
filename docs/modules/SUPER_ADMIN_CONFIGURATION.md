@@ -15,7 +15,7 @@ One row per external API, grouped by function:
 | Payments | Paystack, Flutterwave, Stripe, PayPal, Blockonomics (Bitcoin) |
 | Messaging | Twilio, Vonage (SMS, WhatsApp sender, voice), generic SMS gateway, transactional email (SMTP) |
 | Commerce & fulfilment | VTPass (electricity), GDS gift-card marketplace |
-| Connectivity | Airalo (eSIM), Truphone (SIM/eSIM), Reloadly (international airtime) |
+| Connectivity | Airalo (eSIM), Truphone (SIM/eSIM), Reloadly (international airtime), HeroSMS (OTP activations) |
 | Social & conversational | WhatsApp Cloud API, Telegram bot, one entry per SMM panel |
 | Search & discovery | Meilisearch |
 | Storage | Object storage (S3/R2) |
@@ -23,7 +23,7 @@ One row per external API, grouped by function:
 | Live media | Live-stream ingest |
 | Security services | Malware scanning (ClamAV) |
 
-That is 23 integration entries plus one per SMM panel — and coverage is enforced, not claimed: `superAdminConfiguration.registry.test.ts` derives the credential-bearing variables from `backend/src/config/env.ts` and from every `process.env` read under `backend/src/`, and fails if any of them is absent from the registry (platform-internal secrets such as the JWT and vault master keys are the only exclusions, and the list is explicit in the test). It also runs in the other direction: a registry entry naming a variable the code never reads fails too.
+That is 36 integration entries plus one per SMM panel — and coverage is enforced, not claimed: `superAdminConfiguration.registry.test.ts` derives the credential-bearing variables from `backend/src/config/env.ts` and from every `process.env` read under `backend/src/`, and fails if any of them is absent from the registry (platform-internal secrets such as the JWT and vault master keys are the only exclusions, and the list is explicit in the test). It also runs in the other direction: a registry entry naming a variable the code never reads fails too.
 
 SMM panel entries are built from the `smm_providers` rows at read time, one per panel, using the panel module's own `smmSecretKey(code)` helper (`smm.provider.<CODE>.api_key`). That is deliberate: a key name spelled out a second time in the configuration registry is a key name that can drift and silently orphan a stored credential. `tests/superAdminConfiguration.registry.test.ts` pins the whole registry to the provider modules' own `*_SECRET_KEYS` maps in both directions — nothing missing, nothing invented.
 

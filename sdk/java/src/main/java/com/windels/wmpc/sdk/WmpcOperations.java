@@ -10046,6 +10046,24 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/ng/admin/providers/gds/test", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminGetHerosmsConfig()
+    {
+        return client.request("GET", "/api/v1/ng/admin/providers/herosms", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminSaveHerosmsConfig(String body)
+    {
+        return client.request("PUT", "/api/v1/ng/admin/providers/herosms", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object nigerianService_adminTestHerosms(String body)
+    {
+        return client.request("POST", "/api/v1/ng/admin/providers/herosms/test", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object nigerianService_adminGetReloadlyConfig()
     {

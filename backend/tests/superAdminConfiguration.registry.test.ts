@@ -21,6 +21,7 @@ import { VONAGE_SECRET_KEYS } from '../src/services/nigeria-providers/vonage.con
 import { VTPASS_SECRET_KEYS } from '../src/services/nigeria-providers/vtpass.config.js';
 import { AIRALO_SECRET_KEYS } from '../src/services/nigeria-providers/airalo.config.js';
 import { TRUPHONE_SECRET_KEYS } from '../src/services/nigeria-providers/truphone.config.js';
+import { HEROSMS_SECRET_KEYS } from '../src/services/nigeria-providers/herosms.config.js';
 import { WHATSAPP_SECRET_KEYS } from '../src/services/whatsapp/whatsApp.constants.js';
 import { TELEGRAM_SECRET_KEYS } from '../src/services/telegram/telegram.constants.js';
 import { FX_PROVIDER_SECRET_KEY } from '../src/services/fxRateSync.service.js';
@@ -47,6 +48,7 @@ describe('configuration registry', () => {
       ...Object.values(VTPASS_SECRET_KEYS),
       ...Object.values(AIRALO_SECRET_KEYS),
       ...Object.values(TRUPHONE_SECRET_KEYS),
+      ...Object.values(HEROSMS_SECRET_KEYS),
       ...Object.values(WHATSAPP_SECRET_KEYS),
       ...Object.values(TELEGRAM_SECRET_KEYS),
       FX_PROVIDER_SECRET_KEY,

@@ -12,6 +12,8 @@ import { getAiraloPublicConfig, saveAiraloConfig } from '../services/nigeria-pro
 import { testAiraloConnection } from '../services/nigeria-providers/airalo.provider.js';
 import { getTruphonePublicConfig, saveTruphoneConfig } from '../services/nigeria-providers/truphone.config.js';
 import { testTruphoneConnection } from '../services/nigeria-providers/truphone.provider.js';
+import { getHerosmsPublicConfig, saveHerosmsConfig } from '../services/nigeria-providers/herosms.config.js';
+import { testHerosmsConnection } from '../services/nigeria-providers/herosms.provider.js';
 import { processTruphoneServiceWebhook, processTwilioServiceWebhook, processVonageServiceWebhook } from '../services/nigerianServiceWebhook.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -125,7 +127,7 @@ export async function searchPhoneNumbers(req: Request, res: Response, next: Next
       // SANDBOX accepted because the catalog seeds a SANDBOX VIRTUAL_NUMBER
       // product; without it the sandbox purchase/release path had no reachable
       // search step (the service layer 501'd).
-      provider: z.enum(['TWILIO', 'VONAGE', 'SANDBOX']).default('TWILIO'),
+      provider: z.enum(['TWILIO', 'VONAGE', 'SANDBOX', 'HEROSMS']).default('TWILIO'),
       country: z.string().trim().length(2),
       type: z.string().trim().max(30).optional(),
       contains: z.string().trim().max(30).optional(),
@@ -409,6 +411,28 @@ export async function adminSaveTruphoneConfig(req: Request, res: Response, next:
 }
 export async function adminTestTruphone(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await testTruphoneConnection()); } catch (error) { next(error); }
+}
+
+const herosmsPublic = async () => {
+  const config = await getHerosmsPublicConfig();
+  return { enabled: config.enabled, timeoutMs: config.timeoutMs, configured: config.configured, hasApiKey: config.hasApiKey };
+};
+export async function adminGetHerosmsConfig(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await herosmsPublic()); } catch (error) { next(error); }
+}
+const herosmsConfigSchema = z.object({ enabled: z.boolean().optional(), timeoutMs: z.number().int().min(1000).max(60000).optional(), apiKey: z.string().trim().min(1).max(500).optional() });
+export async function adminSaveHerosmsConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    await saveHerosmsConfig(req.user.userId, herosmsConfigSchema.parse(req.body));
+    successResponse(res, await herosmsPublic());
+  } catch (error) { next(error); }
+}
+export async function adminTestHerosms(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await testHerosmsConnection();
+    successResponse(res, { message: `HeroSMS account reachable; balance ${result.balance}`, connected: result.connected, balance: result.balance });
+  } catch (error) { next(error); }
 }
 
 export async function adminRunReconciliation(req: Request, res: Response, next: NextFunction) {

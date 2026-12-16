@@ -35294,6 +35294,66 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/herosms:
+    get:
+      operationId: nigerianService_adminGetHerosmsConfig
+      summary: Admin get herosms config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminGetHerosmsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: nigerianService_adminSaveHerosmsConfig
+      summary: Admin save herosms config
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminSaveHerosmsConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ng/admin/providers/herosms/test:
+    post:
+      operationId: nigerianService_adminTestHerosms
+      summary: Admin test herosms
+      tags: [Nigerian Service]
+      description: Handled by nigerianService.controller.adminTestHerosms
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ng/admin/providers/reloadly:
     get:
       operationId: nigerianService_adminGetReloadlyConfig

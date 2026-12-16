@@ -3,7 +3,7 @@
   "prisma/domains/01_identity_orders_escrow_wallet.prisma": "9390984e0148a08fd81e7ae326b1f932cac92d31f59785a1ee4eb4f7180a5d32",
   "prisma/domains/02_core_commerce_engagement_logistics.prisma": "0ffd65783948e2146d70c84849fbecf011fa07f49f2e77e54bbcc4a2fc5a00fc",
   "prisma/domains/03_storefront_food_marketing_governance.prisma": "6c77ed1be7255cd84dd3fd804d21af2dbfeb89c9d00153e88ea580e09c8d8085",
-  "prisma/domains/04_nigerian_services_store_builder_creator.prisma": "fdd442a86891c6df510f618b11a6820a7480ea010298f320581d0f92ecf996a8",
+  "prisma/domains/04_nigerian_services_store_builder_creator.prisma": "77b18aa136c27596fd16e851040ff435f53086c1b8aca098a0421ddd167d9fc1",
   "prisma/domains/05_enterprise_ai_security_communications.prisma": "a2b997a45f2772e588186f42041cb7b58b67578111f0d8e3ef94d5fe57d82704",
   "prisma/domains/06_unified_product_catalog_merchandising.prisma": "d3cccbaae1c33cdefc1a4551e0cf0408b6070a63ceac9222d1efb543dc14cc3e",
   "prisma/domains/07_commerce_intelligence_pricing.prisma": "00fcaf6ea057d5f8ddac38f7cda97d604ee61de952dcd13cf30be6d9b3a30c24",

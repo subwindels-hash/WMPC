@@ -24,6 +24,7 @@ const NIGERIAN_PROVIDER_REPORTS = [
   { provider: 'airalo', checkPrefix: 'nigeria.airalo.' },
   { provider: '1global', checkPrefix: 'nigeria.truphone.' },
   { provider: 'reloadly', checkPrefix: 'nigeria.reloadly.' },
+  { provider: 'herosms', checkPrefix: 'nigeria.herosms.' },
 ] as const;
 
 const SHARED_NIGERIAN_CHECKS = new Set([

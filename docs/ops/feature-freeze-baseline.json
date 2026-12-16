@@ -510,6 +510,12 @@
       "delta": 2,
       "reason": "Managed licensing: transactional notices and scoped seller and staff reports.",
       "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "HeroSMS Nigerian-services adapter: provider config module and OTP/activation adapter.",
+      "ticket": "FF-2026-12-15 (docs/ops/owner-tickets/FF-2026-12-15-herosms-provider.md)"
     }
   ]
 }

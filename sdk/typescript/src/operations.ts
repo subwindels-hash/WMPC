@@ -8367,6 +8367,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ng/admin/providers/gds/test', { method: 'POST', body });
   }
 
+  /** GET /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminGetHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminGetHerosmsConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/providers/herosms', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/ng/admin/providers/herosms · operationId: nigerianService_adminSaveHerosmsConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminSaveHerosmsConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/providers/herosms', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/ng/admin/providers/herosms/test · operationId: nigerianService_adminTestHerosms · requires bearer JWT (tenant scoping server-side via RLS) */
+  async nigerianService_adminTestHerosms(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ng/admin/providers/herosms/test', { method: 'POST', body });
+  }
+
   /** GET /api/v1/ng/admin/providers/reloadly · operationId: nigerianService_adminGetReloadlyConfig · requires bearer JWT (tenant scoping server-side via RLS) */
   async nigerianService_adminGetReloadlyConfig(): Promise<unknown> {
     return this.client.request('/api/v1/ng/admin/providers/reloadly', { method: 'GET' });
