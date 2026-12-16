@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import crypto from 'node:crypto';
 import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import { computeCustomerPrice } from '../src/services/externalGiftCardMarketplace.service.js';
-import { resolveProviderAdapter, setEgcSecret, getEgcSecret } from '../src/services/externalGiftCardMarketplace.adapter.js';
+import { ConfigurableRestGiftCardProviderAdapter, resolveProviderAdapter, setEgcSecret, getEgcSecret } from '../src/services/externalGiftCardMarketplace.adapter.js';
+import { NAMED_EXTERNAL_GIFT_CARD_PROVIDER_ADAPTERS } from '../src/services/externalGiftCardProviders.js';
 import {
   upsertProvider,
   configureProviderCredentials,
@@ -18,6 +19,7 @@ import {
   processProviderWebhook,
   adminListOrders,
   egcMonitoringSummary,
+  isEgcProviderLaunchApproved,
 } from '../src/services/externalGiftCardMarketplace.service.js';
 
 const prisma = tenantPrisma();
@@ -93,6 +95,43 @@ async function seedProviderAndCatalog() {
 // Pure unit coverage
 // ---------------------------------------------------------------------------
 
+describe('external gift card marketplace: commercial launch gate (pure)', () => {
+  const validApproval = {
+    nigerianMerchantAccepted: true,
+    apiAccessApproved: true,
+    marketplaceResaleApproved: true,
+    legalReviewApproved: true,
+    paymentProcessingApproved: true,
+    permittedActivities: ['BUY', 'BULK'],
+    approvedCountries: ['US', 'GB'],
+    settlementCurrencies: ['USD', 'GBP'],
+    providerConfirmationReference: 'provider-email-2026-12-01',
+    legalReviewReference: 'counsel-review-42',
+    paymentApprovalReference: 'processor-case-18',
+    providerConfirmationDate: '2026-12-01T12:00:00.000Z',
+    reviewExpiresAt: '2027-12-01T12:00:00.000Z',
+  };
+  const approvedProvider = { mode: 'PRODUCTION', is_active: true, config: { commercialApproval: validApproval } };
+
+  it('keeps production unapproved until each independent merchant, API, resale, legal and payment approval is recorded', () => {
+    expect(isEgcProviderLaunchApproved({ mode: 'PRODUCTION', config: {} }, 'BUY')).toBe(false);
+    expect(isEgcProviderLaunchApproved(approvedProvider, 'BUY')).toBe(true);
+    expect(isEgcProviderLaunchApproved({ ...approvedProvider, config: { commercialApproval: { ...validApproval, paymentProcessingApproved: false } } }, 'BUY')).toBe(false);
+  });
+
+  it('restricts launch by approved activity, destination country and review expiry', () => {
+    expect(isEgcProviderLaunchApproved(approvedProvider, 'SELL')).toBe(false);
+    expect(isEgcProviderLaunchApproved(approvedProvider, 'BUY', 'CA')).toBe(false);
+    expect(isEgcProviderLaunchApproved(approvedProvider, 'BUY', 'GB')).toBe(true);
+    expect(isEgcProviderLaunchApproved(approvedProvider, 'BUY', undefined, new Date('2028-01-01T00:00:00Z'))).toBe(false);
+    expect(isEgcProviderLaunchApproved({ ...approvedProvider, config: { commercialApproval: { ...validApproval, reviewExpiresAt: 'not-a-date' } } }, 'BUY')).toBe(false);
+  });
+
+  it('leaves sandbox test flows available without commercial approvals', () => {
+    expect(isEgcProviderLaunchApproved({ mode: 'SANDBOX', config: {} }, 'BUY', 'NG')).toBe(true);
+  });
+});
+
 describe('external gift card marketplace: pricing engine (pure)', () => {
   it('applies a PERCENT markup on provider cost', () => {
     const r = computeCustomerPrice({ providerCost: 100, rules: [], defaultMarkup: { markup_type: 'PERCENT', markup_value: 6.25 } });
@@ -123,6 +162,8 @@ describe('external gift card marketplace: pricing engine (pure)', () => {
 });
 
 describe('external gift card marketplace: provider adapters (pure)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('sandbox adapter exposes a deterministic catalog', async () => {
     const adapter = await resolveProviderAdapter('sandbox');
     const catalog = await adapter.fetchCatalog();
@@ -138,6 +179,83 @@ describe('external gift card marketplace: provider adapters (pure)', () => {
     expect(r1.code).toMatch(/^SB-USD-/);
     expect(r2.code).toBe(r1.code); // deterministic — same key, same code
   });
+  it('configurable REST adapter maps provider catalogs, auth headers, and endpoint paths', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ payload: [{ brand_key: 'steam', display: 'Steam' }] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ payload: [{ sku: 'steam-us', brand_key: 'steam', display: 'Steam US', currency_code: 'USD', country_code: 'US', low: 5, high: 100 }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new ConfigurableRestGiftCardProviderAdapter('sample', 'https://api.example.test', null, null, 'secret-key', null, {
+      adapter: 'REST_GIFT_CARD_V1', transport: {
+        authMode: 'API_KEY_HEADER', apiKeyHeader: 'X-Partner-Key',
+        paths: { brands: '/v2/brands', products: '/v2/cards' },
+        responseFields: {
+          brandsPath: 'payload', productsPath: 'payload',
+          brand: { externalId: 'brand_key', name: 'display' },
+          product: { externalId: 'sku', brandExternalId: 'brand_key', name: 'display', currency: 'currency_code', country: 'country_code', minDenomination: 'low', maxDenomination: 'high' },
+        },
+      },
+    });
+    await expect(adapter.fetchCatalog()).resolves.toMatchObject({ brands: [{ externalId: 'steam', name: 'Steam' }], products: [{ externalId: 'steam-us', brandExternalId: 'steam', minDenomination: 5, maxDenomination: 100 }] });
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(['https://api.example.test/v2/brands', 'https://api.example.test/v2/cards']);
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({ 'X-Partner-Key': 'secret-key' });
+  });
+
+  it('uses OAuth client credentials, request aliases, idempotency, and mapped order-status paths', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'short-lived', expires_in: 3600 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: { transaction: 'tx-9', state: 'PROCESSING' } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: { transaction: 'tx-9', state: 'FULFILLED', voucher: 'code-1', delivery: 'delivery-9' } }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = new ConfigurableRestGiftCardProviderAdapter('sample', 'https://api.example.test', 'client-id', 'client-secret', null, null, {
+      adapter: 'REST_GIFT_CARD_V1', transport: {
+        authMode: 'OAUTH2_CLIENT_CREDENTIALS', oauthTokenUrl: 'https://auth.example.test/token', oauthAudience: 'giftcards',
+        paths: { orders: '/v2/orders', orderStatus: '/v2/orders/:providerOrderId' },
+        requestFields: { providerProductId: 'sku', denomination: 'face_value', idempotencyKey: 'request_id' },
+        responseFields: { order: { providerOrderId: 'result.transaction', status: 'result.state', code: 'result.voucher', providerDeliveryId: 'result.delivery' } },
+      },
+    });
+    const created = await adapter.createOrder({ providerProductId: 'sku-3', denomination: 25, currency: 'USD', idempotencyKey: 'order-key-3' });
+    expect(created).toMatchObject({ providerOrderId: 'tx-9', status: 'PROCESSING' });
+    const fetched = await adapter.getOrder('tx-9');
+    expect(fetched).toMatchObject({ providerOrderId: 'tx-9', status: 'FULFILLED', code: 'code-1', providerDeliveryId: 'delivery-9' });
+    expect(Object.fromEntries(new URLSearchParams(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body)))).toMatchObject({ grant_type: 'client_credentials', audience: 'giftcards' });
+    expect(JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body))).toMatchObject({ sku: 'sku-3', face_value: 25, request_id: 'order-key-3' });
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).headers).toMatchObject({ 'Idempotency-Key': 'order-key-3', Authorization: 'Bearer short-lived' });
+    expect(String(fetchMock.mock.calls[2]?.[0])).toBe('https://api.example.test/v2/orders/tx-9');
+  });
+
+  it('verifies provider-specific raw-body HMAC webhooks and maps normalized order delivery fields', async () => {
+    const rawBody = JSON.stringify({ event_key: 'evt-1', event_name: 'FULFILLMENT', body: { order: 'provider-order-1', card_code: 'secret-code', delivery_ref: 'delivery-1' } });
+    const signature = crypto.createHmac('sha256', 'webhook-secret').update(rawBody).digest('base64');
+    const adapter = new ConfigurableRestGiftCardProviderAdapter('sample', 'https://api.example.test', null, null, 'api-key', 'webhook-secret', {
+      adapter: 'REST_GIFT_CARD_V1', transport: {
+        webhook: { signatureHeader: 'x-sample-signature', signedMessage: 'RAW_BODY', signatureEncoding: 'BASE64' },
+        responseFields: { webhook: { eventId: 'event_key', eventType: 'event_name', dataPath: 'body', providerOrderId: 'order', code: 'card_code', providerDeliveryId: 'delivery_ref' } },
+      },
+    });
+    await expect(adapter.verifyWebhook?.(rawBody, { 'x-sample-signature': signature })).resolves.toMatchObject({
+      eventId: 'evt-1', eventType: 'FULFILLMENT', providerOrderId: 'provider-order-1',
+      payload: { code: 'secret-code', providerDeliveryId: 'delivery-1' },
+    });
+    await expect(adapter.verifyWebhook?.(rawBody, { 'x-sample-signature': '0'.repeat(44) })).rejects.toMatchObject({ code: 'WEBHOOK_SIGNATURE_INVALID' });
+  });
+
+  it('rejects unsafe/private REST API base URLs', async () => {
+    const adapter = new ConfigurableRestGiftCardProviderAdapter('sample', 'http://127.0.0.1:8080', null, null, 'key', null, { adapter: 'REST_GIFT_CARD_V1' });
+    await expect(adapter.testConnection()).resolves.toMatchObject({ ok: false });
+  });
+
+  it('registers named adapter modules for all six requested suppliers without inventing API defaults', async () => {
+    const codes = ['tillo', 'giftbit', 'blackhawk', 'incomm', 'tremendous', 'eisyglobal'];
+    expect(Object.keys(NAMED_EXTERNAL_GIFT_CARD_PROVIDER_ADAPTERS)).toEqual(expect.arrayContaining(codes));
+    for (const code of codes) {
+      const adapter = NAMED_EXTERNAL_GIFT_CARD_PROVIDER_ADAPTERS[code]?.('https://api.example.test', { clientId: null, clientSecret: null, apiKey: 'test-key', webhookSecret: null }, { adapter: 'REST_GIFT_CARD_V1' });
+      expect(adapter?.code).toBe(code);
+      await expect(resolveProviderAdapter(code)).rejects.toMatchObject({ code: 'PROVIDER_ADAPTER_CONFIG_REQUIRED' });
+      await expect(resolveProviderAdapter(code, { adapter: 'REST_GIFT_CARD_V1' })).rejects.toMatchObject({ code: 'PROVIDER_NOT_CONFIGURED' });
+    }
+  });
+
   it('unknown provider adapters fail closed', async () => {
     await expect(resolveProviderAdapter('nope')).rejects.toMatchObject({ code: 'UNKNOWN_PROVIDER' });
   });

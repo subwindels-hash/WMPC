@@ -20,6 +20,8 @@ import { notify } from '../notification.service.js';
 import { creditWalletExactInTx } from '../wallet.service.js';
 import { bookGiftCardProceedsSettled } from '../marketplaceFunding.service.js';
 import { assertGiftCardTradingReleaseEnabled, getGiftCardTradingReleaseGate } from './releaseGate.js';
+import { assertGiftCardTradingProviderApproved, isGiftCardTradingProviderApproved } from './commercialApproval.js';
+import { isCommercialActivityAllowed, type CommercialApprovalRecord } from '../commercialEligibility.js';
 import {
   compareMoney2,
   computeQuoteBreakdown,
@@ -40,6 +42,7 @@ import {
   mapExternalStatusToInternal,
   type GiftCardTradingProviderAdapter,
   type NormalizedProviderRedemptionResult,
+  type ProviderTransportConfig,
 } from './providerAdapter.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -187,7 +190,9 @@ export async function listSupportedProducts() {
       include: { provider: true },
       orderBy: [{ brand: 'asc' }, { country: 'asc' }, { currency: 'asc' }],
     });
-    return rows.map((product) => {
+    return rows.filter((product) =>
+      isGiftCardTradingProviderApproved(product.provider, 'SELL', product.country, new Date(), 'NGN'),
+    ).map((product) => {
       const rateFresh = Boolean(
         product.exchange_rate &&
         product.rate_updated_at &&
@@ -246,6 +251,7 @@ export async function createQuote(input: { userId: number; productId: number; ca
   if (!product.provider.is_enabled || product.provider.health_status !== 'HEALTHY') {
     throw createError(503, 'PROVIDER_UNAVAILABLE', 'This provider is not healthy; new quotes are paused');
   }
+  assertGiftCardTradingProviderApproved(product.provider, 'SELL', product.country, 'NGN');
   if (product.provider.circuit_open_until && product.provider.circuit_open_until > new Date()) {
     throw createError(503, 'PROVIDER_CIRCUIT_OPEN', 'This provider is temporarily paused after consecutive errors');
   }
@@ -443,6 +449,7 @@ export async function submitRedemption(input: SubmitGiftCardRedemptionInput) {
   if (!product.is_enabled || product.availability_status !== 'AVAILABLE' || !provider.is_enabled || provider.health_status !== 'HEALTHY') {
     throw createError(503, 'TRADING_PAUSED', 'Gift card submissions are currently paused');
   }
+  assertGiftCardTradingProviderApproved(provider, 'SELL', product.country, 'NGN');
   if (product.requires_code && !input.code?.trim()) {
     throw createError(400, 'CARD_CODE_REQUIRED', 'This gift card product requires a card code');
   }
@@ -1048,6 +1055,9 @@ export async function listAdminProviders() {
     ]);
     return {
       ...provider,
+      commercialApproval: ((provider.capabilities ?? {}) as Record<string, unknown>).commercialApproval ?? null,
+      transportConfig: ((provider.capabilities ?? {}) as Record<string, unknown>).transportConfig ?? null,
+      commercialSellApproved: isGiftCardTradingProviderApproved(provider, 'SELL'),
       hasApiKey: Boolean(secrets.apiKey?.isActive && secrets.apiKey.readable),
       apiKeyMasked: secrets.apiKey?.masked ?? null,
       hasApiSecret: Boolean(secrets.apiSecret?.isActive && secrets.apiSecret.readable),
@@ -1071,6 +1081,8 @@ export async function adminCreateOrUpdateProvider(input: {
   secretKeyPrefix?: string;
   timeoutMs?: number;
   capabilityAttestation?: string;
+  commercialApproval?: CommercialApprovalRecord;
+  transportConfig?: ProviderTransportConfig;
   actorId: number;
 }) {
   if (!/^[a-z][a-z0-9_-]{1,39}$/.test(input.code)) {
@@ -1080,12 +1092,26 @@ export async function adminCreateOrUpdateProvider(input: {
     ? await withTenantContext(PLATFORM_CONTEXT, (tx) => tx.giftCardTradeProvider.findUnique({ where: { id: input.id! } }))
     : null;
   if (input.id && !existingProvider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
-  const nextCapabilities = input.capabilities ?? ((existingProvider?.capabilities ?? {}) as Record<string, boolean>);
+  const existingCapabilities = (existingProvider?.capabilities ?? {}) as Record<string, unknown>;
+  const operationalCapabilities = input.capabilities ?? existingCapabilities as Record<string, boolean>;
+  const commercialApproval = input.commercialApproval ?? existingCapabilities.commercialApproval;
+  const transportConfig = input.transportConfig ?? existingCapabilities.transportConfig;
+  const nextCapabilities: Record<string, unknown> = {
+    ...operationalCapabilities,
+    ...(commercialApproval ? { commercialApproval } : {}),
+    ...(transportConfig ? { transportConfig } : {}),
+  };
   const declaresFinancialCapabilities = Boolean(
     nextCapabilities.canQuote || nextCapabilities.canVerify || nextCapabilities.canRedeem || nextCapabilities.canSettle,
   );
-  const capabilitiesChanged = JSON.stringify(nextCapabilities) !== JSON.stringify(existingProvider?.capabilities ?? {});
+  const withoutCommercialApproval = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'commercialApproval'));
+  const capabilitiesChanged = JSON.stringify(withoutCommercialApproval(nextCapabilities)) !== JSON.stringify(withoutCommercialApproval(existingCapabilities));
+  const transportConfigChanged = JSON.stringify(transportConfig ?? null) !== JSON.stringify(existingCapabilities.transportConfig ?? null);
   const enablingNow = Boolean(input.isEnabled && !existingProvider?.is_enabled);
+  const willBeEnabled = input.isEnabled ?? existingProvider?.is_enabled ?? false;
+  if (input.environment === 'PRODUCTION' && willBeEnabled && !isCommercialActivityAllowed(commercialApproval, 'SELL')) {
+    throw createError(403, 'PROVIDER_COMMERCIAL_APPROVAL_REQUIRED', 'A production buyback provider must have approved Nigerian merchant/API, SELL activity, legal and payment evidence before it can be enabled');
+  }
   if ((capabilitiesChanged || enablingNow || (!existingProvider && declaresFinancialCapabilities)) &&
       (declaresFinancialCapabilities || input.isEnabled) &&
       (input.capabilityAttestation?.trim().length ?? 0) < 40) {
@@ -1125,6 +1151,8 @@ export async function adminCreateOrUpdateProvider(input: {
     enabled: row.is_enabled,
     baseUrl: row.base_url,
     capabilities: input.capabilities ?? {},
+    commercialApproval: commercialApproval ?? null,
+    transportConfig: transportConfig ?? null,
     capabilityAttestation: input.capabilityAttestation?.slice(0, 1000) ?? null,
     // Never store or include credentials in audit metadata.
   });
@@ -1158,6 +1186,7 @@ export async function testProviderHealth(providerId: number, actorId: number) {
     tx.giftCardTradeProvider.findUnique({ where: { id: providerId } }),
   );
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
+  assertGiftCardTradingProviderApproved(provider, 'SELL');
   const adapter = await createProviderAdapter(provider);
   const result = await adapter.checkHealth();
   await withTenantContext(PLATFORM_CONTEXT, (tx) =>
@@ -1338,6 +1367,7 @@ export async function adminSyncProviderProducts(providerId: number, actorId: num
     tx.giftCardTradeProvider.findUnique({ where: { id: providerId } }),
   );
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
+  assertGiftCardTradingProviderApproved(provider, 'SELL');
   const adapter = await createProviderAdapter(provider);
   const catalog = await adapter.listSupportedProducts();
   const synced: Array<{ brand: string; country: string; currency: string; status: string }> = [];

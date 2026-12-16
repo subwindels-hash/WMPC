@@ -2,6 +2,8 @@
 
 Session 36 addendum · 2026-08-15 · SEPARATE system from the WMPC Gift Card platform
 
+> **Commercial readiness caveat:** This architecture note describes code capability, not provider acceptance. Nigerian-merchant eligibility, API rights, resale permission, prices, settlement, and licensing have not been confirmed for Reloadly or any other named supplier. See [Windels Global Gift Card Exchange readiness and provider due diligence](docs/windels-global-gift-card-exchange-readiness.md) for the unverified-provider register and release gates. Do not use production credentials or trade until written approvals are recorded and checked.
+
 > This integration lets WMPC sell third-party digital gift cards sourced from
 > external providers (Reloadly, Tillo, Giftbit, …) through their APIs. It is a
 > second, independent system: separate tables, services, config, credentials,
@@ -20,9 +22,11 @@ WINDELS Marketplace Community (customer browse / orders / admin)
                           ▼
         Provider Integration Layer (externalGiftCardMarketplace.adapter.ts)
                   ┌───────┼────────┐
-                  ▼       ▼        ▼
-             sandbox  reloadly   (tillo/giftbit: add an adapter)
-                  └───────┼────────┘
+                  ▼        ▼          ▼
+             sandbox  reloadly  named REST modules
+                                 (Tillo/Giftbit/
+                                  Blackhawk/InComm/
+                                  Tremendous/Eisy)
                           ▼
               Unified gift-card catalog (DB)
                           ▼
@@ -31,7 +35,12 @@ WINDELS Marketplace Community (customer browse / orders / admin)
 
 - Provider-agnostic: new providers implement the `ExternalGiftCardProviderAdapter`
   interface and register in `resolveProviderAdapter` — no changes to the rest of
-  the marketplace.
+  the marketplace. Named adapter modules now exist for Tillo, Giftbit, Blackhawk
+  Network, InComm, Tremendous and Eisy Global. They intentionally require a
+  `REST_GIFT_CARD_V1` transport config derived from official documentation; they
+  do not contain guessed endpoints or vendor-specific assertions and fail closed
+  when that config is absent. This is not equivalent to six complete or sandbox-
+  verified integrations.
 - Sandbox provider ships first (deterministic catalog + orders, credential-free)
   so every flow is testable end-to-end. The Reloadly adapter follows the
   documented public API shape (OAuth2 client-credentials → `/products`, `/orders`)

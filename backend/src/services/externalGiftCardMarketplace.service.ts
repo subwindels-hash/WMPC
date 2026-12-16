@@ -11,6 +11,8 @@ import {
   type ProviderCatalog,
 } from './externalGiftCardMarketplace.adapter.js';
 import { encryptSecret } from './secretsKeyManagement.service.js';
+import { recordAdminAudit } from './adminAudit.service.js';
+import { isCommercialActivityAllowed, type CommercialActivity, type CommercialApprovalRecord } from './commercialEligibility.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -125,8 +127,54 @@ export function computeCustomerPrice(input: PricingInput): PricingResult {
 const DEFAULT_MARKUP = { markup_type: 'PERCENT', markup_value: 6.25, platform_fee: 0, discount_pct: 0 };
 
 // ==================================================================
-// PROVIDERS (admin)
+// PROVIDERS (admin) + commercial eligibility launch gate
 // ==================================================================
+export type EGCCommercialActivity = CommercialActivity;
+export type EGCCommercialApprovalInput = CommercialApprovalRecord;
+
+/** Production access is fail-closed. Customer-market support is not merchant eligibility. */
+export function isEgcProviderLaunchApproved(
+  provider: { mode: string; is_active?: boolean; config?: unknown },
+  activity: EGCCommercialActivity,
+  destinationCountry?: string,
+  now = new Date(),
+): boolean {
+  if (provider.mode === 'SANDBOX') return true;
+  if (provider.mode !== 'PRODUCTION') return false;
+  const config = provider.config && typeof provider.config === 'object' && !Array.isArray(provider.config)
+    ? provider.config as Record<string, unknown> : {};
+  return isCommercialActivityAllowed(config.commercialApproval, activity, destinationCountry, now);
+}
+
+function assertEgcProviderLaunchApproved(
+  provider: { mode: string; is_active?: boolean; config?: unknown },
+  activity: EGCCommercialActivity,
+  destinationCountry?: string,
+): void {
+  if (provider.mode !== 'SANDBOX' && !isEgcProviderLaunchApproved(provider, activity, destinationCountry)) {
+    throw createError(403, 'PROVIDER_LAUNCH_NOT_APPROVED', 'Production transactions are disabled until Nigerian merchant eligibility, provider resale/API approval, payment approval, legal review, activity, and destination country are documented and approved.');
+  }
+}
+
+export async function recordProviderCommercialApproval(providerId: number, input: EGCCommercialApprovalInput, actorId: number) {
+  const provider = await getProvider(providerId);
+  if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
+  const priorConfig = provider.config && typeof provider.config === 'object' && !Array.isArray(provider.config)
+    ? provider.config as Record<string, unknown> : {};
+  const approval = { ...input, approvedCountries: [...new Set(input.approvedCountries.map((x) => x.toUpperCase()))], settlementCurrencies: [...new Set(input.settlementCurrencies.map((x) => x.toUpperCase()))], reviewedBy: actorId, reviewedAt: new Date().toISOString() };
+  const updated = await withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
+    tx.externalGiftCardProvider.update({
+      where: { id: providerId },
+      data: { config: { ...priorConfig, commercialApproval: approval } as Prisma.InputJsonValue },
+    }),
+  );
+  await recordAdminAudit(actorId, 'external_gift_card_provider_commercial_approval_updated', 'external_gift_card_provider', providerId, {
+    providerCode: provider.code, approval, previousLaunchApproved: isEgcProviderLaunchApproved(provider, 'BUY'),
+    launchApprovedForBuy: isEgcProviderLaunchApproved(updated, 'BUY'),
+  });
+  return { id: updated.id, code: updated.code, commercialApproval: approval, launchApprovedForBuy: isEgcProviderLaunchApproved(updated, 'BUY') };
+}
+
 export async function listProviders() {
   return withTenantContext(egcMarketplacePlatformContext(), async (tx) =>
     tx.externalGiftCardProvider.findMany({ orderBy: { created_at: 'desc' } }),
@@ -146,49 +194,72 @@ export async function upsertProvider(input: {
   baseUrl?: string;
   isActive?: boolean;
   config?: Record<string, unknown>;
+  actorId?: number;
 }) {
   if (!/^[a-z0-9_-]{2,40}$/.test(input.code)) throw createError(400, 'INVALID_CODE', 'Provider code must be 2-40 chars [a-z0-9_-]');
-  return withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
+  const existing = await withTenantContext(egcMarketplacePlatformContext(), (tx) =>
+    tx.externalGiftCardProvider.findUnique({ where: { code: input.code } }),
+  );
+  const proposedMode = input.mode ?? existing?.mode ?? 'SANDBOX';
+  const proposedActive = input.isActive ?? (input.mode === 'PRODUCTION' ? false : existing?.is_active ?? true);
+  const existingConfig = existing?.config && typeof existing.config === 'object' && !Array.isArray(existing.config)
+    ? existing.config as Record<string, unknown> : {};
+  const proposedConfig = { ...existingConfig, ...(input.config ?? {}) };
+  if (proposedMode === 'PRODUCTION' && proposedActive && !isEgcProviderLaunchApproved({ mode: proposedMode, is_active: true, config: proposedConfig }, 'BUY')) {
+    throw createError(403, 'PROVIDER_LAUNCH_NOT_APPROVED', 'A production provider cannot be activated for customer buying without a complete commercial approval record');
+  }
+  const provider = await withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
     tx.externalGiftCardProvider.upsert({
       where: { code: input.code },
       update: {
         name: input.name,
         ...(input.mode ? { mode: input.mode } : {}),
         ...(input.baseUrl !== undefined ? { base_url: input.baseUrl } : {}),
-        ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
-        ...(input.config ? { config: input.config as Prisma.InputJsonValue } : {}),
+        ...(input.isActive !== undefined ? { is_active: input.isActive } : input.mode === 'PRODUCTION' ? { is_active: false } : {}),
+        ...(input.config ? { config: proposedConfig as Prisma.InputJsonValue } : {}),
       },
       create: withTenantId({
         code: input.code,
         name: input.name,
         mode: input.mode ?? 'SANDBOX',
         base_url: input.baseUrl ?? null,
-        is_active: input.isActive ?? true,
+        is_active: input.isActive ?? (input.mode !== 'PRODUCTION'),
         config: (input.config ?? {}) as Prisma.InputJsonValue,
       }),
     }),
   );
+  await recordAdminAudit(input.actorId, 'external_gift_card_provider_updated', 'external_gift_card_provider', provider.id, {
+    code: provider.code, mode: provider.mode, isActive: provider.is_active, baseUrl: provider.base_url,
+  });
+  return provider;
 }
 
-export async function configureProviderCredentials(providerId: number, input: { clientId?: string; clientSecret?: string; apiKey?: string; webhookSecret?: string }) {
+export async function configureProviderCredentials(providerId: number, input: { clientId?: string; clientSecret?: string; apiKey?: string; webhookSecret?: string }, actorId?: number) {
   const provider = await getProvider(providerId);
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
   if (input.clientId) await setEgcSecret(provider.code, 'client_id', input.clientId);
   if (input.clientSecret) await setEgcSecret(provider.code, 'client_secret', input.clientSecret);
   if (input.apiKey) await setEgcSecret(provider.code, 'api_key', input.apiKey);
   if (input.webhookSecret) await setEgcSecret(provider.code, 'webhook_secret', input.webhookSecret);
-  return withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
+  const updated = await withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
     tx.externalGiftCardProvider.update({
       where: { id: providerId },
       data: { status: 'CONFIGURED' },
     }),
   );
+  await recordAdminAudit(actorId, 'external_gift_card_provider_credentials_updated', 'external_gift_card_provider', providerId, {
+    providerCode: provider.code,
+    configuredFields: (['clientId', 'clientSecret', 'apiKey', 'webhookSecret'] as const).filter((field) => Boolean(input[field])),
+    secretsIncluded: false,
+  });
+  return updated;
 }
 
 export async function testProviderConnection(providerId: number) {
   const provider = await getProvider(providerId);
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
-  const adapter = await resolveProviderAdapter(provider.code);
+  assertEgcProviderLaunchApproved(provider, 'BUY');
+  const adapter = await resolveProviderAdapter(provider.code, provider.config, provider.base_url);
   const result = await adapter.testConnection();
   await withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
     tx.externalGiftCardProvider.update({
@@ -208,7 +279,8 @@ export async function testProviderConnection(providerId: number) {
 export async function syncCatalog(providerId: number, triggeredBy?: number) {
   const provider = await getProvider(providerId);
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
-  const adapter = await resolveProviderAdapter(provider.code);
+  assertEgcProviderLaunchApproved(provider, 'BUY');
+  const adapter = await resolveProviderAdapter(provider.code, provider.config, provider.base_url);
 
   const sync = await withTenantContext(getServiceContext('egc.marketplace.admin'), async (tx) =>
     tx.externalGiftCardCatalogSync.create({
@@ -350,6 +422,7 @@ export async function listBrands(filter: { category?: string; search?: string; l
     tx.externalGiftCardBrand.findMany({
       where: {
         is_enabled: true,
+        provider: { is: { is_active: true } },
         ...(filter.category ? { category: filter.category } : {}),
         ...(filter.search ? { name: { contains: filter.search, mode: 'insensitive' } } : {}),
       },
@@ -368,6 +441,7 @@ export async function listCatalogProducts(filter: CatalogFilter = {}) {
       is_enabled: true,
       status: 'ACTIVE',
       availability: 'AVAILABLE',
+      provider: { is: { is_active: true } },
       ...(filter.brandId ? { brand_id: filter.brandId } : {}),
       ...(filter.country ? { country: filter.country } : {}),
       ...(filter.currency ? { currency: filter.currency } : {}),
@@ -391,7 +465,7 @@ export async function listCatalogProducts(filter: CatalogFilter = {}) {
 export async function getCatalogProduct(productId: number) {
   return withTenantContext(egcMarketplacePlatformContext(), async (tx) =>
     tx.externalGiftCardProduct.findFirst({
-      where: { id: productId, is_enabled: true, status: 'ACTIVE' },
+      where: { id: productId, is_enabled: true, status: 'ACTIVE', provider: { is: { is_active: true } } },
       include: {
         provider: { select: { id: true, code: true, name: true } },
         brand: { select: { id: true, name: true, logo_url: true, category: true } },
@@ -404,9 +478,9 @@ export async function getCatalogProduct(productId: number) {
 /** Distinct countries/currencies offered in the catalog (for filters). */
 export async function catalogFacets() {
   return withTenantContext(egcMarketplacePlatformContext(), async (tx) => {
-    const countries = await tx.externalGiftCardProduct.findMany({ where: { is_enabled: true }, select: { country: true }, distinct: ['country'] });
-    const currencies = await tx.externalGiftCardProduct.findMany({ where: { is_enabled: true }, select: { currency: true }, distinct: ['currency'] });
-    const categories = await tx.externalGiftCardBrand.findMany({ where: { is_enabled: true }, select: { category: true }, distinct: ['category'] });
+    const countries = await tx.externalGiftCardProduct.findMany({ where: { is_enabled: true, provider: { is: { is_active: true } } }, select: { country: true }, distinct: ['country'] });
+    const currencies = await tx.externalGiftCardProduct.findMany({ where: { is_enabled: true, provider: { is: { is_active: true } } }, select: { currency: true }, distinct: ['currency'] });
+    const categories = await tx.externalGiftCardBrand.findMany({ where: { is_enabled: true, provider: { is: { is_active: true } } }, select: { category: true }, distinct: ['category'] });
     return {
       countries: countries.map((c) => c.country).filter(Boolean),
       currencies: currencies.map((c) => c.currency),
@@ -524,7 +598,10 @@ export async function createExternalGiftCardOrder(input: CreateExternalGiftCardO
   const existing = await withTenantContext(egcUserContext(await resolveEgcUserTenant(input.customerId)), async (tx) =>
     tx.externalGiftCardMarketplaceOrder.findUnique({ where: { idempotency_key: input.idempotencyKey } }),
   );
-  if (existing) return existing;
+  if (existing) {
+    if (existing.customer_id !== input.customerId) throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key is already associated with another customer');
+    return existing;
+  }
 
   const product = await getCatalogProduct(input.productId);
   if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Gift card product not found');
@@ -538,8 +615,23 @@ export async function createExternalGiftCardOrder(input: CreateExternalGiftCardO
   const rules = await matchedRules(product);
   const pricing = computeCustomerPrice({ providerCost: input.denomination, rules, defaultMarkup: DEFAULT_MARKUP });
 
+  const provider = await getProvider(product.provider_id);
+  if (!provider || !provider.is_active) throw createError(403, 'PROVIDER_INACTIVE', 'This provider is not enabled for transactions');
+  assertEgcProviderLaunchApproved(provider, 'BUY', product.country ?? undefined);
+  if (provider.mode === 'PRODUCTION') {
+    if (!input.wmpcOrderId) throw createError(402, 'PAID_CHECKOUT_REQUIRED', 'Production gift-card fulfillment requires a linked, paid WMPC checkout order');
+    const checkout = await withTenantContext(egcMarketplacePlatformContext(), (tx) =>
+      tx.order.findUnique({ where: { id: input.wmpcOrderId! }, select: { customer_id: true, status: true, paid_at: true, payment_reference: true, total_amount: true, currency: true, is_demo: true } }),
+    );
+    if (!checkout || checkout.customer_id !== input.customerId || checkout.status !== 'PAID' || !checkout.paid_at || !checkout.payment_reference || checkout.is_demo) {
+      throw createError(402, 'PAID_CHECKOUT_REQUIRED', 'Linked checkout must belong to this customer and be paid through a verified, non-demo payment');
+    }
+    if (checkout.currency.toUpperCase() !== product.currency.toUpperCase() || Number(checkout.total_amount.toString()) + 0.000001 < pricing.customerPrice) {
+      throw createError(409, 'CHECKOUT_AMOUNT_MISMATCH', 'Paid checkout currency or amount does not cover this gift-card order');
+    }
+  }
   const tenantId = await resolveEgcUserTenant(input.customerId);
-  const adapter = await resolveProviderAdapter(product.provider.code);
+  const adapter = await resolveProviderAdapter(provider.code, provider.config, provider.base_url);
 
   // Network I/O to the provider happens OUTSIDE any tenant tx.
   let providerResult;
@@ -576,7 +668,7 @@ export async function createExternalGiftCardOrder(input: CreateExternalGiftCardO
         markup_amount: pricing.markupAmount,
         platform_fee: pricing.platformFee,
         status: providerResult.status === 'FAILED' ? 'FAILED' : providerResult.code ? 'FULFILLED' : 'PROCESSING',
-        payment_status: 'PENDING',
+        payment_status: provider.mode === 'PRODUCTION' ? 'PAID' : 'PENDING',
         fulfillment_status: providerResult.status === 'FAILED' ? 'FAILED' : providerResult.code ? 'FULFILLED' : 'PROCESSING',
         delivery_status: 'PENDING',
         provider_order_id: providerResult.providerOrderId ?? null,
@@ -743,7 +835,7 @@ export async function processProviderWebhook(providerId: number, rawBody: string
   const provider = await getProvider(providerId);
   if (!provider) throw createError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
 
-  const adapter = await resolveProviderAdapter(provider.code);
+  const adapter = await resolveProviderAdapter(provider.code, provider.config, provider.base_url);
   // Generic HMAC verification when a webhook secret is configured (provider
   // adapters may override with their own scheme via verifyWebhook).
   const webhookSecret = await getEgcSecret(provider.code, 'webhook_secret');

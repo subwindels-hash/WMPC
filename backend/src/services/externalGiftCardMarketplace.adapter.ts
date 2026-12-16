@@ -1,4 +1,6 @@
 import { createError } from '../middleware/errorHandler.js';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { decryptSecret, storeSecret } from './secretsKeyManagement.service.js';
 import { withTenantContext } from '../config/database.js';
 import { PrismaClient } from '@prisma/client';
@@ -323,10 +325,284 @@ class ReloadlyProviderAdapter implements ExternalGiftCardProviderAdapter {
 }
 
 // ------------------------------------------------------------------
+// Configurable REST adapter for suppliers whose official API can be mapped
+// onto this normalized contract. It does not claim a vendor-specific API shape.
+// ------------------------------------------------------------------
+export interface ExternalRestProviderConfig {
+  adapter: 'REST_GIFT_CARD_V1';
+  transport?: {
+    authMode?: 'BEARER' | 'API_KEY_HEADER' | 'BASIC' | 'OAUTH2_CLIENT_CREDENTIALS';
+    apiKeyHeader?: string;
+    oauthTokenUrl?: string;
+    oauthAudience?: string;
+    paths?: { health?: string; brands?: string; products?: string; orders?: string; orderStatus?: string };
+    requestFields?: Record<string, string>;
+    responseFields?: {
+      brandsPath?: string; productsPath?: string; brand?: Record<string, string>;
+      product?: Record<string, string>; order?: Record<string, string>; webhook?: Record<string, string>;
+    };
+    webhook?: {
+      signatureHeader?: string; timestampHeader?: string;
+      signedMessage?: 'TIMESTAMP_DOT_BODY' | 'RAW_BODY'; signatureEncoding?: 'HEX' | 'BASE64';
+    };
+  };
+}
+
+function readExternalPath(source: unknown, path: string | undefined): unknown {
+  if (!path) return undefined;
+  const parts = path.split('.');
+  if (parts.length > 12 || parts.some((part) => !/^(?:[A-Za-z][A-Za-z0-9_-]*|\d+)$/.test(part) || ['__proto__', 'prototype', 'constructor'].includes(part))) {
+    throw createError(500, 'INVALID_PROVIDER_MAPPING', 'Provider response mapping path is invalid');
+  }
+  let current: unknown = source;
+  for (const part of parts) {
+    if (Array.isArray(current) && /^\d+$/.test(part)) current = current[Number(part)];
+    else if (current && typeof current === 'object' && !Array.isArray(current)) current = (current as Record<string, unknown>)[part];
+    else return undefined;
+  }
+  return current;
+}
+
+function externalMappedValue(source: unknown, mapping: Record<string, string> | undefined, field: string, fallback: string[] = [field]): unknown {
+  const path = mapping?.[field];
+  if (path) return readExternalPath(source, path);
+  for (const candidate of fallback) {
+    const value = readExternalPath(source, candidate);
+    if (value !== undefined && value !== null) return value;
+  }
+  return undefined;
+}
+
+function validateExternalProviderBaseUrl(value: string): string {
+  let url: URL;
+  try { url = new URL(value); } catch { throw createError(400, 'INVALID_PROVIDER_URL', 'Provider API base URL is invalid'); }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || isIP(host) || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
+    throw createError(400, 'INVALID_PROVIDER_URL', 'Provider API base URL must be an HTTPS public hostname without credentials, query, or fragment');
+  }
+  return url.toString().replace(/\/+$/, '');
+}
+
+export class ConfigurableRestGiftCardProviderAdapter implements ExternalGiftCardProviderAdapter {
+  private token: { value: string; expiresAt: number } | null = null;
+  constructor(
+    readonly code: string,
+    private readonly baseUrl: string,
+    private readonly clientId: string | null,
+    private readonly clientSecret: string | null,
+    private readonly apiKey: string | null,
+    private readonly webhookSecret: string | null,
+    private readonly config: ExternalRestProviderConfig,
+  ) {}
+
+  private transport() { return this.config.transport ?? {}; }
+  private safePath(name: 'health' | 'brands' | 'products' | 'orders' | 'orderStatus', fallback: string, params: Record<string, string> = {}) {
+    let path = this.transport().paths?.[name] ?? fallback;
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('..') || /[?#\\]/.test(path)) throw createError(500, 'INVALID_PROVIDER_PATH_CONFIG', 'Provider endpoint path is invalid');
+    for (const [key, value] of Object.entries(params)) path = path.replaceAll(`:${key}`, encodeURIComponent(value)).replaceAll(`{${key}}`, encodeURIComponent(value));
+    if (/:[A-Za-z]|\{[A-Za-z]/.test(path)) throw createError(500, 'INVALID_PROVIDER_PATH_CONFIG', 'Provider endpoint has unresolved path parameters');
+    return `${validateExternalProviderBaseUrl(this.baseUrl)}${path}`;
+  }
+
+  private async authHeaders(): Promise<Record<string, string>> {
+    const config = this.transport();
+    const mode = config.authMode ?? 'BEARER';
+    if (mode === 'API_KEY_HEADER') {
+      const header = config.apiKeyHeader ?? 'X-API-Key';
+      if (!/^[A-Za-z0-9-]{1,80}$/.test(header) || !this.apiKey) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'API key header authentication is not configured');
+      return { [header]: this.apiKey };
+    }
+    if (mode === 'BASIC') {
+      if (!this.clientId || !this.clientSecret) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'Basic provider authentication requires client ID and secret');
+      return { Authorization: `Basic ${Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64')}` };
+    }
+    if (mode === 'OAUTH2_CLIENT_CREDENTIALS') {
+      if (!this.clientId || !this.clientSecret || !config.oauthTokenUrl) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'OAuth provider authentication is not fully configured');
+      if (this.token && this.token.expiresAt > Date.now() + 30_000) return { Authorization: `Bearer ${this.token.value}` };
+      let tokenUrl: URL;
+      try { tokenUrl = new URL(config.oauthTokenUrl); } catch { throw createError(500, 'INVALID_PROVIDER_AUTH_CONFIG', 'OAuth token URL is invalid'); }
+      if (tokenUrl.protocol !== 'https:' || tokenUrl.username || tokenUrl.password || tokenUrl.search || tokenUrl.hash) throw createError(500, 'INVALID_PROVIDER_AUTH_CONFIG', 'OAuth token endpoint must be HTTPS and contain no credentials or query data');
+      const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: this.clientId, client_secret: this.clientSecret });
+      if (config.oauthAudience) body.set('audience', config.oauthAudience);
+      validateExternalProviderBaseUrl(tokenUrl.toString());
+      const response = await this.request(tokenUrl.toString(), { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+      const accessToken = response.body.access_token;
+      if (response.status < 200 || response.status >= 300 || typeof accessToken !== 'string' || !accessToken) throw createError(502, 'PROVIDER_OAUTH_FAILED', 'Provider OAuth request did not return an access token');
+      this.token = { value: accessToken, expiresAt: Date.now() + Math.max(60, Math.min(Number(response.body.expires_in ?? 3600), 86400)) * 1000 };
+      return { Authorization: `Bearer ${accessToken}` };
+    }
+    if (!this.apiKey) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'Provider API key is not configured');
+    return { Authorization: `Bearer ${this.apiKey}` };
+  }
+
+  private async request(url: string, init: RequestInit = {}) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    timeout.unref?.();
+    try {
+      const response = await fetch(validateExternalProviderBaseUrl(url), { ...init, redirect: 'error', signal: controller.signal });
+      const text = await response.text();
+      let body: Record<string, unknown> = {};
+      if (text) { try { body = JSON.parse(text) as Record<string, unknown>; } catch { body = { raw: text.slice(0, 300) }; } }
+      return { status: response.status, body };
+    } catch (error) {
+      throw createError(502, 'PROVIDER_NETWORK_ERROR', error instanceof Error && error.name === 'AbortError' ? 'Provider request timed out' : 'Provider network request failed');
+    } finally { clearTimeout(timeout); }
+  }
+
+  private async get(path: string) {
+    const headers = await this.authHeaders();
+    const response = await this.request(path, { method: 'GET', headers: { Accept: 'application/json', ...headers } });
+    if (response.status < 200 || response.status >= 300) throw createError(502, 'PROVIDER_API_ERROR', `Provider API returned HTTP ${response.status}`);
+    return response.body;
+  }
+
+  async testConnection() {
+    try { await this.get(this.safePath('health', '/health')); return { ok: true, detail: 'Provider health endpoint responded successfully' }; }
+    catch (error) { return { ok: false, detail: error instanceof Error ? error.message : 'Provider health check failed' }; }
+  }
+
+  async fetchCatalog(): Promise<ProviderCatalog> {
+    const [brandsBody, productsBody] = await Promise.all([
+      this.get(this.safePath('brands', '/brands')),
+      this.get(this.safePath('products', '/products')),
+    ]);
+    const maps = this.transport().responseFields;
+    const brandsRaw = readExternalPath(brandsBody, maps?.brandsPath) ?? brandsBody.brands ?? brandsBody.data;
+    const productsRaw = readExternalPath(productsBody, maps?.productsPath) ?? productsBody.products ?? productsBody.data;
+    if (!Array.isArray(brandsRaw) || !Array.isArray(productsRaw)) throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider catalog did not include brands and products arrays');
+    const brands = (brandsRaw as Record<string, unknown>[]).map((row) => {
+      const id = externalMappedValue(row, maps?.brand, 'externalId', ['externalId', 'id', 'code']);
+      const name = externalMappedValue(row, maps?.brand, 'name', ['name', 'label']);
+      if (!id || !name) throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider brand is missing its stable ID or display name');
+      const logo = externalMappedValue(row, maps?.brand, 'logoUrl', ['logoUrl', 'image']);
+      const category = externalMappedValue(row, maps?.brand, 'category', ['category']);
+      return { externalId: String(id), name: String(name), logoUrl: logo ? String(logo) : null, category: category ? String(category) : null };
+    });
+    const products = (productsRaw as Record<string, unknown>[]).map((row) => {
+      const f = (key: string, ...fallback: string[]) => externalMappedValue(row, maps?.product, key, fallback);
+      const externalId = f('externalId', 'externalId', 'productId', 'id');
+      const brandExternalId = f('brandExternalId', 'brandExternalId', 'brand.id', 'brandId');
+      const name = f('name', 'name', 'title');
+      const currency = f('currency', 'currency', 'currencyCode');
+      const min = f('minDenomination', 'minDenomination', 'minAmount');
+      const max = f('maxDenomination', 'maxDenomination', 'maxAmount');
+      if (!externalId || !brandExternalId || !name || !currency || min == null || max == null) throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider product is missing its exact ID, brand, name, currency or denomination limits');
+      const country = f('country', 'country', 'countryCode');
+      const fixed = f('fixedDenominations', 'fixedDenominations', 'denominations');
+      const providerPrice = f('providerPrice', 'providerPrice', 'price', 'minAmount');
+      const discount = f('discountPct', 'discountPct', 'discountPercentage');
+      const status = f('status', 'status', 'availability');
+      const methods = f('deliveryMethods', 'deliveryMethods');
+      const minAmount = Number(min);
+      const maxAmount = Number(max);
+      const providerCost = Number(providerPrice ?? min);
+      const discountPct = Number(discount ?? 0);
+      const currencyCode = String(currency).toUpperCase();
+      const fixedValues = Array.isArray(fixed) ? fixed.map(Number) : undefined;
+      const variableValue = f('variableDenominations', 'variableDenominations', 'variableAmounts');
+      const variableDenominations = variableValue === true || variableValue === 1 || variableValue === 'true';
+      if (!Number.isFinite(minAmount) || !Number.isFinite(maxAmount) || minAmount <= 0 || maxAmount < minAmount || !/^[A-Z]{3}$/.test(currencyCode) || !Number.isFinite(providerCost) || providerCost < 0 || !Number.isFinite(discountPct) || discountPct < 0 || discountPct > 100 || fixedValues?.some((amount) => !Number.isFinite(amount) || amount <= 0)) {
+        throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider product contains invalid currency, pricing, denomination limits, or fixed amounts');
+      }
+      return {
+        externalId: String(externalId), brandExternalId: String(brandExternalId), name: String(name),
+        country: country ? String(country).toUpperCase() : null, currency: currencyCode,
+        minDenomination: minAmount, maxDenomination: maxAmount,
+        fixedDenominations: fixedValues,
+        variableDenominations,
+        description: f('description', 'description') ? String(f('description', 'description')) : null,
+        imageUrl: f('imageUrl', 'imageUrl', 'image') ? String(f('imageUrl', 'imageUrl', 'image')) : null,
+        terms: f('terms', 'terms', 'termsAndConditions') ? String(f('terms', 'terms', 'termsAndConditions')) : null,
+        redemptionInstructions: f('redemptionInstructions', 'redemptionInstructions') ? String(f('redemptionInstructions', 'redemptionInstructions')) : null,
+        providerPrice: providerCost, discountPct,
+        availability: String(status ?? 'AVAILABLE'), status: String(status ?? 'ACTIVE'),
+        deliveryMethods: Array.isArray(methods) ? methods.map(String) : ['EMAIL'],
+      };
+    });
+    return { brands, products };
+  }
+
+  async createOrder(input: { providerProductId: string; denomination: number; currency: string; recipient?: string; idempotencyKey: string }): Promise<ProviderOrderResult> {
+    const fieldNames = this.transport().requestFields ?? {};
+    const source: Record<string, unknown> = { providerProductId: input.providerProductId, denomination: input.denomination, currency: input.currency, recipient: input.recipient, idempotencyKey: input.idempotencyKey };
+    const requestBody: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(source)) {
+      if (value === undefined) continue;
+      const field = fieldNames[key] ?? key;
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(field)) throw createError(500, 'INVALID_PROVIDER_MAPPING', 'Order request field name is invalid');
+      requestBody[field] = value;
+    }
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json', ...(await this.authHeaders()), 'Idempotency-Key': input.idempotencyKey };
+    const response = await this.request(this.safePath('orders', '/orders'), { method: 'POST', headers, body: JSON.stringify(requestBody) });
+    if (response.status < 200 || response.status >= 300) throw createError(502, 'PROVIDER_ORDER_FAILED', `Provider order returned HTTP ${response.status}`);
+    const mapping = this.transport().responseFields?.order;
+    const orderId = externalMappedValue(response.body, mapping, 'providerOrderId', ['providerOrderId', 'transactionId', 'id']);
+    const status = externalMappedValue(response.body, mapping, 'status', ['status']);
+    if (!orderId) throw createError(502, 'PROVIDER_ORDER_INVALID', 'Provider order response omitted its transaction ID');
+    const code = externalMappedValue(response.body, mapping, 'code', ['code', 'cardNumber']);
+    const pin = externalMappedValue(response.body, mapping, 'pin', ['pin']);
+    const delivery = externalMappedValue(response.body, mapping, 'providerDeliveryId', ['providerDeliveryId', 'deliveryId']);
+    return { providerOrderId: String(orderId), status: String(status ?? 'PENDING').toUpperCase(), code: code ? String(code) : undefined, pin: pin ? String(pin) : undefined, providerDeliveryId: delivery ? String(delivery) : undefined };
+  }
+
+  async getOrder(providerOrderId: string): Promise<ProviderOrderResult> {
+    const response = await this.get(this.safePath('orderStatus', '/orders/:providerOrderId', { providerOrderId }));
+    const mapping = this.transport().responseFields?.order;
+    const status = externalMappedValue(response, mapping, 'status', ['status']);
+    const id = externalMappedValue(response, mapping, 'providerOrderId', ['providerOrderId', 'transactionId', 'id']);
+    const code = externalMappedValue(response, mapping, 'code', ['code', 'cardNumber']);
+    const pin = externalMappedValue(response, mapping, 'pin', ['pin']);
+    const delivery = externalMappedValue(response, mapping, 'providerDeliveryId', ['providerDeliveryId', 'deliveryId']);
+    return { providerOrderId: String(id ?? providerOrderId), status: String(status ?? 'PENDING').toUpperCase(), code: code ? String(code) : undefined, pin: pin ? String(pin) : undefined, providerDeliveryId: delivery ? String(delivery) : undefined };
+  }
+
+  async verifyWebhook(rawBody: string, headers: Record<string, string | undefined>): Promise<Record<string, unknown>> {
+    if (!this.webhookSecret) throw createError(503, 'WEBHOOK_SECRET_MISSING', 'Provider webhook secret is not configured');
+    const config = this.transport().webhook ?? {};
+    const findHeader = (key: string) => Object.entries(headers).find(([name]) => name.toLowerCase() === key.toLowerCase())?.[1];
+    const signature = findHeader(config.signatureHeader ?? 'x-provider-signature') ?? findHeader('x-egc-signature');
+    const timestamp = findHeader(config.timestampHeader ?? 'x-provider-timestamp');
+    if (!signature) throw createError(401, 'WEBHOOK_SIGNATURE_INVALID', 'Provider webhook signature header is missing');
+    if (timestamp) {
+      const time = Number(timestamp);
+      const milliseconds = time > 1_000_000_000_000 ? time : time * 1000;
+      if (!Number.isFinite(milliseconds) || Math.abs(Date.now() - milliseconds) > 5 * 60 * 1000) throw createError(401, 'WEBHOOK_TIMESTAMP_INVALID', 'Provider webhook timestamp is invalid or outside the replay window');
+    }
+    const message = config.signedMessage === 'RAW_BODY' || !timestamp ? rawBody : `${timestamp}.${rawBody}`;
+    const encoding = config.signatureEncoding ?? 'HEX';
+    const digest = createHmac('sha256', this.webhookSecret).update(message).digest(encoding === 'BASE64' ? 'base64' : 'hex');
+    const received = signature.trim().replace(/^sha256=/i, '');
+    const expectedBytes = Buffer.from(digest, encoding === 'BASE64' ? 'base64' : 'hex');
+    const receivedBytes = Buffer.from(received, encoding === 'BASE64' ? 'base64' : 'hex');
+    if (!expectedBytes.length || expectedBytes.length !== receivedBytes.length || !timingSafeEqual(expectedBytes, receivedBytes)) throw createError(401, 'WEBHOOK_SIGNATURE_INVALID', 'Provider webhook signature mismatch');
+    let parsed: Record<string, unknown>;
+    try { parsed = JSON.parse(rawBody) as Record<string, unknown>; }
+    catch { throw createError(400, 'INVALID_WEBHOOK', 'Provider webhook body is not valid JSON'); }
+    const mapping = this.transport().responseFields?.webhook;
+    const eventId = externalMappedValue(parsed, mapping, 'eventId', ['eventId', 'id']);
+    const eventType = externalMappedValue(parsed, mapping, 'eventType', ['eventType', 'type']);
+    const dataPath = mapping?.dataPath;
+    const dataValue = dataPath ? readExternalPath(parsed, dataPath) : parsed.data;
+    const data = dataValue && typeof dataValue === 'object' && !Array.isArray(dataValue) ? dataValue as Record<string, unknown> : parsed;
+    const field = (name: string, ...fallback: string[]) => externalMappedValue(data, mapping, name, fallback);
+    const providerOrderId = field('providerOrderId', 'providerOrderId', 'orderId', 'transactionId');
+    const wmpcOrderRef = field('wmpcOrderRef', 'wmpcOrderRef', 'customIdentifier', 'orderRef');
+    if (!eventId || !eventType || (!providerOrderId && !wmpcOrderRef)) throw createError(400, 'INVALID_WEBHOOK', 'Provider webhook requires event ID, event type, and a supported order reference');
+    const normalizedPayload: Record<string, unknown> = { ...data };
+    for (const name of ['code', 'pin', 'providerDeliveryId', 'reason']) {
+      const value = field(name, name);
+      if (value !== undefined && value !== null) normalizedPayload[name] = value;
+    }
+    return { eventId: String(eventId), eventType: String(eventType), ...(providerOrderId ? { providerOrderId: String(providerOrderId) } : {}), ...(wmpcOrderRef ? { wmpcOrderRef: String(wmpcOrderRef) } : {}), payload: normalizedPayload };
+  }
+}
+
+// ------------------------------------------------------------------
 // Factory — resolve the adapter for a provider code.
 // Credential-free: sandbox. Credentialed: reloadly (only when keys set).
 // ------------------------------------------------------------------
-export async function resolveProviderAdapter(providerCode: string): Promise<ExternalGiftCardProviderAdapter> {
+export async function resolveProviderAdapter(providerCode: string, providerConfig?: unknown, baseUrl?: string | null): Promise<ExternalGiftCardProviderAdapter> {
   const code = providerCode.toLowerCase();
   if (code === 'sandbox') return new SandboxProviderAdapter();
   if (code === 'reloadly') {
@@ -336,6 +612,31 @@ export async function resolveProviderAdapter(providerCode: string): Promise<Exte
       throw createError(400, 'PROVIDER_NOT_CONFIGURED', `Provider "${code}" has no stored credentials — configure them in Admin → External Gift Cards`);
     }
     return new ReloadlyProviderAdapter(clientId, clientSecret);
+  }
+  const config = providerConfig && typeof providerConfig === 'object' && !Array.isArray(providerConfig)
+    ? providerConfig as Record<string, unknown> : {};
+  const { NAMED_EXTERNAL_GIFT_CARD_PROVIDER_ADAPTERS } = await import('./externalGiftCardProviders.js');
+  const namedFactory = NAMED_EXTERNAL_GIFT_CARD_PROVIDER_ADAPTERS[code];
+  if (namedFactory && config.adapter !== 'REST_GIFT_CARD_V1') {
+    throw createError(409, 'PROVIDER_ADAPTER_CONFIG_REQUIRED', `Provider "${code}" has a named adapter module but requires an official-docs-based REST transport configuration before use`);
+  }
+  if (config.adapter === 'REST_GIFT_CARD_V1') {
+    if (!baseUrl) throw createError(400, 'PROVIDER_NOT_CONFIGURED', `Provider "${code}" has no configured REST API base URL`);
+    const transport = config.transport && typeof config.transport === 'object' && !Array.isArray(config.transport)
+      ? config.transport as ExternalRestProviderConfig['transport'] : {};
+    const [clientId, clientSecret, apiKey, webhookSecret] = await Promise.all([
+      getEgcSecret(code, 'client_id'), getEgcSecret(code, 'client_secret'), getEgcSecret(code, 'api_key'), getEgcSecret(code, 'webhook_secret'),
+    ]);
+    if ((transport?.authMode === 'OAUTH2_CLIENT_CREDENTIALS' || transport?.authMode === 'BASIC') && (!clientId || !clientSecret)) {
+      throw createError(400, 'PROVIDER_NOT_CONFIGURED', `Provider "${code}" requires encrypted client ID and secret credentials`);
+    }
+    if ((!transport?.authMode || transport.authMode === 'BEARER' || transport.authMode === 'API_KEY_HEADER') && !apiKey) {
+      throw createError(400, 'PROVIDER_NOT_CONFIGURED', `Provider "${code}" requires an encrypted API key`);
+    }
+    const restConfig: ExternalRestProviderConfig = { adapter: 'REST_GIFT_CARD_V1', transport };
+    const credentials = { clientId, clientSecret, apiKey, webhookSecret };
+    if (namedFactory) return namedFactory(baseUrl, credentials, restConfig);
+    return new ConfigurableRestGiftCardProviderAdapter(code, baseUrl, clientId, clientSecret, apiKey, webhookSecret, restConfig);
   }
   throw createError(404, 'UNKNOWN_PROVIDER', `No adapter registered for provider "${providerCode}"`);
 }

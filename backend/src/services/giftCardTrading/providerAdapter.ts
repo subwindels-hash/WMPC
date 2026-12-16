@@ -52,6 +52,7 @@ export async function readGiftCardTradingVaultSecret(key: string): Promise<strin
 }
 import {
   sanitizeForAuditAndLogs,
+  verifyBase64SignatureConstantTime,
   verifyHexSignatureConstantTime,
 } from './securityCrypto.js';
 
@@ -69,6 +70,29 @@ export interface ProviderSecretsBundle {
   apiKey: string | null;
   apiSecret: string | null;
   webhookSecret: string | null;
+}
+
+export interface ProviderTransportConfig {
+  authMode?: 'BEARER' | 'API_KEY_HEADER' | 'BASIC' | 'OAUTH2_CLIENT_CREDENTIALS';
+  apiKeyHeader?: string;
+  oauthTokenUrl?: string;
+  oauthAudience?: string;
+  signRequests?: boolean;
+  paths?: Partial<Record<'health' | 'products' | 'quotes' | 'redemptions' | 'redemptionStatus', string>>;
+  requestFields?: { quote?: Record<string, string>; redemption?: Record<string, string> };
+  responseFields?: {
+    catalogItemsPath?: string;
+    catalog?: Record<string, string>;
+    quote?: Record<string, string>;
+    redemption?: Record<string, string>;
+    webhook?: Record<string, string>;
+  };
+  webhook?: {
+    signatureHeader?: string;
+    timestampHeader?: string;
+    signedMessage?: 'TIMESTAMP_DOT_BODY' | 'RAW_BODY';
+    signatureEncoding?: 'HEX' | 'BASE64';
+  };
 }
 
 export interface ProviderCatalogItem {
@@ -353,7 +377,7 @@ async function fetchJsonWithTimeout(
   const timer = setTimeout(() => controller.abort(), Math.max(250, timeoutMs));
   timer.unref?.();
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
+    const response = await fetch(url, { ...init, redirect: 'error', signal: controller.signal });
     const latencyMs = Date.now() - started;
     const text = await response.text();
     let parsed: Record<string, unknown> = {};
@@ -387,6 +411,44 @@ function getHeader(
     }
   }
   return undefined;
+}
+
+function readProviderJsonPath(source: unknown, path: string): unknown {
+  const segments = path.split('.');
+  if (segments.length > 12 || segments.some((part) => !/^(?:[A-Za-z][A-Za-z0-9_-]*|\d+)$/.test(part) || ['__proto__', 'prototype', 'constructor'].includes(part))) {
+    throw createError(500, 'INVALID_PROVIDER_FIELD_MAPPING', 'Provider response mapping contains an unsafe JSON path');
+  }
+  let value: unknown = source;
+  for (const segment of segments) {
+    if (Array.isArray(value) && /^\d+$/.test(segment)) value = value[Number(segment)];
+    else if (value && typeof value === 'object' && !Array.isArray(value)) value = (value as Record<string, unknown>)[segment];
+    else return undefined;
+  }
+  return value;
+}
+
+function mappedResponseValue(source: unknown, mapping: Record<string, string> | undefined, key: string, fallbackPaths: string[]): unknown {
+  const mappedPath = mapping?.[key];
+  if (mappedPath) return readProviderJsonPath(source, mappedPath);
+  for (const path of fallbackPaths) {
+    const value = readProviderJsonPath(source, path);
+    if (value !== undefined && value !== null) return value;
+  }
+  return undefined;
+}
+
+function mapProviderRequest(source: Record<string, unknown>, mapping: Record<string, string> | undefined): Record<string, unknown> {
+  if (!mapping) return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined));
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value === undefined) continue;
+    const outputKey = mapping[key] ?? key;
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(outputKey) || ['__proto__', 'prototype', 'constructor'].includes(outputKey)) {
+      throw createError(500, 'INVALID_PROVIDER_FIELD_MAPPING', `Provider request field mapping for ${key} is invalid`);
+    }
+    result[outputKey] = value;
+  }
+  return result;
 }
 
 // ============================================================
@@ -429,23 +491,84 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
     return { baseUrl, apiKey: this.secrets.apiKey };
   }
 
-  private buildHeaders(bodyJson?: string, idempotencyKey?: string): Record<string, string> {
+  private oauthToken: { value: string; expiresAt: number } | null = null;
+
+  private transportConfig(): ProviderTransportConfig {
+    const caps = (this.provider.capabilities ?? {}) as Record<string, unknown>;
+    const config = caps.transportConfig;
+    return config && typeof config === 'object' && !Array.isArray(config)
+      ? config as ProviderTransportConfig
+      : {};
+  }
+
+  private endpoint(kind: keyof NonNullable<ProviderTransportConfig['paths']>, fallback: string, params: Record<string, string> = {}): string {
+    const { baseUrl } = this.assertCredentials();
+    let path = this.transportConfig().paths?.[kind] ?? fallback;
+    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /[?#\\]/.test(path) || path.split('/').includes('..')) {
+      throw createError(500, 'INVALID_PROVIDER_PATH_CONFIG', `Provider ${kind} path must be a relative absolute-path value without query or traversal`);
+    }
+    for (const [key, value] of Object.entries(params)) {
+      const encoded = encodeURIComponent(value);
+      path = path.replaceAll(`:${key}`, encoded).replaceAll(`{${key}}`, encoded);
+    }
+    if (/:[A-Za-z]|\{[A-Za-z]/.test(path)) throw createError(500, 'INVALID_PROVIDER_PATH_CONFIG', `Provider ${kind} path contains an unresolved parameter`);
+    return `${baseUrl}${path}`;
+  }
+
+  private async authHeaders(): Promise<Record<string, string>> {
+    const { apiKey, apiSecret } = this.secrets;
+    const config = this.transportConfig();
+    const mode = config.authMode ?? 'BEARER';
+    if (!apiKey) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', `Trading provider "${this.provider.code}" is missing encrypted API credentials in vault`);
+    if (mode === 'BEARER') return { Authorization: `Bearer ${apiKey}` };
+    if (mode === 'API_KEY_HEADER') {
+      const header = config.apiKeyHeader ?? 'X-API-Key';
+      if (!/^[A-Za-z0-9-]{1,80}$/.test(header)) throw createError(500, 'INVALID_PROVIDER_AUTH_CONFIG', 'API key header name is invalid');
+      return { [header]: apiKey };
+    }
+    if (mode === 'BASIC') {
+      if (!apiSecret) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'Basic authentication requires an encrypted API secret');
+      return { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}` };
+    }
+    if (mode === 'OAUTH2_CLIENT_CREDENTIALS') {
+      if (!apiSecret || !config.oauthTokenUrl) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'OAuth client credentials require a secret and configured token URL');
+      if (this.oauthToken && this.oauthToken.expiresAt > Date.now() + 30_000) return { Authorization: `Bearer ${this.oauthToken.value}` };
+      const parsedTokenUrl = new URL(config.oauthTokenUrl);
+      if (parsedTokenUrl.username || parsedTokenUrl.password || parsedTokenUrl.search || parsedTokenUrl.hash) {
+        throw createError(500, 'INVALID_PROVIDER_AUTH_CONFIG', 'OAuth token URL must not contain credentials, query parameters or a fragment');
+      }
+      const tokenUrl = validateProviderBaseUrl(config.oauthTokenUrl, this.provider.environment);
+      const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: apiKey, client_secret: apiSecret });
+      if (config.oauthAudience) body.set('audience', config.oauthAudience);
+      const response = await fetchJsonWithTimeout(tokenUrl, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      }, this.provider.timeout_ms);
+      const token = typeof response.body.access_token === 'string' ? response.body.access_token : '';
+      if (response.status < 200 || response.status >= 300 || !token) throw createError(502, 'PROVIDER_OAUTH_FAILED', 'Provider OAuth token request failed or returned no access_token');
+      const expiresIn = Number(response.body.expires_in ?? 3600);
+      this.oauthToken = { value: token, expiresAt: Date.now() + Math.max(60, Math.min(expiresIn, 86400)) * 1000 };
+      return { Authorization: `Bearer ${token}` };
+    }
+    throw createError(500, 'INVALID_PROVIDER_AUTH_CONFIG', 'Unsupported provider authentication mode');
+  }
+
+  private async buildHeaders(bodyJson?: string, idempotencyKey?: string): Promise<Record<string, string>> {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${this.secrets.apiKey ?? ''}`,
+      ...(await this.authHeaders()),
       'X-WMPC-Provider': this.provider.code,
       'X-WMPC-Timestamp': timestamp,
     };
-    if (idempotencyKey) {
-      headers['Idempotency-Key'] = idempotencyKey;
-    }
-    if (this.secrets.apiSecret) {
-      const sig = createHmac('sha256', this.secrets.apiSecret)
-        .update(`${timestamp}.${bodyJson ?? ''}`)
-        .digest('hex');
-      headers['X-WMPC-Signature'] = sig;
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+    const signRequests = this.transportConfig().signRequests ?? Boolean(this.secrets.apiSecret);
+    if (signRequests) {
+      if (!this.secrets.apiSecret) throw createError(503, 'PROVIDER_CREDENTIALS_MISSING', 'Request signing is enabled but no encrypted API secret is configured');
+      headers['X-WMPC-Signature'] = createHmac('sha256', this.secrets.apiSecret)
+        .update(`${timestamp}.${bodyJson ?? ''}`).digest('hex');
     }
     return headers;
   }
@@ -461,10 +584,9 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       };
     }
     try {
-      const { baseUrl } = this.assertCredentials();
       const res = await fetchJsonWithTimeout(
-        `${baseUrl}/health`,
-        { method: 'GET', headers: this.buildHeaders() },
+        this.endpoint('health', '/health'),
+        { method: 'GET', headers: await this.buildHeaders() },
         this.provider.timeout_ms,
       );
       if (res.status >= 200 && res.status < 300) {
@@ -495,77 +617,81 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
   }
 
   async listSupportedProducts(): Promise<ProviderCatalogItem[]> {
-    const { baseUrl } = this.assertCredentials();
     const res = await fetchJsonWithTimeout(
-      `${baseUrl}/products`,
-      { method: 'GET', headers: this.buildHeaders() },
+      this.endpoint('products', '/products'),
+      { method: 'GET', headers: await this.buildHeaders() },
       this.provider.timeout_ms,
     );
     if (res.status < 200 || res.status >= 300) {
       throw createError(502, 'PROVIDER_CATALOG_SYNC_FAILED', `Provider catalogue sync returned HTTP ${res.status}`);
     }
-    const items = Array.isArray(res.body.products)
-      ? (res.body.products as Record<string, unknown>[])
-      : Array.isArray(res.body.data)
-        ? (res.body.data as Record<string, unknown>[])
-        : [];
-    return items.map((raw) => {
-      const externalProductCode = String(raw.externalProductCode ?? raw.productCode ?? raw.id ?? '').trim();
-      const brand = String(raw.brand ?? '').trim();
-      const name = String(raw.name ?? raw.brand ?? '').trim();
-      const country = String(raw.country ?? '').trim().toUpperCase();
-      const currency = String(raw.currency ?? '').trim().toUpperCase();
-      const cardType = String(raw.cardType ?? '').trim().toUpperCase();
-      if (!externalProductCode || !brand || !name || !/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency) || !cardType || raw.minValue == null || raw.maxValue == null) {
+    const responseFields = this.transportConfig().responseFields;
+    const itemsValue = responseFields?.catalogItemsPath
+      ? readProviderJsonPath(res.body, responseFields.catalogItemsPath)
+      : Array.isArray(res.body.products) ? res.body.products : res.body.data;
+    if (!Array.isArray(itemsValue)) throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider catalog response did not contain a products array');
+    const catalogFields = responseFields?.catalog;
+    return (itemsValue as Record<string, unknown>[]).map((raw) => {
+      const field = (key: string, ...fallbacks: string[]) => mappedResponseValue(raw, catalogFields, key, fallbacks);
+      const externalProductCode = String(field('externalProductCode', 'externalProductCode', 'productCode', 'id') ?? '').trim();
+      const brand = String(field('brand', 'brand') ?? '').trim();
+      const name = String(field('name', 'name', 'brand') ?? '').trim();
+      const country = String(field('country', 'country') ?? '').trim().toUpperCase();
+      const currency = String(field('currency', 'currency') ?? '').trim().toUpperCase();
+      const cardType = String(field('cardType', 'cardType') ?? '').trim().toUpperCase();
+      const minValue = field('minValue', 'minValue');
+      const maxValue = field('maxValue', 'maxValue');
+      if (!externalProductCode || !brand || !name || !/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency) || !cardType || minValue == null || maxValue == null) {
         throw createError(502, 'PROVIDER_CATALOG_INVALID', 'Provider catalogue item omitted its exact product code, brand, region, currency, card type, or limits');
       }
+      const fixedDenominations = field('fixedDenominations', 'fixedDenominations');
+      const allowVariableDenomination = field('allowVariableDenomination', 'allowVariableDenomination');
+      const exchangeRate = field('exchangeRate', 'exchangeRate');
+      const requiresCode = field('requiresCode', 'requiresCode');
+      const requiresPin = field('requiresPin', 'requiresPin');
+      const requiresImage = field('requiresImage', 'requiresImage');
+      const requiresReceipt = field('requiresReceipt', 'requiresReceipt');
+      const issuerTermsSummary = field('issuerTermsSummary', 'issuerTermsSummary');
+      const submissionInstructions = field('submissionInstructions', 'submissionInstructions');
       return {
-      externalProductCode,
-      brand,
-      name,
-      country,
-      currency,
-      cardType,
-      cardFormat: String(raw.cardFormat ?? 'DIGITAL').toUpperCase(),
-      minValue: String(raw.minValue),
-      maxValue: String(raw.maxValue),
-      fixedDenominations: Array.isArray(raw.fixedDenominations)
-        ? raw.fixedDenominations.map((d) => String(d))
-        : undefined,
-      allowVariableDenomination:
-        raw.allowVariableDenomination !== undefined ? Boolean(raw.allowVariableDenomination) : true,
-      exchangeRate: raw.exchangeRate != null ? String(raw.exchangeRate) : null,
-      requiresCode: raw.requiresCode !== undefined ? Boolean(raw.requiresCode) : true,
-      requiresPin: Boolean(raw.requiresPin),
-      requiresImage: Boolean(raw.requiresImage),
-      requiresReceipt: Boolean(raw.requiresReceipt),
-      issuerTermsSummary: raw.issuerTermsSummary ? String(raw.issuerTermsSummary) : undefined,
-      submissionInstructions: raw.submissionInstructions ? String(raw.submissionInstructions) : undefined,
+        externalProductCode, brand, name, country, currency, cardType,
+        cardFormat: String(field('cardFormat', 'cardFormat') ?? 'DIGITAL').toUpperCase(),
+        minValue: String(minValue), maxValue: String(maxValue),
+        fixedDenominations: Array.isArray(fixedDenominations) ? fixedDenominations.map((d) => String(d)) : undefined,
+        allowVariableDenomination: allowVariableDenomination !== undefined ? Boolean(allowVariableDenomination) : true,
+        exchangeRate: exchangeRate != null ? String(exchangeRate) : null,
+        requiresCode: requiresCode !== undefined ? Boolean(requiresCode) : true,
+        requiresPin: Boolean(requiresPin), requiresImage: Boolean(requiresImage), requiresReceipt: Boolean(requiresReceipt),
+        issuerTermsSummary: issuerTermsSummary ? String(issuerTermsSummary) : undefined,
+        submissionInstructions: submissionInstructions ? String(submissionInstructions) : undefined,
       };
     });
   }
 
   async getQuote(req: ProviderQuoteRequest): Promise<ProviderQuoteResult | null> {
     if (!this.capabilities.canQuote) return null;
-    const { baseUrl } = this.assertCredentials();
-    const bodyJson = JSON.stringify(req);
+    const bodyJson = JSON.stringify(mapProviderRequest(req as unknown as Record<string, unknown>, this.transportConfig().requestFields?.quote));
     const res = await fetchJsonWithTimeout(
-      `${baseUrl}/quotes`,
-      { method: 'POST', headers: this.buildHeaders(bodyJson), body: bodyJson },
+      this.endpoint('quotes', '/quotes'),
+      { method: 'POST', headers: await this.buildHeaders(bodyJson), body: bodyJson },
       this.provider.timeout_ms,
     );
     if (res.status < 200 || res.status >= 300) {
       throw createError(502, 'PROVIDER_QUOTE_FAILED', `Provider quote request failed with HTTP ${res.status}`);
     }
-    const rate = res.body.exchangeRate ?? res.body.rate;
-    if (rate == null) {
-      throw createError(502, 'PROVIDER_QUOTE_INVALID', 'Provider quote response omitted exchangeRate');
-    }
+    const fields = this.transportConfig().responseFields?.quote;
+    const rate = mappedResponseValue(res.body, fields, 'exchangeRate', ['exchangeRate', 'rate']);
+    if (rate == null) throw createError(502, 'PROVIDER_QUOTE_INVALID', 'Provider quote response omitted exchangeRate');
+    const quoteReference = mappedResponseValue(res.body, fields, 'providerQuoteRef', ['providerQuoteRef', 'quoteId', 'id']);
+    const gross = mappedResponseValue(res.body, fields, 'grossAmountNgn', ['grossAmountNgn']);
+    const expiry = mappedResponseValue(res.body, fields, 'expiresAt', ['expiresAt']);
+    const expiresAt = expiry == null ? null : new Date(String(expiry));
+    if (expiresAt && !Number.isFinite(expiresAt.getTime())) throw createError(502, 'PROVIDER_QUOTE_INVALID', 'Provider quote expiry is not a valid date');
     return {
-      providerQuoteRef: res.body.providerQuoteRef ? String(res.body.providerQuoteRef) : null,
+      providerQuoteRef: quoteReference ? String(quoteReference) : null,
       exchangeRate: String(rate),
-      grossAmountNgn: res.body.grossAmountNgn != null ? String(res.body.grossAmountNgn) : null,
-      expiresAt: res.body.expiresAt ? new Date(String(res.body.expiresAt)) : null,
+      grossAmountNgn: gross != null ? String(gross) : null,
+      expiresAt,
     };
   }
 
@@ -579,8 +705,7 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
         `Provider "${this.provider.code}" does not support third-party gift card buyback/redemption`,
       );
     }
-    const { baseUrl } = this.assertCredentials();
-    const bodyJson = JSON.stringify({
+    const bodyJson = JSON.stringify(mapProviderRequest({
       redemptionUid: req.redemptionUid,
       externalProductCode: req.externalProductCode,
       brand: req.brand,
@@ -596,12 +721,12 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       imageUrl: req.imageUrl,
       receiptUrl: req.receiptUrl,
       purchaseReference: req.purchaseReference,
-    });
+    }, this.transportConfig().requestFields?.redemption));
     const res = await fetchJsonWithTimeout(
-      `${baseUrl}/redemptions`,
+      this.endpoint('redemptions', '/redemptions'),
       {
         method: 'POST',
-        headers: this.buildHeaders(bodyJson, req.idempotencyKey),
+        headers: await this.buildHeaders(bodyJson, req.idempotencyKey),
         body: bodyJson,
       },
       this.provider.timeout_ms,
@@ -609,30 +734,28 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
     if (res.status >= 500) {
       throw createError(502, 'PROVIDER_SUBMISSION_ERROR', `Provider failed with HTTP ${res.status}`);
     }
+    const responseFields = this.transportConfig().responseFields?.redemption;
     if (res.status >= 400) {
       return {
-        providerReference: String(res.body.providerReference ?? `REJ-${req.redemptionUid}`),
-        providerStatus: String(res.body.status ?? 'rejected'),
+        providerReference: String(mappedResponseValue(res.body, responseFields, 'providerReference', ['providerReference', 'reference', 'id']) ?? `REJ-${req.redemptionUid}`),
+        providerStatus: String(mappedResponseValue(res.body, responseFields, 'providerStatus', ['status']) ?? 'rejected'),
         mappedStatus: 'REJECTED',
-        rejectionReason: String(res.body.reason ?? res.body.message ?? 'Rejected by trading provider'),
-        resubmissionAllowed: Boolean(res.body.resubmissionAllowed),
-        resubmissionInstructions: res.body.resubmissionInstructions
-          ? String(res.body.resubmissionInstructions)
+        rejectionReason: String(mappedResponseValue(res.body, responseFields, 'rejectionReason', ['reason', 'message']) ?? 'Rejected by trading provider'),
+        resubmissionAllowed: Boolean(mappedResponseValue(res.body, responseFields, 'resubmissionAllowed', ['resubmissionAllowed'])),
+        resubmissionInstructions: mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions'])
+          ? String(mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions']))
           : null,
         sanitizedPayload: sanitizeForAuditAndLogs(res.body),
       };
     }
 
-    const providerReference = String(res.body.providerReference ?? res.body.id ?? '');
-    if (!providerReference) {
-      throw createError(502, 'PROVIDER_REFERENCE_MISSING', 'Provider response omitted providerReference');
-    }
-    const providerStatus = String(res.body.status ?? 'submitted');
-    const settlementReference = res.body.settlementReference
-      ? String(res.body.settlementReference)
-      : null;
-    const settlementAmountNgn =
-      res.body.settlementAmountNgn != null ? String(res.body.settlementAmountNgn) : null;
+    const providerReference = String(mappedResponseValue(res.body, responseFields, 'providerReference', ['providerReference', 'reference', 'id']) ?? '');
+    if (!providerReference) throw createError(502, 'PROVIDER_REFERENCE_MISSING', 'Provider response omitted providerReference');
+    const providerStatus = String(mappedResponseValue(res.body, responseFields, 'providerStatus', ['status']) ?? 'submitted');
+    const settlementReferenceValue = mappedResponseValue(res.body, responseFields, 'settlementReference', ['settlementReference']);
+    const settlementAmountValue = mappedResponseValue(res.body, responseFields, 'settlementAmountNgn', ['settlementAmountNgn']);
+    const settlementReference = settlementReferenceValue ? String(settlementReferenceValue) : null;
+    const settlementAmountNgn = settlementAmountValue != null ? String(settlementAmountValue) : null;
 
     return {
       providerReference,
@@ -641,13 +764,13 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
         settlementReference,
         settlementAmountNgn,
       }),
-      approvedCardAmount: res.body.approvedCardAmount != null ? String(res.body.approvedCardAmount) : null,
+      approvedCardAmount: mappedResponseValue(res.body, responseFields, 'approvedCardAmount', ['approvedCardAmount']) != null ? String(mappedResponseValue(res.body, responseFields, 'approvedCardAmount', ['approvedCardAmount'])) : null,
       settlementReference,
       settlementAmountNgn,
-      rejectionReason: res.body.rejectionReason ? String(res.body.rejectionReason) : null,
-      resubmissionAllowed: Boolean(res.body.resubmissionAllowed),
-      resubmissionInstructions: res.body.resubmissionInstructions
-        ? String(res.body.resubmissionInstructions)
+      rejectionReason: mappedResponseValue(res.body, responseFields, 'rejectionReason', ['rejectionReason']) ? String(mappedResponseValue(res.body, responseFields, 'rejectionReason', ['rejectionReason'])) : null,
+      resubmissionAllowed: Boolean(mappedResponseValue(res.body, responseFields, 'resubmissionAllowed', ['resubmissionAllowed'])),
+      resubmissionInstructions: mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions'])
+        ? String(mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions']))
         : null,
       sanitizedPayload: sanitizeForAuditAndLogs(res.body),
     };
@@ -657,36 +780,35 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
     if (!this.capabilities.canPollStatus) {
       throw createError(400, 'PROVIDER_POLL_UNSUPPORTED', 'Provider does not support status polling');
     }
-    const { baseUrl } = this.assertCredentials();
     const res = await fetchJsonWithTimeout(
-      `${baseUrl}/redemptions/${encodeURIComponent(providerReference)}`,
-      { method: 'GET', headers: this.buildHeaders() },
+      this.endpoint('redemptionStatus', '/redemptions/:providerReference', { providerReference }),
+      { method: 'GET', headers: await this.buildHeaders() },
       this.provider.timeout_ms,
     );
     if (res.status < 200 || res.status >= 300) {
       throw createError(502, 'PROVIDER_POLL_FAILED', `Provider status poll returned HTTP ${res.status}`);
     }
-    const providerStatus = String(res.body.status ?? 'processing');
-    const settlementReference = res.body.settlementReference
-      ? String(res.body.settlementReference)
-      : null;
-    const settlementAmountNgn =
-      res.body.settlementAmountNgn != null ? String(res.body.settlementAmountNgn) : null;
+    const responseFields = this.transportConfig().responseFields?.redemption;
+    const providerStatus = String(mappedResponseValue(res.body, responseFields, 'providerStatus', ['status']) ?? 'processing');
+    const settlementReferenceValue = mappedResponseValue(res.body, responseFields, 'settlementReference', ['settlementReference']);
+    const settlementAmountValue = mappedResponseValue(res.body, responseFields, 'settlementAmountNgn', ['settlementAmountNgn']);
+    const settlementReference = settlementReferenceValue ? String(settlementReferenceValue) : null;
+    const settlementAmountNgn = settlementAmountValue != null ? String(settlementAmountValue) : null;
 
     return {
-      providerReference: String(res.body.providerReference ?? providerReference),
+      providerReference: String(mappedResponseValue(res.body, responseFields, 'providerReference', ['providerReference', 'reference', 'id']) ?? providerReference),
       providerStatus,
       mappedStatus: mapExternalStatusToInternal(providerStatus, {
         settlementReference,
         settlementAmountNgn,
       }),
-      approvedCardAmount: res.body.approvedCardAmount != null ? String(res.body.approvedCardAmount) : null,
+      approvedCardAmount: mappedResponseValue(res.body, responseFields, 'approvedCardAmount', ['approvedCardAmount']) != null ? String(mappedResponseValue(res.body, responseFields, 'approvedCardAmount', ['approvedCardAmount'])) : null,
       settlementReference,
       settlementAmountNgn,
-      rejectionReason: res.body.rejectionReason ? String(res.body.rejectionReason) : null,
-      resubmissionAllowed: Boolean(res.body.resubmissionAllowed),
-      resubmissionInstructions: res.body.resubmissionInstructions
-        ? String(res.body.resubmissionInstructions)
+      rejectionReason: mappedResponseValue(res.body, responseFields, 'rejectionReason', ['rejectionReason']) ? String(mappedResponseValue(res.body, responseFields, 'rejectionReason', ['rejectionReason'])) : null,
+      resubmissionAllowed: Boolean(mappedResponseValue(res.body, responseFields, 'resubmissionAllowed', ['resubmissionAllowed'])),
+      resubmissionInstructions: mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions'])
+        ? String(mappedResponseValue(res.body, responseFields, 'resubmissionInstructions', ['resubmissionInstructions']))
         : null,
       sanitizedPayload: sanitizeForAuditAndLogs(res.body),
     };
@@ -700,13 +822,13 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       throw createError(503, 'WEBHOOK_SECRET_NOT_CONFIGURED', 'Provider webhook secret is not configured');
     }
     const rawStr = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody);
-    const sigHeader =
-      getHeader(headers, 'x-provider-signature') ??
-      getHeader(headers, 'x-wmpc-webhook-signature') ??
-      '';
-    const tsHeader =
-      getHeader(headers, 'x-provider-timestamp') ??
-      getHeader(headers, 'x-wmpc-timestamp');
+    const webhookConfig = this.transportConfig().webhook ?? {};
+    const sigHeader = webhookConfig.signatureHeader
+      ? getHeader(headers, webhookConfig.signatureHeader) ?? ''
+      : getHeader(headers, 'x-provider-signature') ?? getHeader(headers, 'x-wmpc-webhook-signature') ?? '';
+    const tsHeader = webhookConfig.timestampHeader
+      ? getHeader(headers, webhookConfig.timestampHeader)
+      : getHeader(headers, 'x-provider-timestamp') ?? getHeader(headers, 'x-wmpc-timestamp');
 
     let eventTimestamp: Date | null = null;
     let replayWindowOk = true;
@@ -725,12 +847,17 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       }
     }
 
-    const signedPayload = tsHeader ? `${tsHeader}.${rawStr}` : rawStr;
-    const expectedHex = createHmac('sha256', this.secrets.webhookSecret)
+    const signedPayload = webhookConfig.signedMessage === 'RAW_BODY' ? rawStr : tsHeader ? `${tsHeader}.${rawStr}` : rawStr;
+    const signatureEncoding = webhookConfig.signatureEncoding ?? 'HEX';
+    if (signatureEncoding !== 'HEX' && signatureEncoding !== 'BASE64') throw createError(500, 'INVALID_PROVIDER_WEBHOOK_CONFIG', 'Webhook signature encoding must be HEX or BASE64');
+    const expectedSignature = createHmac('sha256', this.secrets.webhookSecret)
       .update(signedPayload)
-      .digest('hex');
+      .digest(signatureEncoding === 'BASE64' ? 'base64' : 'hex');
+    const signatureValid = signatureEncoding === 'BASE64'
+      ? verifyBase64SignatureConstantTime(expectedSignature, sigHeader)
+      : verifyHexSignatureConstantTime(expectedSignature, sigHeader);
 
-    if (!verifyHexSignatureConstantTime(expectedHex, sigHeader)) {
+    if (!signatureValid) {
       throw createError(401, 'INVALID_WEBHOOK_SIGNATURE', 'Webhook HMAC signature verification failed');
     }
     if (!replayWindowOk) {
@@ -744,22 +871,20 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       throw createError(400, 'INVALID_WEBHOOK_JSON', 'Webhook body is not valid JSON');
     }
 
-    const eventId = String(parsed.eventId ?? parsed.id ?? '').trim();
-    const eventType = String(parsed.eventType ?? parsed.event ?? '').trim();
-    const data =
-      parsed.data && typeof parsed.data === 'object'
-        ? (parsed.data as Record<string, unknown>)
-        : parsed;
-
-    const providerReference = String(data.providerReference ?? data.reference ?? '').trim();
-    const providerStatus = String(data.status ?? eventType).trim();
-    if (!eventId || !providerReference) {
-      throw createError(400, 'INVALID_WEBHOOK_PAYLOAD', 'Webhook payload requires eventId and providerReference');
-    }
-
-    const settlementReference = data.settlementReference ? String(data.settlementReference) : null;
-    const settlementAmountNgn =
-      data.settlementAmountNgn != null ? String(data.settlementAmountNgn) : null;
+    const fields = this.transportConfig().responseFields?.webhook;
+    const eventId = String(mappedResponseValue(parsed, fields, 'eventId', ['eventId', 'id']) ?? '').trim();
+    const eventType = String(mappedResponseValue(parsed, fields, 'eventType', ['eventType', 'event']) ?? '').trim();
+    const mappedDataPath = fields?.dataPath;
+    const dataValue = mappedDataPath ? readProviderJsonPath(parsed, mappedDataPath) : parsed.data;
+    const data = dataValue && typeof dataValue === 'object' && !Array.isArray(dataValue)
+      ? dataValue as Record<string, unknown> : parsed;
+    const providerReference = String(mappedResponseValue(data, fields, 'providerReference', ['providerReference', 'reference']) ?? '').trim();
+    const providerStatus = String(mappedResponseValue(data, fields, 'providerStatus', ['status']) ?? eventType).trim();
+    if (!eventId || !providerReference) throw createError(400, 'INVALID_WEBHOOK_PAYLOAD', 'Webhook payload requires eventId and providerReference');
+    const settlementReferenceValue = mappedResponseValue(data, fields, 'settlementReference', ['settlementReference']);
+    const settlementAmountValue = mappedResponseValue(data, fields, 'settlementAmountNgn', ['settlementAmountNgn']);
+    const settlementReference = settlementReferenceValue ? String(settlementReferenceValue) : null;
+    const settlementAmountNgn = settlementAmountValue != null ? String(settlementAmountValue) : null;
 
     return {
       eventId,
@@ -767,19 +892,16 @@ export class RestBuybackProviderAdapter implements GiftCardTradingProviderAdapte
       eventTimestamp,
       replayWindowOk,
       providerReference,
-      redemptionUid: data.redemptionUid ? String(data.redemptionUid) : null,
+      redemptionUid: mappedResponseValue(data, fields, 'redemptionUid', ['redemptionUid']) ? String(mappedResponseValue(data, fields, 'redemptionUid', ['redemptionUid'])) : null,
       providerStatus,
-      mappedStatus: mapExternalStatusToInternal(providerStatus, {
-        settlementReference,
-        settlementAmountNgn,
-      }),
-      approvedCardAmount: data.approvedCardAmount != null ? String(data.approvedCardAmount) : null,
+      mappedStatus: mapExternalStatusToInternal(providerStatus, { settlementReference, settlementAmountNgn }),
+      approvedCardAmount: mappedResponseValue(data, fields, 'approvedCardAmount', ['approvedCardAmount']) != null ? String(mappedResponseValue(data, fields, 'approvedCardAmount', ['approvedCardAmount'])) : null,
       settlementReference,
       settlementAmountNgn,
-      rejectionReason: data.rejectionReason ? String(data.rejectionReason) : null,
-      resubmissionAllowed: Boolean(data.resubmissionAllowed),
-      resubmissionInstructions: data.resubmissionInstructions
-        ? String(data.resubmissionInstructions)
+      rejectionReason: mappedResponseValue(data, fields, 'rejectionReason', ['rejectionReason']) ? String(mappedResponseValue(data, fields, 'rejectionReason', ['rejectionReason'])) : null,
+      resubmissionAllowed: Boolean(mappedResponseValue(data, fields, 'resubmissionAllowed', ['resubmissionAllowed'])),
+      resubmissionInstructions: mappedResponseValue(data, fields, 'resubmissionInstructions', ['resubmissionInstructions'])
+        ? String(mappedResponseValue(data, fields, 'resubmissionInstructions', ['resubmissionInstructions']))
         : null,
       sanitizedPayload: sanitizeForAuditAndLogs(parsed),
     };
