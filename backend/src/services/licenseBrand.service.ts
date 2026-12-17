@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { withTenantId } from '../config/database.js';
 import sharp from 'sharp';
 import { z } from 'zod';
 import type { LicenseBrandRevision, Prisma } from '@prisma/client';
@@ -191,7 +192,7 @@ export async function manage(tx: Tx, p: Principal, product: number, body: z.infe
       select: { revision: true },
     });
     const saved = await tx.licenseBrandRevision.create({
-      data: { ...where, revision: (head?.revision ?? 0) + 1, content: normalized },
+      data: withTenantId({ ...where, revision: (head?.revision ?? 0) + 1, content: normalized }),
     });
     target = saved.id;
   } else {

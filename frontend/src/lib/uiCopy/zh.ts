@@ -284,6 +284,9 @@ Governance charter\t治理章程
 Governance repository\t治理资料库
 Services & Experiences\t服务与体验
 Sell & Grow\t销售与成长
+Software licensing\t软件许可
+Software store\t软件商店
+Licensing API\t许可 API
 Company\t公司
 Platform\t平台
 Help & Legal\t帮助与法律

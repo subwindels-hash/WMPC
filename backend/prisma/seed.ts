@@ -158,6 +158,28 @@ async function main() {
     // Admin oversight of events (admin/all uses admin:manage; read for parity
     // with the vendor-facing listing).
     { resource: 'events', action: 'read' },
+    // Licensing console (licensing.routes.ts /admin/*): inventory, audit,
+    // payment reconciliation + refunds, activation resets, usage/compliance
+    // and brand/feedback reviews. Also the dynamic /admin/licenses/:id/actions
+    // dispatch (suspend/reinstate/revoke, dispute + recovery review) — every
+    // one of these was required by a route but seeded to NO role, so the whole
+    // admin licensing surface 403'd for everyone except SUPER_ADMIN.
+    { resource: 'licensing', action: 'read' },
+    { resource: 'licensing', action: 'report' },
+    { resource: 'licensing', action: 'audit' },
+    { resource: 'licensing', action: 'reconcile' },
+    { resource: 'licensing', action: 'allocate_refund' },
+    { resource: 'licensing', action: 'reset' },
+    { resource: 'licensing', action: 'extend_support' },
+    { resource: 'licensing', action: 'review_activity' },
+    { resource: 'licensing', action: 'review_compliance' },
+    { resource: 'licensing', action: 'review_brand' },
+    { resource: 'licensing', action: 'review_feedback' },
+    { resource: 'licensing', action: 'review_recovery' },
+    { resource: 'licensing', action: 'manage_disputes' },
+    { resource: 'licensing', action: 'suspend' },
+    { resource: 'licensing', action: 'reinstate' },
+    { resource: 'licensing', action: 'revoke' },
   ];
 
   const vendorPermissions = [
@@ -193,6 +215,22 @@ async function main() {
     { resource: 'reviews', action: 'update' },
     // Own affiliate program (getOrCreateProgram is keyed on the caller).
     { resource: 'affiliate', action: 'manage' },
+    // Software licensing workspace (licensing.routes.ts /vendor/*): license
+    // inventory + reports, support tickets, support-term extensions, version
+    // releases, branding/webhook/agreement publishing, plan management, and
+    // the dynamic /vendor/licenses/:id/actions moderation dispatch. Required
+    // by the routes but previously granted to no role — a VENDOR could not
+    // even list their own licenses.
+    { resource: 'licensing', action: 'read' },
+    { resource: 'licensing', action: 'report' },
+    { resource: 'licensing', action: 'support' },
+    { resource: 'licensing', action: 'extend_support' },
+    { resource: 'licensing', action: 'release' },
+    { resource: 'licensing', action: 'publish' },
+    { resource: 'licensing', action: 'manage' },
+    { resource: 'licensing', action: 'suspend' },
+    { resource: 'licensing', action: 'reinstate' },
+    { resource: 'licensing', action: 'revoke' },
   ];
 
   const customerPermissions = [

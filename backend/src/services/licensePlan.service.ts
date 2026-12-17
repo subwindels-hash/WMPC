@@ -1,4 +1,5 @@
 import { policyProducts, upgradesEnabled, packagesEnabled, salesAllowed } from '../config/licenseRollout.js';
+import { withTenantId } from '../config/database.js';
 import { randomUUID } from 'node:crypto';
 import type { LicensePlanRevision, Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -213,7 +214,7 @@ export async function draft(
     if (!latest.published_at && !latest.retired_at)
       throw createError(409, 'DRAFT_EXISTS', 'Publish or retire the outstanding draft first');
   }
-  const row = await tx.licensePlanRevision.create({ data: { ...where, revision, terms, published_at: null } });
+  const row = await tx.licensePlanRevision.create({ data: withTenantId({ ...where, revision, terms, published_at: null }) });
   await audit(tx, p, 'PLAN_DRAFT', undefined, { planId: plan_id, revision, digitalProductId: dp });
   return dto(row);
 }

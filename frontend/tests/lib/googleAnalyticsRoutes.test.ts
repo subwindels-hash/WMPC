@@ -49,7 +49,11 @@ describe('every page of the site is classified', () => {
     }
     expect(ALL.find(page => page.pattern === '/dashboard/admin/licensing')?.excludedBecause).toBe('staff');
     expect({ total: ALL.length, excluded: count('excluded'), standard: count('standard'), catalogue: count('catalogue') })
-      .toEqual({ total: 353, excluded: 169, standard: 150, catalogue: 34 });
+      // 2026-12-16: 353 -> 358 pages, standard 150 -> 155 (excluded and
+      // catalogue unchanged). The five: /email-verification-required,
+      // /developer/licensing/v1, /software-licensing, /license/verify and
+      // /software — all default-deny standard pages, none catalogue-worthy.
+      .toEqual({ total: 358, excluded: 169, standard: 155, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
     expect(reasons).toEqual({ staff: 78, console: 57, health: 18, credential: 14, identity: 2 });

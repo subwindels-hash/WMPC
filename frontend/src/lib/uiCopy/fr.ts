@@ -283,6 +283,9 @@ Governance charter\tCharte de gouvernance
 Governance repository\tRéférentiel de gouvernance
 Services & Experiences\tServices et expériences
 Sell & Grow\tVendre et grandir
+Software licensing\tLicences de logiciels
+Software store\tBoutique de logiciels
+Licensing API\tAPI de licences
 Company\tEntreprise
 Platform\tPlateforme
 Help & Legal\tAide et mentions légales

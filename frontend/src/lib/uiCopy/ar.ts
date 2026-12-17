@@ -283,6 +283,9 @@ Governance charter\tميثاق الحوكمة
 Governance repository\tمستودع الحوكمة
 Services & Experiences\tالخدمات والتجارب
 Sell & Grow\tالبيع والنمو
+Software licensing\tترخيص البرمجيات
+Software store\tمتجر البرمجيات
+Licensing API\tواجهة برمجة الترخيص
 Company\tالشركة
 Platform\tالمنصة
 Help & Legal\tالمساعدة والقانون

@@ -224,7 +224,11 @@ const formatMoney = (value: number, currency: string) => `${currency === 'NGN' ?
 
 /** Only public, same-origin listing URLs can become comparison sources. */
 export function isComparisonSource(url: unknown): url is string {
-  return typeof url === 'string' && /^\/(?:products|services\/listings|store|stores|gift-cards)\/[a-z0-9][a-z0-9/_?=&%.-]*$/i.test(url)
+  // Public listing links are either path-addressed (/products/123) or — for
+  // the specialized gift-card catalogue — query-addressed
+  // (/gift-cards?currency=…&denominationId=…). Both are genuine public
+  // listing pages; the traversal/encoding guards below still apply.
+  return typeof url === 'string' && /^\/(?:products|services\/listings|store|stores|gift-cards)(?:\/|\?)[a-z0-9][a-z0-9/_?=&%.-]*$/i.test(url)
     && !/%(?:2f|5c|2e|25|0[ad])/i.test(url) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(url);
 }
 
@@ -257,7 +261,13 @@ export function eligibleShoppingItems(items: DiscoveryItem[], state: Conversatio
 export function shoppingRejectionReasons(item: DiscoveryItem, state: ConversationState, requestedCurrency = state.currency ?? 'NGN'): string[] {
   const reasons: string[] = [];
   if (item.entityType !== state.kind || !isComparisonSource(item.url)) reasons.push('unsupported listing type or source');
-  if (state.selectedListingUrls?.length ? !state.selectedListingUrls.includes(item.url) : !matchesShoppingSubject(item, state.query)) reasons.push('not the requested product or service');
+  if (state.selectedListingUrls?.length
+    ? !state.selectedListingUrls.includes(item.url)
+    // An empty query is a browse ("all available products"): no subject was
+    // named, so no listing can contradict it — subject evidence is only
+    // required when the request actually named one. Same empty-token guard
+    // as the excluded-terms check below.
+    : aliasTokens(state.query).length > 0 && !matchesShoppingSubject(item, state.query)) reasons.push('not the requested product or service');
   if (state.excludedListingUrls?.includes(item.url) || state.excludedTerms?.some(term => aliasTokens(term).length > 0 && aliasTokens(term).every(token => aliasTokens([item.title, item.category, ...(item.skills ?? [])].join(' ')).includes(token)))) reasons.push('explicitly excluded');
   const price = numeric(item.price);
   if (state.currency && item.currency !== state.currency) reasons.push('different currency');
@@ -268,7 +278,11 @@ export function shoppingRejectionReasons(item: DiscoveryItem, state: Conversatio
   }
   if (state.verifiedOnly && item.verified !== true) reasons.push('vendor not marked verified');
   if (state.inStockOnly && !(numeric(item.stock) != null && item.stock! > 0)) reasons.push(item.stock === 0 ? 'out of stock' : 'stock unknown');
-  if (state.availableOnly && item.entityType === 'PRODUCT' && !(numeric(item.stock) != null && item.stock! > 0)) reasons.push('availability not confirmed');
+  // Structured availability (a configured gift-card offer carries
+  // availabilityStatus instead of stock) is confirmed availability — the
+  // same rule the catalogue query applies: non-physical goods do not need
+  // a positive stock count.
+  if (state.availableOnly && item.entityType === 'PRODUCT' && !(numeric(item.stock) != null && item.stock! > 0) && !item.availabilityStatus) reasons.push('availability not confirmed');
   if (state.city && normalizeAliasText(item.location?.city ?? '') !== normalizeAliasText(state.city)) reasons.push(item.location?.city ? 'different listed location' : 'vendor location unknown');
   return reasons;
 }

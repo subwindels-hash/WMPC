@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { withTenantId } from '../config/database.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
@@ -104,7 +105,7 @@ export async function issue(tx: Tx, p: Principal, input: z.infer<typeof grantInp
     expiresAt = row.expires_at;
   } else {
     await tx.productDownloadRecord.create({
-      data: {
+      data: withTenantId({
         ...state.epochScope,
         id,
         version_id: versionId,
@@ -115,7 +116,7 @@ export async function issue(tx: Tx, p: Principal, input: z.infer<typeof grantInp
         grant_digest: digest(grant),
         created_at: now,
         expires_at: expiresAt,
-      },
+      }),
     });
     await audit(tx, p, 'DOWNLOAD_GRANTED', state.key.id, { versionId, recordId: id });
   }

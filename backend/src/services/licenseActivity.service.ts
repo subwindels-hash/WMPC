@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { withTenantId } from '../config/database.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { packageRules } from '../config/licenseRollout.js';
@@ -151,7 +152,7 @@ export async function record(
   const snapshot = fresh ? data.preview!.snapshot : data.items[0].snapshot;
   const observed_at = fresh ? now : data.items[0].observedAt;
   await tx.licenseActivityReview.create({
-    data: {
+    data: withTenantId({
       id: eventId,
       ...s.base,
       sequence: version,
@@ -161,14 +162,14 @@ export async function record(
       snapshot,
       observed_at,
       created_at: now,
-    },
+    }),
   });
   await audit(tx, p, `ACTIVITY_${body.action}`, s.key.id, { eventId, version });
   if (body.action !== 'APPEAL' && body.action !== 'DISMISS') {
     const tenant_id = p.tenant,
       user_id = s.line.customer_id;
     const n = await tx.notification.create({
-      data: {
+      data: withTenantId({
         tenant_id,
         user_id,
         type: 'SYSTEM',
@@ -176,9 +177,9 @@ export async function record(
         title: 'License activity review',
         body: 'Open My Licenses to review the activity summary and available actions. Your access has not changed.',
         data: { workspace: 'myLicenses', licenseId: id },
-      },
+      }),
     });
-    await tx.notificationInbox.create({ data: { tenant_id, user_id, notification_id: n.id, priority: 'MEDIUM' } });
+    await tx.notificationInbox.create({ data: withTenantId({ tenant_id, user_id, notification_id: n.id, priority: 'MEDIUM' }) });
   }
   return { eventId };
 }

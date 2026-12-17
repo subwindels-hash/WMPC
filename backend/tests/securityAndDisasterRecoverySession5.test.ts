@@ -153,6 +153,7 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
             first_name: 'TenantA',
             last_name: 'User',
             role_id: role.id,
+            email_verified: true,
             tenant_id: 1,
           },
         });
@@ -163,6 +164,7 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
             first_name: 'TenantB',
             last_name: 'User',
             role_id: role.id,
+            email_verified: true,
             tenant_id: 2,
           },
         });
@@ -223,10 +225,10 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
         const custRole = await tx.role.findFirstOrThrow({ where: { name: 'CUSTOMER' } });
         const vendRole = await tx.role.findFirstOrThrow({ where: { name: 'VENDOR' } });
         const buyer = await tx.user.create({
-          data: { email: `buyer-${tag}@windels.test`, password_hash: 'x', first_name: 'Buyer', last_name: 'One', role_id: custRole.id, tenant_id: 1 },
+          data: { email: `buyer-${tag}@windels.test`, password_hash: 'x', first_name: 'Buyer', last_name: 'One', role_id: custRole.id, tenant_id: 1, email_verified: true },
         });
         const vendor = await tx.user.create({
-          data: { email: `vendor-${tag}@windels.test`, password_hash: 'x', first_name: 'Vendor', last_name: 'One', role_id: vendRole.id, tenant_id: 1 },
+          data: { email: `vendor-${tag}@windels.test`, password_hash: 'x', first_name: 'Vendor', last_name: 'One', role_id: vendRole.id, tenant_id: 1, email_verified: true },
         });
         buyerId = buyer.id;
         vendorId = vendor.id;
@@ -393,12 +395,12 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
       const drillEvidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, jsonFiles[0]), 'utf8'));
       expect(drillEvidence.passed).toBe(true);
       expect(drillEvidence.scope).toBe('full-catalog');
-      // 879 = every Prisma model's table (governance prismaModels pin) minus
+      // 904 = every Prisma model's table (governance prismaModels pin) minus
       // nothing; _prisma_migrations is not counted by the drill. Bumped from
-      // 874 with the barcode & label studio domain (3 tables) + GA/Visitor
-      // Intelligence additions on this branch.
-      expect(drillEvidence.tableCount).toBe(879);
-      expect(drillEvidence.verifiedTables).toBe(879);
+      // 879 on 2026-12-16 for the licensing console, NG-services and email
+      // verification domains (the freeze baseline carries the same 904 pin).
+      expect(drillEvidence.tableCount).toBe(904);
+      expect(drillEvidence.verifiedTables).toBe(904);
       expect(drillEvidence.mismatchedTables).toBe(0);
 
       // Run post-restore business & financial invariants against the restored wmpc_drill database

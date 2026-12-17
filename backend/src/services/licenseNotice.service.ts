@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { LicenseNotice, Prisma } from '@prisma/client';
-import { withFreshTenantContext } from '../config/database.js';
+import { withTenantId, withFreshTenantContext } from '../config/database.js';
 import { sendEmail } from '../utils/email.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { licenseState } from './licenseActivation.service.js';
@@ -241,7 +241,7 @@ export async function dispatchLicenseNotices(tenant_id: number, limit = 40, mail
         }
         if (m.inbox && !n.inbox_done) {
           const created = await tx.notification.create({
-            data: {
+            data: withTenantId({
               tenant_id,
               user_id,
               type: 'SYSTEM',
@@ -249,10 +249,10 @@ export async function dispatchLicenseNotices(tenant_id: number, limit = 40, mail
               body,
               channel: 'IN_APP',
               data: { _dedupeKey: `license:${n.id}`, workspace: m.seller ? 'sellerLicensing' : 'myLicenses' },
-            },
+            }),
           });
           await tx.notificationInbox.create({
-            data: { tenant_id, user_id, notification_id: created.id, priority: n.kind === 'BURST' ? 'HIGH' : 'MEDIUM' },
+            data: withTenantId({ tenant_id, user_id, notification_id: created.id, priority: n.kind === 'BURST' ? 'HIGH' : 'MEDIUM' }),
           });
           await appendRealtimeEvent(tx, {
             eventType: 'notification.created',

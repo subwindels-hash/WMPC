@@ -27,7 +27,7 @@ describe.skipIf(!enabled)('country-admin authentication and session revocation',
     await withTenantContext(superCtx, async (tx) => {
       const role = await tx.role.upsert({ where: { name: 'LOGISTICS_COUNTRY_ADMIN' }, create: { name: 'LOGISTICS_COUNTRY_ADMIN' }, update: {} });
       const user = await tx.user.create({
-        data: { email, first_name: 'Country', last_name: 'Admin', password_hash: await hashPassword(OLD_PASSWORD), role_id: role.id },
+        data: { email, first_name: 'Country', last_name: 'Admin', password_hash: await hashPassword(OLD_PASSWORD), role_id: role.id, email_verified: true },
       });
       adminId = user.id;
       await tx.globalLogisticsCountryGrant.create({ data: { user_id: adminId, country: 'NG' } });

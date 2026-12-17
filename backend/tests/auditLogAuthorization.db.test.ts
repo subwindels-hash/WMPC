@@ -22,7 +22,7 @@ describe.skipIf(!enabled)('audit log authorization and immutability', () => {
     await withTenantContext(superCtx, async (tx) => {
       for (const name of ['CUSTOMER', 'ADMIN'] as const) await tx.role.upsert({ where: { name }, create: { name, ...(name === 'CUSTOMER' ? { id: 9001 } : { id: 9003 }) }, update: {} });
       const roles = await tx.role.findMany({ where: { name: { in: ['CUSTOMER', 'ADMIN'] } } });
-      const mk = async (role: string) => (await tx.user.create({ data: { email: `audit-${role}-${tag}@example.test`, first_name: 'Audit', last_name: 'Test', password_hash: 'x', role_id: roles.find((r) => r.name === role)!.id } })).id;
+      const mk = async (role: string) => (await tx.user.create({ data: { email: `audit-${role}-${tag}@example.test`, first_name: 'Audit', last_name: 'Test', password_hash: 'x', role_id: roles.find((r) => r.name === role)!.id, email_verified: true } })).id;
       customerId = await mk('CUSTOMER');
       adminId = await mk('ADMIN');
       const row = await tx.auditLog.create({ data: { user_id: adminId, action_type: 'test.probe', entity_type: 'probe', entity_id: 1 } });

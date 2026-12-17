@@ -76,7 +76,9 @@ describe('accessibility exceptions are justified', () => {
     );
     // Not a budget to spend: a tripwire. If this rises, the runbook's
     // "Accepted exceptions" table must explain why.
-    expect(count).toBeLessThanOrEqual(8);
+    // 9 since 2026-12-16: licensing/Reports needs a scoped tabindex scroll
+    // container (rowed table); documented in docs/ops/accessibility-runbook.md.
+    expect(count).toBeLessThanOrEqual(9);
   });
 });
 

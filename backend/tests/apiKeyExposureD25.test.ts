@@ -62,6 +62,9 @@ vi.mock('../src/config/database.js', async (importOriginal) => {
         findUnique: async () => ({
           id: 1,
           account_status: 'ACTIVE',
+          // Mandatory email verification (2026-12-14) rejects accounts whose
+          // email_verified is falsy with 403 before any route guard runs.
+          email_verified: true,
           tenant_id: 2,
           role_id: 3,
           role: { name: state.role },

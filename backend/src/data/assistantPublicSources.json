@@ -1727,6 +1727,36 @@
       ]
     },
     {
+      "href": "/software",
+      "title": "Software store",
+      "pageTitle": "Software store — buy licensed software",
+      "description": "Buy licensed software from verified vendors — business, accounting, CRM, antivirus, design and developer tools delivered digitally with license keys.",
+      "content": "Buy licensed software from verified vendors — business, accounting, CRM, antivirus, design and developer tools delivered digitally with license keys. What software can I buy on WMPC? The software store lists licensed digital software from verified WMPC vendors — business and accounting suites, CRM and ERP tools, antivirus and security software, design and productivity apps, developer tools and hosting. Every listing shows the vendor, price and license terms before you pay. How do I receive my software after paying? Software is delivered digitally. Once payment is confirmed your license is assigned to your account, appears in My Licenses, and any eligible downloads become available from your library — nothing is shipped. Can I verify a software license key? Yes. Anyone can check whether a WMPC-managed license is currently valid on the license verification page. Verification never reveals the key holder or purchase history. Can I return software I bought? Return and refund eligibility depends on the vendor listing and the license terms shown before checkout. Start any request from your orders page and the vendor reviews it under WMPC buyer protection. Buying software on WMPC — quick answers Loading software catalog…",
+      "pageType": "marketplace",
+      "group": "Shop",
+      "badge": "NEW",
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [
+        "All Pages Directory → Shop → Software store"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "software",
+        "store"
+      ]
+    },
+    {
       "href": "/products/top-selling",
       "title": "Top selling products",
       "pageTitle": "Top selling products",
@@ -11353,6 +11383,11 @@
             "authOnly": false
           },
           {
+            "label": "Software store",
+            "href": "/software",
+            "authOnly": false
+          },
+          {
             "label": "Live auctions",
             "href": "/auctions",
             "authOnly": false
@@ -12984,6 +13019,52 @@
       ],
       "linkType": "directory",
       "navigationPath": "Global Footer → Shop by Category → Shop all products",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Software store",
+      "url": "/software",
+      "destinationPath": "/software",
+      "destinationTitle": "Software store",
+      "sourcePage": "All Pages Directory → Shop → Software store",
+      "sourcePages": [
+        "All Pages Directory → Shop → Software store"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Shop → Software store",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Manage licenses",
+      "url": "/software-licensing",
+      "destinationPath": "/software-licensing",
+      "destinationTitle": "Software licensing",
+      "sourcePage": "/software",
+      "sourcePages": [
+        "/software"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Make Money with Us → Software licensing",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -16116,6 +16197,29 @@
       ],
       "linkType": "contextual",
       "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Browse the software store",
+      "url": "/software",
+      "destinationPath": "/software",
+      "destinationTitle": "Software store",
+      "sourcePage": "/software-licensing",
+      "sourcePages": [
+        "/software-licensing"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Shop → Software store",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -25881,6 +25985,7 @@
     "/shipping",
     "/simulation",
     "/smm",
+    "/software",
     "/software-licensing",
     "/store",
     "/stores/[vendorId]",

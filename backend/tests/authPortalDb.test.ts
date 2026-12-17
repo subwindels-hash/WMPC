@@ -42,6 +42,7 @@ async function makeUser(roleName: string, overrides: Record<string, unknown> = {
       last_name: roleName,
       role_id: role.id,
       account_status: 'ACTIVE',
+      email_verified: true,
       ...overrides,
     },
   });

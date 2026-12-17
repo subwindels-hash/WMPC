@@ -182,7 +182,9 @@ if (!process.env.DATABASE_URL) {
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 
-// RLS tables with a tenant_id column
+// RLS tables with a tenant_id column (platform-global RLS tables such as
+// global_logistics_* carry no tenant_id at all — the LEFT JOIN must filter
+// them out, or the count query below fails with 42703).
 const { rows: tables } = await client.query(`
   SELECT c.relname AS t
   FROM pg_class c
@@ -190,6 +192,7 @@ const { rows: tables } = await client.query(`
   LEFT JOIN information_schema.columns col
     ON col.table_schema = 'public' AND col.table_name = c.relname AND col.column_name = 'tenant_id'
   WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity
+    AND col.column_name IS NOT NULL
   ORDER BY 1
 `);
 const rlsTables = tables.map((r) => r.t);

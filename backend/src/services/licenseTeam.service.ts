@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { withTenantId } from '../config/database.js';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { termsSchema } from './licensing.service.js';
@@ -324,7 +325,7 @@ async function teamUnit(
       });
       const revision = s.decision.revision + 1;
       await tx.licenseChange.create({
-        data: { ...s.base, kind: 'DEACTIVATE', source_fact_id: binding.id, sequence: revision, created_at: now },
+        data: withTenantId({ ...s.base, kind: 'DEACTIVATE', source_fact_id: binding.id, sequence: revision, created_at: now }),
       });
       await audit(tx, p, 'DEACTIVATE', s.key.id, {
         revision,
@@ -373,7 +374,7 @@ async function teamUnit(
     if (handover) await replaceLockedKey(tx, p, s);
     const kind = `SEAT_${input.action}`;
     await tx.licenseChange.create({
-      data: {
+      data: withTenantId({
         ...s.base,
         sequence: s.decision.revision + (handover ? 2 : 1),
         kind,
@@ -385,7 +386,7 @@ async function teamUnit(
         seat_actor_id: actor.user_id,
         seat_user_id: user,
         seat_until: until,
-      },
+      }),
     });
     if (handover) {
       const [changed] = await tx.$queryRaw<

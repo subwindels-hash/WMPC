@@ -5,7 +5,7 @@ import { isIPv4 } from 'node:net';
 import ipaddr from 'ipaddr.js';
 import { z } from 'zod';
 import type { LicenseHook, Prisma } from '@prisma/client';
-import { withFreshTenantContext } from '../config/database.js';
+import { withTenantId, withFreshTenantContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { audit, receipt, type Principal } from './licenseActivation.service.js';
 import { ownedProduct } from './licensePlan.service.js';
@@ -159,9 +159,9 @@ export async function manage(
       throw missing();
     if (await tx.licenseHook.findFirst({ where: { ...where, ...live } })) throw conflict();
     await tx.licenseHook.create({
-      data: { ...where, id: hook_id, destination: input.receiver, topics: input.topics },
+      data: withTenantId({ ...where, id: hook_id, destination: input.receiver, topics: input.topics }),
     });
-    await tx.licenseHookDelivery.create({ data: { tenant_id, hook_id, topic: 'VERIFY' } });
+    await tx.licenseHookDelivery.create({ data: withTenantId({ tenant_id, hook_id, topic: 'VERIFY' }) });
   } else {
     await tx.$queryRaw`SELECT id FROM license_hooks WHERE tenant_id=${tenant_id} AND id=${hook_id}::uuid FOR UPDATE`;
     const h = await tx.licenseHook.findFirst({ where: { ...where, ...live, id: hook_id } });

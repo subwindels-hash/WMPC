@@ -36,7 +36,7 @@ describeDb('release security: actual HTTP, FORCE RLS, analytics and community en
     foreignTenant = (await db.tenant.create({ data: { name: `${tag}-foreign`, slug: `${tag}-foreign` } })).id;
     for (const [i, roleName] of ['VENDOR', 'CUSTOMER', 'CUSTOMER'].entries()) {
       const role = await db.role.findUniqueOrThrow({ where: { name: roleName } });
-      users.push((await db.user.create({ data: { tenant_id: tenant, email: `${tag}-${i}@example.test`, password_hash: 'not-a-login-hash', first_name: 'Release fixture', last_name: String(i), role_id: role.id, account_status: 'ACTIVE' } })).id);
+      users.push((await db.user.create({ data: { tenant_id: tenant, email: `${tag}-${i}@example.test`, password_hash: 'not-a-login-hash', first_name: 'Release fixture', last_name: String(i), role_id: role.id, account_status: 'ACTIVE', email_verified: true } })).id);
     }
     [vendor, buyer, stranger] = users;
     for (const [i, access] of ['FREE', 'PAID', 'INVITE', 'FREE', 'PAID'].entries()) {

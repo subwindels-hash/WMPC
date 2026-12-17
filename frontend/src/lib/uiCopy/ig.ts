@@ -283,6 +283,9 @@ Governance charter\tAkwụkwọ iwu njikwa
 Governance repository\tEbe nchekwa njikwa
 Services & Experiences\tỌrụ na ahụmịhe
 Sell & Grow\tIre na uto
+Software licensing\tIkike software
+Software store\tỤlọ ahịa software
+Licensing API\tAPI ikike
 Company\tỤlọ ọrụ
 Platform\tIkpo okwu
 Help & Legal\tEnyemaka na iwu

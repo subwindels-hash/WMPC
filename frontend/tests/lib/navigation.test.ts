@@ -20,6 +20,14 @@ const SYSTEM_ROUTES = new Set([
   // Return leg of the social sign-in redirect. It is never linked from the
   // menu: the backend sends the browser here with a one-time code.
   '/auth/oauth/callback',
+  // Email-verification interstitial (2026-12-14). The only way in is the
+  // link in a verification email (or the unverified-session redirect): it is
+  // a system step, never a directory page or a menu/footer link.
+  '/email-verification-required',
+  // Public license-key verification form. Visitors enter from the
+  // "Verify a license" CTA on /software-licensing and store content — a
+  // utility step, not a directory page or a menu/footer link.
+  '/license/verify',
   // Gift card claim landing (`/gift-cards/claim?token=…`). The ONLY way in is
   // the recipient's emailed link (or the `login?next=` return to it); the page
   // is `robots: noindex` and must never appear in the menu, footer or public
