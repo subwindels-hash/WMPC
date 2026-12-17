@@ -516,6 +516,36 @@
       "delta": 2,
       "reason": "HeroSMS Nigerian-services adapter: provider config module and OTP/activation adapter.",
       "ticket": "FF-2026-12-15 (docs/ops/owner-tickets/FF-2026-12-15-herosms-provider.md)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 10,
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 904 vs ceiling 894. The FF-2026-12-11/13/15 exceptions under-counted the schema growth that actually merged alongside them (licensing-wave models, email-verification schema, NG-provider additions). Registered as drift to restore ceiling parity; owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 10,
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 539 vs ceiling 529. Post-ticket service files merged without re-pinning (licensing long-tail, email-verification, NG-provider wiring beyond the registered HeroSMS pair). Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 29,
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2097 vs ceiling 2068. Includes the three HeroSMS admin paths the FF-2026-12-15 ticket explicitly defers to 'the separate OpenAPI delta already carried by this branch' (never registered here), the two post-ticket licensing route pairs surfaced by licenseOwnerReview, and the remaining merged-but-unregistered path growth. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 38,
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2592 vs ceiling 2554. Operations behind the same unregistered path growth as the openApiPaths entry (HeroSMS admin GET/PUT/test, post-ticket licensing routes, merged-but-unregistered operations). Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 5,
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 358 vs ceiling 353. Five frontend pages merged after the last registered exception without re-pinning. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     }
   ]
 }

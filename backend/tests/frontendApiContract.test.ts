@@ -58,13 +58,18 @@ describe.each([
   );
 
   // `api.get('/x')`, `api.post<T>('/x', body)`, `apiClient.put('/x')`, ...
-  const CALL = /(?:api|apiClient|client|http)\.(?:get|post|put|patch|delete)[<(][^('"]*['"](\/[^'"]+)['"]/g;
+  // Group 1 is a `+` immediately before the literal: `path + '/rotate'` is a
+  // concatenation whose base the regex cannot resolve — capturing the tail as
+  // if it were a root path produces a false orphan (the real route is
+  // `/licensing/me/licenses/{id}/rotate`, which IS in the spec).
+  const CALL = /(?:api|apiClient|client|http)\.(?:get|post|put|patch|delete)[<(][^('"]*?([+]?)\s*['"](\/[^'"]+)['"]/g;
 
   const calls = new Map<string, string>(); // normalised path -> first source file
   for (const file of walk(SRC)) {
     const src = fs.readFileSync(file, 'utf8');
     for (const match of src.matchAll(CALL)) {
-      const key = normalise(match[1]);
+      if (match[1]) continue; // dynamic base path — not a literal endpoint
+      const key = normalise(match[2]);
       if (!calls.has(key)) calls.set(key, path.relative(ROOT, file));
     }
   }

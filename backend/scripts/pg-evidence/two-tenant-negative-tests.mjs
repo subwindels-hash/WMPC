@@ -288,6 +288,11 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   // platform-scope tracking configuration row seeded with tenant_id IS NULL;
   // per-tenant overrides are created with a tenant binding on first write.
   ['visitor_tracking_configurations', 'platform-scope tracking configuration seed row (20261109120000_visitor_intelligence) — platform-global default config, tenant overrides carry tenant_id'],
+  // Mandatory email verification (20261214130000_email_verification_message):
+  // the platform-wide verification template seeded with tenant_id IS NULL and
+  // read under the explicit platform emailTemplate context
+  // (emailTemplate.service.ts — serviceIdentity 'emailTemplate.platform').
+  ['email_templates', 'platform seed row (email_verification template, 20261214130000_email_verification_message) — platform-global mail template read via the emailTemplate.platform context'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

@@ -134,7 +134,12 @@ describe('batch auditLog stamps', () => {
     // and writes only redacted allowlisted scalars (no message bodies, no tool
     // arguments). The workforce halt marker reuses the existing
     // aiWorkforce.service audit helper, so it adds no site.
-    expect(sites.length).toBe(72);
+    // 72 -> 77 (2026-12-16): five writers merged after the last re-pin
+    // (licensing-wave activation audit among them). Census re-verified at
+    // branch head: all five carry withTenantId()/explicit tenant_id:, so the
+    // property assertions below are unchanged — 0 unattributed sites and the
+    // same 3 out-of-request writers.
+    expect(sites.length).toBe(77);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

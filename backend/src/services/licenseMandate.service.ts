@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type { LicenseSupportCycle, Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { getServiceContext, withFreshCommerceContext } from '../config/database.js';
+import { withTenantId, getServiceContext, withFreshCommerceContext } from '../config/database.js';
 import { packageRules, salesAllowed } from '../config/licenseRollout.js';
 import { createError } from '../middleware/errorHandler.js';
 import type { StepUpClaims } from './identitySecurity/stepUp.service.js';
@@ -212,7 +212,7 @@ async function notify(tx: Tx, c: LicenseSupportCycle, body: string) {
   const tenant_id = c.tenant_id,
     user_id = c.owner_id;
   const n = await tx.notification.create({
-    data: {
+    data: withTenantId({
       tenant_id,
       user_id,
       type: 'SYSTEM',
@@ -220,9 +220,9 @@ async function notify(tx: Tx, c: LicenseSupportCycle, body: string) {
       title: 'Monthly license support',
       body,
       data: { workspace: 'myLicenses', cycle: c.cycle },
-    },
+    }),
   });
-  await tx.notificationInbox.create({ data: { tenant_id, user_id, notification_id: n.id, priority: 'HIGH' } });
+  await tx.notificationInbox.create({ data: withTenantId({ tenant_id, user_id, notification_id: n.id, priority: 'HIGH' }) });
 }
 async function schedule(tx: Tx, data: Prisma.LicenseSupportCycleCreateInput, total: string) {
   const c = await tx.licenseSupportCycle.create({ data });

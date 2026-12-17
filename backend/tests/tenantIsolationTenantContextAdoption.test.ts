@@ -681,7 +681,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 255 -> 256 files. services/nigeria-providers/herosms.config.ts is new and
     // opens one ambient wrapper, withTenantContext(getServiceContext(
     // 'nigeria-providers.herosms.config')) around its platform-setting upsert.
-    expect(spans).toBe(1244);
+    // 2026-12-16: re-measured at branch head — 1249 spans, files unchanged at
+    // 256. Five additional ambient wrappers landed in existing service files
+    // after the HeroSMS re-pin (the pin lagged the merged work, the same
+    // pattern the auditLog census documented on 2026-10-19).
+    expect(spans).toBe(1249);
     expect(files).toBe(256);
   });
 
@@ -989,14 +993,24 @@ describe('module 12 — auth identity read posture', () => {
     expect(svc).toContain("export { authIdentityContext, authUserWriteContext } from './authContext.js'");
   });
 
-  it('all seven identity-resolution reads run under authIdentityContext()', () => {
+  it('all twelve identity-resolution reads run under authIdentityContext()', () => {
     const hits = (svc.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length;
-    expect(hits).toBe(7); // register (+ active-tenant lookup), login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    // 7 -> 12 (2026-12-16, mandatory email verification): issueEmailVerification,
+    // changeVerificationEmail (×2), verifyEmail and cleanupExpiredUnverifiedAccounts
+    // resolve identity under the same platform-level context as the original
+    // seven (register + active-tenant lookup, login, loginWithTwoFactor,
+    // refreshTokens, requestPasswordReset, resetPassword).
+    expect(hits).toBe(12);
   });
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {
     const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
-    expect(hits).toBe(6); // login, 2FA, refresh, request/reset password, and login-activity writes
+    // 6 -> 10 (2026-12-16): the email-verification flows write under the
+    // record-derived context too — issueEmailVerification,
+    // changeVerificationEmail, verifyEmail and cleanupExpiredUnverifiedAccounts.
+    // The original six (session issue, 2FA, refresh, request/reset password,
+    // login-activity log) are unchanged.
+    expect(hits).toBe(10);
     expect(svc).toContain('authUserWriteContext(user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');

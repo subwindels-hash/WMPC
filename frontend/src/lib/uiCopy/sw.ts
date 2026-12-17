@@ -283,6 +283,9 @@ Governance charter\tMkataba wa utawala
 Governance repository\tHazina ya utawala
 Services & Experiences\tHuduma na uzoefu
 Sell & Grow\tUza na kua
+Software licensing\tLeseni za programu
+Software store\tDuka la programu
+Licensing API\tAPI ya leseni
 Company\tKampuni
 Platform\tJukwaa
 Help & Legal\tMsaada na sheria

@@ -163,7 +163,7 @@ the *next* notification, not the first paint (realtime socket + reconcile);
 initial home HTML 30 → 27 script tags; the six chunks fetch after load.
 
 ### 3.2.5 Heavy tabbed panels split out of First Load JS
-- `dashboard/admin/page.tsx`: `FraudDashboard` (recharts) → `next/dynamic`
+- `src/app/dashboard/admin/page.tsx`: `FraudDashboard` (recharts) → `next/dynamic`
   with a same-size placeholder. **First Load 297 → 190 kB (−107 kB, −36%).**
 - `VisitorIntelligenceWorkspace`: `VisitorAnalyticsDashboard` (recharts) and
   `WorldVisitorMap` (d3-geo + topojson-client + world-atlas topology) →

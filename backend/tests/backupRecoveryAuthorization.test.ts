@@ -9,7 +9,9 @@ vi.mock('../src/config/prismaAdapter.js', () => ({ prismaClientOptions: () => ({
 vi.mock('../src/services/auth.service.js', () => ({ authIdentityContext: () => ({}) }));
 vi.mock('../src/config/database.js', () => ({
   withTenantContext: async (_context: unknown, run: (tx: unknown) => unknown) => run({
-    user: { findUnique: async () => ({ id: 1, account_status: 'ACTIVE', tenant_id: null, auth_token_version: 1, role_id: 1, role: { name: state.role } }) },
+    // email_verified: the mandatory-verification gate (2026-12-14) 403s any
+    // authenticated row without it before the role guard is reached.
+    user: { findUnique: async () => ({ id: 1, account_status: 'ACTIVE', email_verified: true, tenant_id: null, auth_token_version: 1, role_id: 1, role: { name: state.role } }) },
     auditLog: { create: async () => ({}) },
   }),
   tenantContextStorage: { run: (_context: unknown, callback: () => void) => callback() },

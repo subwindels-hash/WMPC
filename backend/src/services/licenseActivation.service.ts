@@ -1,4 +1,5 @@
 import { licensePattern } from '../config/licenseProfile.js';
+import { withTenantId } from '../config/database.js';
 import { replacementEnabled, rotationEnabled } from '../config/licenseRollout.js';
 import type { StepUpClaims } from './identitySecurity/stepUp.service.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
@@ -483,7 +484,7 @@ export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<type
   const row = previous
     ? await tx.licenseActivation.findFirst({ where: { ...state.epochScope, id: previous } })
     : await tx.licenseActivation.create({
-        data: {
+        data: withTenantId({
           ...state.epochScope,
           id: pairingId,
           installation_id: input.installationId,
@@ -494,7 +495,7 @@ export async function pair(tx: Tx, p: Principal, id: string, input: z.infer<type
           target_envelope: sealTarget(target, pairingId),
           challenge_digest: challengeDigest(challenge, link),
           expires_at: new Date(+now + 300000),
-        },
+        }),
       });
   if (!row || row.opened_at || row.expires_at <= now) throw createError(410, 'GRANT_EXPIRED', 'Request a new pairing');
   if (!previous) await audit(tx, p, 'PAIR', state.key.id, { pairingId, ...(link ? { replacesActivationId: link.activationId } : {}) });
@@ -949,13 +950,13 @@ export async function replaceLockedKey(tx: Tx, p: Principal, state: State) {
   });
   // Use the time sampled *after* acquiring the unit lock, not transaction start.
   await tx.licenseChange.create({
-    data: {
+    data: withTenantId({
       ...state.base,
       kind: 'KEY_ROTATED',
       sequence: revision,
       source_fact_id: randomUUID(),
       created_at: now,
-    },
+    }),
   });
   await audit(tx, p, 'KEY_ROTATED', state.key.id, {
     revision,

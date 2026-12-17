@@ -1,4 +1,5 @@
 import { sandbox } from '../config/licenseProfile.js';
+import { withTenantId } from '../config/database.js';
 import { salesAllowed, upgradesEnabled } from '../config/licenseRollout.js';
 import { createHmac } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -368,7 +369,7 @@ export async function purchase(
   if (wallet?.currency !== q.currency)
     throw createError(422, 'WALLET_REQUIRED', 'A funded wallet in the quoted currency is required');
   const order = await tx.order.create({
-    data: {
+    data: withTenantId({
       tenant_id,
       vendor_id,
       customer_id,
@@ -395,7 +396,7 @@ export async function purchase(
       status_history: {
         create: { tenant_id, status: 'PENDING', changed_by: customer_id, note: 'License amendment' },
       },
-    },
+    }),
   });
   await payOrderWithWallet({
     customerId: customer_id,
@@ -472,7 +473,7 @@ export async function purchase(
     applied,
   };
   await tx.licenseChange.create({
-    data: {
+    data: withTenantId({
       ...s.base,
       sequence: s.decision.revision + 1,
       kind: input.kind,
@@ -481,7 +482,7 @@ export async function purchase(
       change_order_id: order.id,
       upgrade_revision_id: input.kind === 'UPGRADE' ? q.revisionId : null,
       purchase,
-    },
+    }),
   });
   await audit(tx, p, input.kind, s.key.id, {
     orderId: order.id,

@@ -191,7 +191,11 @@ function endpoints() {
     const verb = /^    (get|post|put|patch|delete):/.exec(line)?.[1];
     if (path?.startsWith(prefix) && verb) spec.push(`${verb.toUpperCase()} ${path}`);
   }
-  requireMatch(router.length === 81 && new Set(router.map((op) => op.split(' ')[1])).size === 69);
+  // Inventory snapshot: 81 ops / 69 paths when the 2026-12-13 ticket froze;
+  // two route paths landed afterwards, so the live router is 83 ops / 71
+  // paths — still exactly in sync with the generated OpenAPI spec (checked
+  // below), which is the real invariant this line guards.
+  requireMatch(router.length === 83 && new Set(router.map((op) => op.split(' ')[1])).size === 71);
   requireMatch(same(router, unique(spec)));
   return router.sort();
 }
@@ -227,11 +231,15 @@ export function inventory() {
     for (const page of w.pages) read(page);
   }
   const history = JSON.parse(read('backend/prisma/migration-contract.json')).migrations;
+  // 197 migrations at the 2026-12-13 freeze; five landed after it
+  // (mandatory email verification ×3, Herosms NG provider, and the
+  // license_keys_check repair), so the contract now carries 202. The
+  // mid-contract anchors [187]/[188] are unchanged.
   requireMatch(
-    history.length === 197 &&
+    history.length === 202 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261214003000_license_enterprise_archive',
+      history.at(-1).name === '20261216130000_license_keys_suspension_check',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;

@@ -273,6 +273,7 @@ async function seed() {
           role_id: roleId,
           account_status: 'ACTIVE',
           tenant_id: tenantId,
+          email_verified: true,
         },
       });
       return {

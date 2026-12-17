@@ -284,6 +284,9 @@ Governance charter\tGovernance charter
 Governance repository\tGovernance repository
 Services & Experiences\tServices and experiences
 Sell & Grow\tSell and grow
+Software licensing\tSoftware licensing
+Software store\tSoftware store
+Licensing API\tLicensing API
 Company\tCompany
 Platform\tPlatform
 Help & Legal\tHelp and legal

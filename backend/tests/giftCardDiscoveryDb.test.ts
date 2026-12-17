@@ -13,7 +13,7 @@ const ids: number[] = [];
 describeDb('gift card and polymorphic catalogue discovery against real PostgreSQL', () => {
   beforeAllDb(async () => {
     const role = await db.role.findUniqueOrThrow({ where: { name: 'VENDOR' } });
-    vendor = (await db.user.create({ data: { tenant_id: 1, email: `${tag}@example.test`, password_hash: 'no-login', first_name: 'Catalogue', last_name: 'Fixture', role_id: role.id, account_status: 'ACTIVE' } })).id;
+    vendor = (await db.user.create({ data: { tenant_id: 1, email: `${tag}@example.test`, password_hash: 'no-login', first_name: 'Catalogue', last_name: 'Fixture', role_id: role.id, account_status: 'ACTIVE', email_verified: true } })).id;
     await db.vendorProfile.create({ data: { tenant_id: 1, user_id: vendor, business_name: `${tag} Store`, vendor_type: 'GENERAL', what_are_you_selling: 'Published catalogue fixtures' } });
     parent = (await db.productCategory.create({ data: { tenant_id: 1, name: `${tag} Appliances`, slug: `${tag}-parent` } })).id;
     category = (await db.productCategory.create({ data: { tenant_id: 1, name: `${tag} Computers`, slug: tag, parent_id: parent } })).id;

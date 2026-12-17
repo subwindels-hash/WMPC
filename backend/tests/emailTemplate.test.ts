@@ -17,7 +17,9 @@ describe('email templates: builtins shape', () => {
     // ships a confirmation email with an unreplaced {{verify_link}}.
     expect(tpl!.body).toContain('{{first_name}}');
     expect(tpl!.body).toContain('{{verify_link}}');
-    expect(tpl!.subject.toLowerCase()).toContain('confirm');
+    // Subject wording follows the mandatory-verification copy ("Verify your
+    // WMPC email address"); only the action itself must stay on-message.
+    expect(tpl!.subject.toLowerCase()).toContain('verify');
   });
 
   it('renders the email_verification builtin with a real link', () => {

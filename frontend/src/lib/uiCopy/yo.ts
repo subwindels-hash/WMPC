@@ -283,6 +283,9 @@ Governance charter\tÌwé àdéhùn ìṣàkóso
 Governance repository\tIlé-ìpamọ́ ìṣàkóso
 Services & Experiences\tÀwọn iṣẹ́ àti ìrírí
 Sell & Grow\tTítà àti ìdàgbàsókè
+Software licensing\tÌwé àṣẹ sọ́fítíwé
+Software store\tṢọ́ọ̀bù sọ́fítíwé
+Licensing API\tAPI ìwé àṣẹ
 Company\tIlé-iṣẹ́
 Platform\tPẹpẹ
 Help & Legal\tÌrànwọ́ àti òfin

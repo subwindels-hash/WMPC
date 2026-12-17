@@ -71,6 +71,21 @@
       "reference": "pdp-screenshots",
       "justification": "Session 43 verification note in SESSION_TRACKER.md explicitly cites screenshots captured outside the repo in workspace pdp-screenshots/ during headless Chromium runs.",
       "owner": "frontend-platform"
+    },
+    {
+      "reference": ".local/wordpress",
+      "justification": "Disposable WordPress source tree the licensing sandbox runner (docs/licensing/developer-sandbox.md) instructs the operator to download into the git-ignored backend/.local/ directory. Runtime files are ignored by design; the document says the runner never reads a configured site or customer data.",
+      "owner": "backend-platform"
+    },
+    {
+      "reference": ".local/sqlite-database-integration",
+      "justification": "Companion WordPress SQLite integration plugin the licensing sandbox runner downloads alongside .local/wordpress into the same git-ignored backend/.local/ directory; provided by the operator, never committed.",
+      "owner": "backend-platform"
+    },
+    {
+      "reference": "backend/uploads-private",
+      "justification": "Runtime private-upload storage directory (licensing documents: local files use backend/uploads-private/) created on first private upload and git-ignored, like the existing uploads entry.",
+      "owner": "platform-operations"
     }
   ],
   "scripts": []

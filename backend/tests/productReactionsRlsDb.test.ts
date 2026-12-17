@@ -48,6 +48,7 @@ describeDb('product reactions — PostgreSQL / HTTP / RLS', () => {
         users.push(await tx.user.create({ data: {
           email: `reaction-${index}-${suffix}@example.test`, password_hash: 'test-only', first_name: 'Reaction', last_name: `User ${index}`,
           role_id: role.id, tenant_id: index === 2 ? null : tenants[index === 1 || index === 3 ? 1 : 0],
+          email_verified: true,
         } }));
       }
       for (let index = 0; index < 3; index++) {

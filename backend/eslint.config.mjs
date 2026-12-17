@@ -14,7 +14,9 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'tests/**/*.ts'],
+    // `.mjs` test suites (license*, blogSampleContent, fixtures) run under
+    // plain Node, so they need the same Node globals as the TypeScript files.
+    files: ['src/**/*.ts', 'tests/**/*.ts', 'tests/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -28,6 +30,7 @@ export default tseslint.config(
         clearInterval: 'readonly',
         Buffer: 'readonly',
         URL: 'readonly',
+        structuredClone: 'readonly',
       },
     },
     rules: {

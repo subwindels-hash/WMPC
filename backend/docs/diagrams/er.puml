@@ -31,6 +31,9 @@ entity "users" as User {
   * account_status : AccountStatus
   * affiliate_status : AffiliateStatus
   * email_verified : Boolean
+  * email_verified_at : DateTime
+  * account_deletion_scheduled_at : DateTime
+  * email_verification_legal_hold : Boolean
   * is_demo : Boolean
   * two_factor_enabled : Boolean
   * two_factor_secret : String

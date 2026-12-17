@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { withTenantId } from '../config/database.js';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { rotationEnabled } from '../config/licenseRollout.js';
@@ -140,7 +141,7 @@ export async function transferInbox(tx: Tx, p: Principal) {
 }
 async function notify(tx: Tx, tenant_id: number, user_id: number, title: string) {
   const n = await tx.notification.create({
-    data: {
+    data: withTenantId({
       tenant_id,
       user_id,
       title,
@@ -148,9 +149,9 @@ async function notify(tx: Tx, tenant_id: number, user_id: number, title: string)
       channel: 'IN_APP',
       body: 'Review the transfer in My Licenses.',
       data: { workspace: 'myLicenses' },
-    },
+    }),
   });
-  await tx.notificationInbox.create({ data: { tenant_id, user_id, notification_id: n.id, priority: 'HIGH' } });
+  await tx.notificationInbox.create({ data: withTenantId({ tenant_id, user_id, notification_id: n.id, priority: 'HIGH' }) });
 }
 export async function transfer(
   tx: Tx,
@@ -225,7 +226,7 @@ export async function transfer(
   }
   const kind = `TRANSFER_${input.action}`;
   await tx.licenseChange.create({
-    data: {
+    data: withTenantId({
       ...s.base,
       kind,
       sequence: s.decision.revision + (accept ? 2 : 1),
@@ -234,7 +235,7 @@ export async function transfer(
       transfer_to: recipient,
       transfer_actor: p.actor,
       transfer_until: current?.transfer_until ?? new Date(+now + day),
-    },
+    }),
   });
   if (accept) {
     const [changed] = await tx.$queryRaw<

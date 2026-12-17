@@ -1,4 +1,5 @@
 import { salesAllowed } from '../config/licenseRollout.js';
+import { withTenantId } from '../config/database.js';
 import { resolveCheckoutTax, createTaxInvoice } from './taxIntelligence.service.js';
 import { recordCommission } from './commission.service.js';
 import { manualPools } from './licenseTeam.service.js';
@@ -146,7 +147,7 @@ async function checkout(
   if (input.checkoutDigest !== checkoutDigest) throw conflict();
   const { newOrderNumber, payOrderWithWallet } = await import('./order.service.js');
   const order = await tx.order.create({
-    data: {
+    data: withTenantId({
       tenant_id,
       vendor_id: c.seller,
       customer_id: c.owner,
@@ -170,11 +171,11 @@ async function checkout(
         },
       },
       status_history: { create: { tenant_id, status: 'PENDING', changed_by: c.owner, note: 'Enterprise license' } },
-    },
+    }),
     include: { items: true },
   });
   await tx.licenseLine.create({
-    data: {
+    data: withTenantId({
       tenant_id,
       agreement_id: row.id,
       checkout_digest: checkoutDigest,
@@ -186,7 +187,7 @@ async function checkout(
       revision_id: row.revision_id,
       units: 1,
       purchased_version_id: release.id,
-    },
+    }),
   });
   await payOrderWithWallet({ customerId: c.owner, vendorId: c.seller, orderId: order.id, amount: total.toNumber() });
   await recordCommission({
@@ -320,7 +321,7 @@ export async function agreements(
         expires_at: new Date(+now + 86400000 * input.validDays),
       };
       const snapshot = { ...offer, offer_en_v1: enterpriseOfferText(offer, plan, org.name, product.name) };
-      await tx.licenseAgreement.create({ data: { ...snapshot, digest: agreementDigest(snapshot, channel, plan.terms) } });
+      await tx.licenseAgreement.create({ data: withTenantId({ ...snapshot, digest: agreementDigest(snapshot, channel, plan.terms) }) });
     } else {
       const [lock] = await tx.$queryRaw<
         { id: number }[]

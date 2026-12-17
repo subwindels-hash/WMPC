@@ -51,6 +51,13 @@ declare global {
     interface Request {
       /** Set by tenant context middleware; auth may backfill it from the verified account. */
       tenantId?: number | null;
+      /**
+       * Resolved tenant reference set by the tenant context middleware alongside
+       * `tenantId` (legacy alias). Structurally identical to `TenantInfo` in
+       * `middleware/tenant.middleware.ts`, declared inline here so projects that
+       * never import the middleware still see the augmentation.
+       */
+      tenant?: { id: number | null; slug: string | null; name: string | null } | null;
       developer?: DeveloperPrincipal;
       user?: AccessTokenPayload;
       rawBody?: string;

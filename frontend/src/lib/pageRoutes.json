@@ -297,6 +297,7 @@
   "/shipping",
   "/simulation",
   "/smm",
+  "/software",
   "/software-licensing",
   "/store",
   "/stores/[vendorId]",

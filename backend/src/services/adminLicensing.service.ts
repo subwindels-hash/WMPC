@@ -2,7 +2,7 @@ import {products as activityProducts} from './licenseActivity.service.js';
 import {products as usageProducts} from './licenseCompliance.service.js';
 import { policyProducts } from '../config/licenseRollout.js';
 import {hasBrands} from './licenseBrand.service.js';
-import { withFreshTenantContext } from '../config/database.js';
+import { withTenantId, withFreshTenantContext } from '../config/database.js';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
@@ -259,7 +259,7 @@ async function cancelUnit(
   await tx.licenseKey.update({ where: { tenant_id: p.tenant, id: s.key.id }, data: { status: 'REVOKED' } });
   await tx.licenseActivation.deleteMany({ where: { ...s.base, opened_at: null } });
   await tx.licenseActivation.updateMany({ where: s.open, data: { closed_at: s.decision.asOf, close_reason: kind } });
-  await tx.licenseNotice.create({ data: { ...s.base, audience: 'SELLER', kind, event_key: `change:${fact.id}` } });
+  await tx.licenseNotice.create({ data: withTenantId({ ...s.base, audience: 'SELLER', kind, event_key: `change:${fact.id}` }) });
   await audit(tx, p, kind, s.key.id, { reason, revision, source, orderItemId: s.line.order_item_id });
 }
 
@@ -392,7 +392,7 @@ export async function decideDispute(
   if (last?.dispute_reviewer_id === p.actor)
     throw createError(403, 'SECOND_REVIEW_REQUIRED', 'A different reviewer must release this hold');
   const fact = await tx.licenseChange.create({
-    data: {
+    data: withTenantId({
       ...s.base,
       kind: action,
       sequence: revision + 1,
@@ -400,11 +400,11 @@ export async function decideDispute(
       dispute_id: disputeId,
       dispute_reviewer_id: p.actor,
       created_at: s.decision.asOf,
-    },
+    }),
   });
   if (placing) await tx.licenseActivation.deleteMany({ where: { ...s.base, opened_at: null } });
   await tx.licenseNotice.create({
-    data: { ...s.base, audience: 'SELLER', kind: action, event_key: `change:${fact.id}` },
+    data: withTenantId({ ...s.base, audience: 'SELLER', kind: action, event_key: `change:${fact.id}` }),
   });
   await audit(tx, p, action, s.key.id, { disputeId, reason, revision: revision + 1 });
   return (await licenseState(tx, p, { publicId })).decision;

@@ -31,7 +31,7 @@ describe.skipIf(!enabled)('global logistics registry on PostgreSQL', () => {
     await withTenantContext(superCtx, async (tx) => {
       for (const name of ['SUPER_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'ADMIN', 'DELIVERY'] as const) await tx.role.upsert({ where: { name }, create: { name, ...(name === 'SUPER_ADMIN' ? { id: 9004 } : name === 'ADMIN' ? { id: 9003 } : {}) }, update: {} });
       const roles = await tx.role.findMany({ where: { name: { in: ['SUPER_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'ADMIN', 'DELIVERY'] } } });
-      const create = async (name: string) => tx.user.create({ data: { email: `global-${name}-${tag}@example.test`, first_name: 'Test', last_name: 'Registry', password_hash: 'test', role_id: roles.find((r) => r.name === name)!.id } });
+      const create = async (name: string) => tx.user.create({ data: { email: `global-${name}-${tag}@example.test`, first_name: 'Test', last_name: 'Registry', password_hash: 'test', role_id: roles.find((r) => r.name === name)!.id, email_verified: true } });
       superId = (await create('SUPER_ADMIN')).id;
       adminId = (await create('LOGISTICS_COUNTRY_ADMIN')).id;
       globalAdminId = (await create('ADMIN')).id;

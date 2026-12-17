@@ -1,4 +1,5 @@
 import {published as publishedBrand} from './licenseBrand.service.js';
+import { withTenantId } from '../config/database.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type ProductGuideRevision } from '@prisma/client';
 import { z } from 'zod';
@@ -146,7 +147,7 @@ export async function writeGuide(
         await tx.productGuideRevision.update({ where: { id: row.id }, data: { retired_at: now } });
     }
     const draft = await tx.productGuideRevision.create({
-      data: {
+      data: withTenantId({
         ...scope,
         guide_id: row?.guide_id ?? randomUUID(),
         revision: (row?.revision ?? 0) + 1,
@@ -155,7 +156,7 @@ export async function writeGuide(
         content: input.content,
         from_version: input.fromVersion,
         before_version: input.beforeVersion,
-      },
+      }),
     });
     revisionId = draft.id;
   } else {

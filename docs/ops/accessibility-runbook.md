@@ -104,7 +104,7 @@ falsely claim captions exist — an authoring gap, surfaced instead of hidden.
 
 ## Accepted exceptions
 
-Eight inline disables, each with a reason in the source. A guard test fails
+Nine inline disables, each with a reason in the source. A guard test fails
 the build if any accessibility disable lacks a written justification, and a
 tripwire fails it if the count grows.
 
@@ -114,6 +114,7 @@ tripwire fails it if the count grows.
 | `media-has-caption` | 2 video renderers | A captions track *is* rendered when the author supplies one; the rule cannot see a conditional child. |
 | `media-has-caption` | `LiveStreamPlayer` | A real gap, not a false positive. See below. |
 | `media-has-caption` | `ProductMediaVideo` | A real gap, not a false positive. Vendor-uploaded product videos arrive with no caption track, and an empty track would falsely claim captions exist. One renderer serves both the product gallery and the full-size viewer, so the exception is stated once rather than once per surface. Closing it needs captions from the vendor or an ingest-side captioning service. |
+| `no-noninteractive-tabindex` | `licensing/Reports` | The licensing reports table needs `tabindex="0"` so keyboard users can scroll it in both directions; the table body is not interactive content, so the rule fires on a deliberate, scoped scroll container. |
 
 ### The live-stream caption gap
 

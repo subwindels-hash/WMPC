@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { withFreshTenantContext } from '../config/database.js';
+import { withTenantId, withFreshTenantContext } from '../config/database.js';
 import { authIdentityContext } from './authContext.js';
 import { packageRules } from '../config/licenseRollout.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -223,7 +223,7 @@ export async function record(
   const now = s.decision.asOf;
   const expires_at = body.action === 'EXCEPTION' ? new Date(+now + body.days * 86400000) : null;
   await tx.licenseComplianceEvent.create({
-    data: {
+    data: withTenantId({
       ...s.base,
       id: eventId,
       sequence: version,
@@ -238,14 +238,14 @@ export async function record(
         ...(body.action === 'APPEAL' ? { grounds: body.grounds } : {}),
         ...('reason' in body ? { reason: body.reason } : {}),
       },
-    },
+    }),
   });
   await audit(tx, p, `USAGE_${body.action}`, s.key.id, { eventId, version, ...document });
   if (!owner) {
     const user_id = s.line.customer_id,
       tenant_id = p.tenant;
     const n = await tx.notification.create({
-      data: {
+      data: withTenantId({
         tenant_id,
         user_id,
         type: 'SYSTEM',
@@ -253,9 +253,9 @@ export async function record(
         title: 'License usage review',
         body: 'A reviewer updated your declaration. Open My Licenses to see the decision and next steps. Your license rights have not changed.',
         data: { workspace: 'myLicenses', licenseId: id },
-      },
+      }),
     });
-    await tx.notificationInbox.create({ data: { tenant_id, user_id, notification_id: n.id, priority: 'MEDIUM' } });
+    await tx.notificationInbox.create({ data: withTenantId({ tenant_id, user_id, notification_id: n.id, priority: 'MEDIUM' }) });
   }
   return { eventId };
 }

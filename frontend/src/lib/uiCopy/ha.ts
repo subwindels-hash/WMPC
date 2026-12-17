@@ -283,6 +283,9 @@ Governance charter\tYarjejeniyar gudanarwa
 Governance repository\tRijiyar gudanarwa
 Services & Experiences\tAyyuka da gogewa
 Sell & Grow\tSayarwa da girma
+Software licensing\tLasisin software
+Software store\tShagon software
+Licensing API\tAPI lasisi
 Company\tKamfani
 Platform\tDandali
 Help & Legal\tTaimako da doka

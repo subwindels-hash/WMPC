@@ -1,4 +1,5 @@
 import { licensePrefix } from '../config/licenseProfile.js';
+import { withTenantId } from '../config/database.js';
 import { policyProducts, packagesEnabled, salesAllowed } from '../config/licenseRollout.js';
 import { createCipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Prisma, type LicensePlanRevision, type LicenseAgreement, type Order, type OrderItem } from '@prisma/client';
@@ -642,7 +643,7 @@ export async function bindLicenseLines(
         purchased_version_id: release?.id ?? null,
         accepted_at,
       };
-      await tx.licenseLine.create({ data: { ...data, acceptance_v1: personalReceipt(data, quote) } });
+      await tx.licenseLine.create({ data: withTenantId({ ...data, acceptance_v1: personalReceipt(data, quote) }) });
     };
     if (packagesEnabled(tenant_id, dp.product_id)) {
       const used = new Set<number>();

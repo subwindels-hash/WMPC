@@ -47,6 +47,7 @@ describeDb('audit log HTTP access control', () => {
           last_name: roleName,
           role_id: role.id,
           account_status: 'ACTIVE',
+          email_verified: true,
         },
         select: { id: true },
       });

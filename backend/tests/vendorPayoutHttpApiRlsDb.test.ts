@@ -103,6 +103,7 @@ async function seed() {
           last_name: 'User',
           role_id: role.id,
           account_status: 'ACTIVE',
+          email_verified: true,
         },
         select: { id: true, email: true },
       });
