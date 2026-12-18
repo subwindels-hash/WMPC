@@ -436,4 +436,33 @@ export function startSweepSchedulers(): void {
   }, 24 * 60 * 60 * 1000).unref();
 
   console.log('[SweepSchedulers] visitor-intelligence expiry (60s) + rollup (5m) + retention (24h) added');
+
+  // Visual-index self-healing backfill — first pass 20s after boot, then
+  // every 5 minutes. Cover images are hashed post-commit on product
+  // create/update, but catalogue rows written outside the product service
+  // (seeds, fixtures, bulk imports) never fire that hook, and a cover fetch
+  // that failed once used to leave a permanent hole. Either case made every
+  // image-search surface report "no product images are indexed yet" until an
+  // administrator ran POST /search/image/reindex by hand. This sweep hashes
+  // only the MISSING covers (bounded per pass) so coverage converges on its
+  // own — the honest "nothing is indexed" state cannot persist.
+  let visualBackfillRunning = false;
+  const triggerVisualBackfill = async () => {
+    if (visualBackfillRunning) return;
+    visualBackfillRunning = true;
+    try {
+      const { backfillMissingProductImages } = await import('../services/imageSearch.service.js');
+      const result = await backfillMissingProductImages({ limit: 40 });
+      if (result.indexed > 0) {
+        console.log(`[sweep] visual-index backfill: ${result.indexed} cover(s) hashed, ${result.remaining} still missing`);
+      }
+    } catch (err) {
+      console.error('[sweep] visual-index backfill failed:', (err as Error).message);
+    } finally {
+      visualBackfillRunning = false;
+    }
+  };
+  setTimeout(() => { void triggerVisualBackfill(); }, 20 * 1000).unref();
+  setInterval(() => { void triggerVisualBackfill(); }, 5 * 60 * 1000).unref();
+  console.log('[SweepSchedulers] visual-index backfill (5m cadence, first pass 20s after boot) added');
 }

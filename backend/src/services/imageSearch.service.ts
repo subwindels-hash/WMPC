@@ -356,6 +356,69 @@ export async function reindexAllProductImages() {
   return { indexed: hashes.length };
 }
 
+// ---- Self-healing backfill (sweep hook) ----
+
+/**
+ * Hash the covers of ACTIVE products that are missing from the visual index.
+ *
+ * Index rows normally appear through the post-commit hook on product
+ * create/update and through the admin reindex endpoint, but catalogue rows
+ * written outside the service layer (seeds, fixtures, bulk imports) never fire
+ * that hook, and a cover fetch that failed once used to leave a permanent
+ * hole. Either case made every image-search surface report "no product images
+ * are indexed yet" until somebody ran POST /search/image/reindex. The sweep
+ * scheduler calls this on a cadence so coverage converges on its own: each
+ * pass indexes at most `limit` covers (network + sharp work per image) and
+ * reports how many are still missing.
+ */
+export async function backfillMissingProductImages(
+  options: { limit?: number } = {},
+): Promise<{ indexed: number; remaining: number }> {
+  const limit = options.limit ?? 40;
+  const missing = await withTenantContext(imageSearchPlatformContext(), (dbtx) =>
+    dbtx.product.findMany({
+      where: {
+        status: 'ACTIVE',
+        vendor: { account_status: 'ACTIVE' },
+        visual_index: null,
+      },
+      select: {
+        id: true,
+        images: true,
+        media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+      },
+      take: limit,
+    }),
+  );
+
+  let indexed = 0;
+  for (const product of missing) {
+    const images = (product.images as { images?: unknown[] } | null)?.images;
+    const cover = images?.[0] ?? product.media?.[0]?.url;
+    if (typeof cover !== 'string' || !cover.trim()) continue;
+    try {
+      // Reuses the single-product indexer: cover-currency re-check, SSRF-safe
+      // fetch, perceptual hash and the tenant-stamped write — identical
+      // semantics to the post-commit hook.
+      await indexProductImage(product.id, cover);
+      indexed += 1;
+    } catch {
+      // Unfetchable or stale covers stay unindexed and are retried next pass.
+    }
+  }
+
+  const remaining = await withTenantContext(imageSearchPlatformContext(), (dbtx) =>
+    dbtx.product.count({
+      where: {
+        status: 'ACTIVE',
+        vendor: { account_status: 'ACTIVE' },
+        visual_index: null,
+      },
+    }),
+  );
+  return { indexed, remaining };
+}
+
 /**
  * Unified search — visual index coverage probe.
  *

@@ -81,9 +81,9 @@ export function ocrConfigured(): boolean {
 }
 
 /** Image-search coverage: how much of the published catalogue is hashed. */
-async function visualIndexCoverage(): Promise<SearchCapabilities['index']['visual']> {
+async function visualIndexCoverage(): Promise<{ visual: SearchCapabilities['index']['visual']; probeOk: boolean }> {
   try {
-    return await withTenantContext(searchPlatformContext(), async (dbtx) => {
+    const visual = await withTenantContext(searchPlatformContext(), async (dbtx) => {
       const [indexedProducts, activeProducts] = await Promise.all([
         dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } } }),
         dbtx.product.count({ where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } }),
@@ -94,9 +94,15 @@ async function visualIndexCoverage(): Promise<SearchCapabilities['index']['visua
         coverage: activeProducts > 0 ? Math.round((indexedProducts / activeProducts) * 100) / 100 : 0,
       };
     });
+    return { visual, probeOk: true };
   } catch {
-    // A coverage probe must never take the capabilities endpoint down.
-    return { indexedProducts: 0, activeProducts: 0, coverage: 0 };
+    // A coverage probe must never take the capabilities endpoint down — but a
+    // FAILED probe must not masquerade as an empty index either: reporting
+    // zeros as "no product images are indexed yet" sent users to rebuild an
+    // index that may already be populated. The zero shape is kept for the
+    // `index.visual` contract; `probeOk: false` switches the messaging to
+    // "could not be checked".
+    return { visual: { indexedProducts: 0, activeProducts: 0, coverage: 0 }, probeOk: false };
   }
 }
 
@@ -141,12 +147,14 @@ export function imageConfiguration(indexedProducts: number, ocr: boolean, vision
 }
 
 export async function searchCapabilities(): Promise<SearchCapabilities> {
-  const [relevance, visual, ai, vision] = await Promise.all([
+  const [relevance, coverage, ai, vision] = await Promise.all([
     searchBackendHealth().catch(() => ({ provider: 'postgres', ok: true })),
     visualIndexCoverage(),
     aiRuntimeStatus(),
     visionModelStatus().catch(() => ({ available: false, model: env.WMPC_AI_VISION_MODEL ?? null, detail: 'The private vision model could not be checked.' })),
   ]);
+  const visual = coverage.visual;
+  const visualProbeOk = coverage.probeOk;
 
   const modes: SearchModeCapability[] = [
     {
@@ -184,15 +192,17 @@ export async function searchCapabilities(): Promise<SearchCapabilities> {
       engine: vision.available
         ? `Perceptual visual index + private local image recognition (${vision.model})`
         : 'WMPC visual index (perceptual hash) — local content recognition is not configured',
-      status: `${visual.indexedProducts > 0
-        ? `Live — ${visual.indexedProducts} published product image${visual.indexedProducts === 1 ? '' : 's'} indexed for visual matching.`
-        : 'Uploads are accepted, but no product images are indexed yet, so visual matches will be empty.'} ${vision.available
+      status: `${visualProbeOk
+        ? visual.indexedProducts > 0
+          ? `Live — ${visual.indexedProducts} published product image${visual.indexedProducts === 1 ? '' : 's'} indexed for visual matching.`
+          : 'Uploads are accepted, but no product images are indexed yet, so visual matches will be empty.'
+        : 'Live — the visual index coverage could not be checked right now, so how much is indexed is unknown.'} ${vision.available
         ? 'Image content recognition is enabled for visible objects and attributes.'
         : 'This deployment currently matches visual patterns only; configure a private vision model to search by what is in the photo.'}`,
       ...(!vision.available && visual.indexedProducts > 0
         ? { reason: 'Image uploads are matched by perceptual similarity only until a private vision-capable model is installed.' }
         : visual.indexedProducts === 0
-          ? { reason: 'The visual index is empty. Image search reports this honestly instead of returning unrelated products.' }
+          ? { reason: visualProbeOk ? 'The visual index is empty. Image search reports this honestly instead of returning unrelated products.' : 'The coverage probe failed; this does not mean the visual index is empty. Retry in a moment.' }
           : {}),
       maxUploadBytes: env.SEARCH_IMAGE_MAX_BYTES,
       ocrAvailable: ocrConfigured(),
