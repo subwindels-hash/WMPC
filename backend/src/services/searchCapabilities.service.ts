@@ -11,7 +11,7 @@
  * tags and provider NAMES. API keys stay server-side.
  */
 import { env } from '../config/env.js';
-import { getAiInferenceProvider } from './aiInference.service.js';
+import { getAiInferenceProvider, visionModelStatus, type VisionModelStatus } from './aiInference.service.js';
 import { searchBackendHealth } from './searchBackends/router.js';
 import { searchPlatformContext } from './search.service.js';
 import { withTenantContext } from '../config/database.js';
@@ -32,8 +32,14 @@ export interface SearchModeCapability {
   /** What the operator must configure to turn a limited mode on. */
   configuration?: string;
   languages?: string[];
+  /** Whether a recorded clip can be transcribed by the configured WMPC STT provider. */
+  serverTranscriptionAvailable?: boolean;
   maxUploadBytes?: number;
   accepts?: string[];
+  /** OCR is optional; image mode must not render it as active when unconfigured. */
+  ocrAvailable?: boolean;
+  /** Semantic object/color recognition is available only with the private local vision model. */
+  contentRecognitionAvailable?: boolean;
   formats?: string[];
   /** Privacy statement for the mode (rendered in the UI, not just in docs). */
   privacy: string;
@@ -79,7 +85,7 @@ async function visualIndexCoverage(): Promise<SearchCapabilities['index']['visua
   try {
     return await withTenantContext(searchPlatformContext(), async (dbtx) => {
       const [indexedProducts, activeProducts] = await Promise.all([
-        dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE' } } }),
+        dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } } }),
         dbtx.product.count({ where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } }),
       ]);
       return {
@@ -117,22 +123,29 @@ async function aiRuntimeStatus(): Promise<SearchCapabilities['ai']> {
  * it. Both notes can apply at once, so they are concatenated rather than
  * overwriting each other.
  */
-export function imageConfiguration(indexedProducts: number, ocr: boolean): string | undefined {
+export function imageConfiguration(indexedProducts: number, ocr: boolean, vision: VisionModelStatus): string | undefined {
   const notes: string[] = [];
   if (indexedProducts === 0) {
     notes.push('Run POST /api/v1/search/image/reindex (admin) to hash published cover images, or publish a product with an image — cover images are indexed after commit.');
   }
+  if (!vision.available) {
+    const modelStep = vision.model
+      ? `install ${vision.model} in the private Ollama runtime`
+      : 'set WMPC_AI_VISION_MODEL to an installed vision-capable Ollama model (for example qwen2.5vl:3b)';
+    notes.push(`Optional: ${modelStep} to identify visible objects, colors and styles and search listing text. Images stay inside WMPC's private runtime.`);
+  }
   if (!ocr) {
-    notes.push(`${indexedProducts === 0 ? 'Optional: ' : ''}set SEARCH_OCR_API_URL and SEARCH_OCR_API_KEY to also read text inside photos (OCR). Currently off — no image leaves the WMPC API.`);
+    notes.push('Optional: set SEARCH_OCR_API_URL and SEARCH_OCR_API_KEY to also read text inside photos (OCR).');
   }
   return notes.length ? notes.join(' ') : undefined;
 }
 
 export async function searchCapabilities(): Promise<SearchCapabilities> {
-  const [relevance, visual, ai] = await Promise.all([
+  const [relevance, visual, ai, vision] = await Promise.all([
     searchBackendHealth().catch(() => ({ provider: 'postgres', ok: true })),
     visualIndexCoverage(),
     aiRuntimeStatus(),
+    visionModelStatus().catch(() => ({ available: false, model: env.WMPC_AI_VISION_MODEL ?? null, detail: 'The private vision model could not be checked.' })),
   ]);
 
   const modes: SearchModeCapability[] = [
@@ -159,6 +172,7 @@ export async function searchCapabilities(): Promise<SearchCapabilities> {
           configuration: 'Set AI_STT_API_URL and AI_STT_API_KEY on the API to enable the recorded-audio fallback.',
         }),
       languages: voiceLanguages(),
+      serverTranscriptionAvailable: serverSttConfigured(),
       maxUploadBytes: env.SEARCH_VOICE_MAX_AUDIO_BYTES,
       privacy: 'Audio is transcribed and then discarded — WMPC does not store voice recordings. Only the resulting text query is kept.',
     },
@@ -167,20 +181,27 @@ export async function searchCapabilities(): Promise<SearchCapabilities> {
       label: 'Image search',
       // The endpoint always works; matching needs a populated visual index.
       available: true,
-      engine: 'WMPC visual index (perceptual hash, sharp) — no third-party provider',
-      status: visual.indexedProducts > 0
+      engine: vision.available
+        ? `Perceptual visual index + private local image recognition (${vision.model})`
+        : 'WMPC visual index (perceptual hash) — local content recognition is not configured',
+      status: `${visual.indexedProducts > 0
         ? `Live — ${visual.indexedProducts} published product image${visual.indexedProducts === 1 ? '' : 's'} indexed for visual matching.`
-        : 'Uploads are accepted, but no product images are indexed yet, so visual matches will be empty.',
-      ...(visual.indexedProducts > 0
-        ? {}
-        : {
-          reason: 'The visual index is empty. Image search reports this honestly instead of returning unrelated products.',
-          configuration: 'Run POST /api/v1/search/image/reindex (admin) or publish a product with an image — cover images are indexed after commit.',
-        }),
+        : 'Uploads are accepted, but no product images are indexed yet, so visual matches will be empty.'} ${vision.available
+        ? 'Image content recognition is enabled for visible objects and attributes.'
+        : 'This deployment currently matches visual patterns only; configure a private vision model to search by what is in the photo.'}`,
+      ...(!vision.available && visual.indexedProducts > 0
+        ? { reason: 'Image uploads are matched by perceptual similarity only until a private vision-capable model is installed.' }
+        : visual.indexedProducts === 0
+          ? { reason: 'The visual index is empty. Image search reports this honestly instead of returning unrelated products.' }
+          : {}),
       maxUploadBytes: env.SEARCH_IMAGE_MAX_BYTES,
-      accepts: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic'],
-      privacy: 'Uploaded photos are decoded in memory, stripped of EXIF/GPS metadata, reduced to a 64-bit perceptual hash for matching and then discarded. WMPC does not store the photo you upload.',
-      configuration: imageConfiguration(visual.indexedProducts, ocrConfigured()),
+      ocrAvailable: ocrConfigured(),
+      contentRecognitionAvailable: vision.available,
+      // Keep this in sync with detectImageType(): HEIC is intentionally not
+      // accepted because sharp's licensed HEIF decoder is not part of WMPC.
+      accepts: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'],
+      privacy: 'Uploaded photos are decoded in memory and stripped of EXIF/GPS metadata. When enabled, visible-content recognition runs only on WMPC’s private local vision model; photos are not sent to a third-party AI provider or stored.',
+      configuration: imageConfiguration(visual.indexedProducts, ocrConfigured(), vision),
     },
     {
       id: 'barcode',
@@ -188,6 +209,7 @@ export async function searchCapabilities(): Promise<SearchCapabilities> {
       available: true,
       engine: 'Device camera decoding + WMPC catalogue identifier lookup',
       status: 'Live — scans resolve to real listings through published barcodes, SKUs and serial numbers.',
+      maxUploadBytes: env.SEARCH_IMAGE_MAX_BYTES,
       formats: ['EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'GTIN-14', 'Code 128', 'QR Code'],
       privacy: 'Scanned barcodes are matched against the catalogue and counted in search analytics. QR payloads that may contain personal data (contacts, Wi-Fi, external links) are classified only — the raw payload is never stored.',
       configuration: `QR links are treated as internal only for: ${trustedQrHosts().join(', ')}. External links are shown as text and never opened automatically.`,
@@ -222,7 +244,7 @@ export async function searchCapabilities(): Promise<SearchCapabilities> {
     },
     ai,
     retention: {
-      uploadedImages: 'Not stored. Decoded in memory for hashing/OCR, then discarded when the request ends.',
+      uploadedImages: 'Not stored. Decoded in memory for visual hashing/OCR and optional private local vision recognition, then discarded when the request ends.',
       voiceAudio: 'Not stored. Transcribed by the browser or the configured provider, then discarded.',
       searchQueries: 'Query text, result count, latency and clicks are kept in search analytics; your recent-search list is kept until you clear it.',
       assistantHistoryDays: 90,

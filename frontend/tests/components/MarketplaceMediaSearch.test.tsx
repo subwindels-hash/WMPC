@@ -121,7 +121,7 @@ describe('shared voice and image search', () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: { matches: [null, {}, { product: {} }, match] } } });
     render(<MarketplaceMediaSearch inline />);
     selectFile(photo());
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/search?image=1&match=101'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/products?image=1&match=101'));
     expect(JSON.parse(sessionStorage.getItem('wmpc:imageMatches')!)).toEqual([match]);
     expect(post).toHaveBeenCalledWith('/search/image', expect.any(FormData), expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect((screen.getByLabelText('Upload image for visual search') as HTMLInputElement).value).toBe('');
@@ -135,7 +135,7 @@ describe('shared voice and image search', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Image search failed.');
     expect(screen.getByRole('button', { name: 'Image Search' })).toBeEnabled();
     selectFile(file);
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/search?image=1'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/products?image=1'));
     expect(post).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

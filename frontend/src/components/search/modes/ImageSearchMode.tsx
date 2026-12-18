@@ -33,12 +33,15 @@ export default function ImageSearchMode({ capability, onOpenResults }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [payload, setPayload] = useState<ImageSearchPayload | null>(null);
-  const [useOcr, setUseOcr] = useState(true);
+  const [useOcr, setUseOcr] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const maxBytes = capability?.maxUploadBytes ?? 8 * 1024 * 1024;
   const accepts = capability?.accepts?.length ? capability.accepts.join(',') : 'image/jpeg,image/png,image/webp,image/gif';
+  const ocrAvailable = capability?.ocrAvailable === true;
+
+  useEffect(() => { setUseOcr(ocrAvailable); }, [ocrAvailable]);
 
   // Revoke the previous preview URL only — running this in the same effect that
   // creates it would blank the image the shopper is looking at.
@@ -163,8 +166,8 @@ export default function ImageSearchMode({ capability, onOpenResults }: {
           </div>
 
           <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <input type="checkbox" checked={useOcr} onChange={(event) => setUseOcr(event.target.checked)} className="h-4 w-4" disabled={busy} />
-            Also read text inside the photo (OCR) — {payload?.ocrAvailable ? 'available on this platform' : 'no OCR provider is configured, so this stays off'}
+            <input type="checkbox" checked={useOcr} onChange={(event) => setUseOcr(event.target.checked)} className="h-4 w-4" disabled={busy || !ocrAvailable} />
+            Also read text inside the photo (OCR) — {ocrAvailable ? 'available on this platform' : 'no OCR provider is configured'}
           </label>
 
           {busy && (
@@ -179,6 +182,11 @@ export default function ImageSearchMode({ capability, onOpenResults }: {
           {error && <ModeError message={error} onRetry={file ? search : undefined} retryLabel="Retry" />}
 
           {payload?.notice && <ModeNotice message={payload.notice} />}
+          {payload?.recognition?.query && (
+            <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+              WMPC recognized: {payload.recognition.query}
+            </p>
+          )}
 
           {payload && !payload.notice && matches.length === 0 && (
             <p role="status" className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-600">
@@ -232,7 +240,11 @@ export default function ImageSearchMode({ capability, onOpenResults }: {
               product={match.product}
               service={isServiceListing(match.product)}
               position={index + 1}
-              badge={match.matchedOn === 'ocr-text' ? 'Matched from photo text' : `${match.similarity}% visual match`}
+              badge={match.matchedOn === 'ocr-text'
+                ? 'Matched from photo text'
+                : match.matchedOn === 'image-content'
+                  ? 'Matches photo contents'
+                  : `${match.similarity}% visual match`}
             />
           ))}
         </ResultGrid>

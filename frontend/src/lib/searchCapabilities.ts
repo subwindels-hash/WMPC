@@ -22,9 +22,13 @@ export interface SearchModeCapability {
   configuration?: string;
   privacy: string;
   languages?: string[];
+  /** True only when recorded audio can be transcribed by a server provider. */
+  serverTranscriptionAvailable?: boolean;
   formats?: string[];
   maxUploadBytes?: number;
   accepts?: string[];
+  ocrAvailable?: boolean;
+  contentRecognitionAvailable?: boolean;
 }
 
 /** Mirror of the backend `SearchCapabilities` (services/searchCapabilities.service.ts). */

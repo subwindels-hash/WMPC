@@ -34,7 +34,9 @@ services:
       retries: 5
 
   # Platform-owned inference. Run `docker compose exec ollama ollama pull qwen2.5:7b-instruct`
-  # once after first startup. No external AI-provider account or API key is used.
+  # once after first startup. For image-content recognition, also pull
+  # `qwen2.5vl:3b` and set WMPC_AI_VISION_MODEL=qwen2.5vl:3b on the API.
+  # No external AI-provider account or API key is used.
   ollama:
     image: ollama/ollama:0.11.4
     container_name: wmpc-ai-runtime

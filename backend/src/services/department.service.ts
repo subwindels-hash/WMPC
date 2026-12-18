@@ -151,7 +151,15 @@ export function marketplaceDepartmentWhere(foodCategoryIds: number[], serviceCat
         },
       },
       ...(foodCategoryIds.length || serviceCategoryIds.length
-        ? [{ category_id: { notIn: [...foodCategoryIds, ...serviceCategoryIds] } }]
+        ? [{
+            // SQL NOT IN yields UNKNOWN for NULL. Explicitly retain
+            // uncategorized marketplace listings instead of filtering them
+            // out alongside food/service category IDs.
+            OR: [
+              { category_id: null },
+              { category_id: { notIn: [...foodCategoryIds, ...serviceCategoryIds] } },
+            ],
+          }]
         : []),
     ],
   };

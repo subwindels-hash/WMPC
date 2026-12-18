@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import {
   SCANNER_ERROR_MESSAGES,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/barcodeScanner';
 import type { SearchModeCapability } from '@/lib/searchCapabilities';
 import { formatBytes } from '@/lib/searchCapabilities';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 import { BusyRow, ModeError, ModeNotice, ModeStatusBanner, PrivacyNote, UploadHint, dangerButton, fieldClass, primaryButton, secondaryButton } from '@/components/search/SearchModeUi';
 import SearchResultCard, { ResultGrid } from '@/components/search/SearchResultCard';
 import { barcodeMatchToProduct, isServiceListing, type BarcodeDecodePayload, type BarcodeLookupPayload } from '@/components/search/searchModeTypes';
@@ -47,6 +49,8 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
   const [copied, setCopied] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const handleRef = useRef<ScannerHandle | null>(null);
+  const scannerAttemptRef = useRef(0);
+  const maxBytes = capability?.maxUploadBytes ?? 8 * 1024 * 1024;
 
   useEffect(() => {
     let active = true;
@@ -55,6 +59,10 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
   }, []);
 
   const stopScanning = useCallback(() => {
+    // Invalidate a pending getUserMedia permission request too. If the shopper
+    // stops or leaves before permission resolves, its eventual stream is
+    // stopped immediately instead of being left running behind a hidden UI.
+    scannerAttemptRef.current += 1;
     handleRef.current?.stop();
     handleRef.current = null;
     setScanning(false);
@@ -62,7 +70,10 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
     setTorchAvailable(false);
   }, []);
 
-  useEffect(() => () => { handleRef.current?.stop(); }, []);
+  useEffect(() => () => {
+    scannerAttemptRef.current += 1;
+    handleRef.current?.stop();
+  }, []);
 
   const runLookup = useCallback(async (code: string, format?: string) => {
     const trimmed = code.trim();
@@ -96,6 +107,7 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
     setScannerError(null);
     setError(null);
     if (!videoRef.current) return;
+    const attempt = ++scannerAttemptRef.current;
     try {
       setScanning(true);
       const handle = await startScanner({
@@ -103,9 +115,14 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
         formats: support?.formats?.length ? support.formats : [...SCANNABLE_FORMATS],
         onDetected: (code) => { void onDetected(code); },
       });
+      if (scannerAttemptRef.current !== attempt) {
+        handle.stop();
+        return;
+      }
       handleRef.current = handle;
       setTorchAvailable(handle.torchSupported);
     } catch (startError) {
+      if (scannerAttemptRef.current !== attempt) return;
       const code = ((startError as { code?: ScannerErrorCode }).code ?? 'unknown') as ScannerErrorCode;
       setScanning(false);
       setScannerError(SCANNER_ERROR_MESSAGES[code] ?? (startError as Error).message);
@@ -123,10 +140,18 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
 
   async function decodePhoto(selected: File | null) {
     if (!selected) return;
-    setBusy('decode');
     setError(null);
     setLookup(null);
     setDecoded(null);
+    if (selected.size === 0) {
+      setError('That photo is empty. Choose a photo of the barcode or QR code.');
+      return;
+    }
+    if (selected.size > maxBytes) {
+      setError(`That photo is ${formatBytes(selected.size)} — the limit is ${formatBytes(maxBytes)}. Choose a smaller image.`);
+      return;
+    }
+    setBusy('decode');
     try {
       const form = new FormData();
       form.append('image', selected, selected.name || 'barcode.jpg');
@@ -168,7 +193,6 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
   const qr = lookup?.qr ?? null;
   const matches = lookup?.found && lookup.product ? [lookup.product, ...(lookup.additionalMatches ?? [])] : [];
   const alternatives = lookup?.found ? [] : (lookup?.alternatives ?? []);
-  const maxBytes = capability?.maxUploadBytes ?? 8 * 1024 * 1024;
 
   return (
     <div className="space-y-4">
@@ -288,25 +312,52 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
             <p className="mt-2 text-slate-800">{lookup.message}</p>
           </div>
 
-          {qr && (
-            <div className={`rounded-xl border p-4 text-sm ${qr.action === 'OPEN_INTERNAL' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
-              <p className="font-bold">QR code: {qr.label ?? qr.kind}</p>
-              {qr.warning && <p className="mt-1">{qr.warning}</p>}
-              {qr.action === 'OPEN_INTERNAL' && qr.path && (
-                <a href={qr.path} className="mt-2 inline-block font-bold underline">Open the WMPC page →</a>
-              )}
-              {qr.action === 'COPY' && qr.text && (
-                <>
-                  <p className="mt-2 font-mono text-xs break-all">{qr.text}</p>
-                  <button type="button" onClick={() => { void copyQrText(qr.text ?? ''); }} className={secondaryButton + ' mt-2 !min-h-9 !px-3 !text-xs'}>
-                    {copied === qr.text ? 'Copied ✓' : 'Copy the text'}
-                  </button>
-                  <p className="mt-1 text-[11px]">WMPC never opens an unknown QR link automatically and never runs its contents.</p>
-                </>
-              )}
-              {qr.action === 'SEARCH_CATALOG' && <p className="mt-1 text-[11px]">WMPC searched the catalogue with this text instead of opening it.</p>}
-            </div>
-          )}
+          {qr && (() => {
+            // The service returns `OPEN_LISTING` / `display` / `note`; accepting
+            // stale UI aliases (`OPEN_INTERNAL` / `text`) silently hid every
+            // trusted QR link and copyable payload.
+            const content = qr.display ?? qr.text ?? lookup.scannedValue;
+            const copyValue = lookup.scannedValue || content;
+            const internalPath = safeInternalPath(qr.path);
+            const navigationLabel = qr.action === 'VIEW_MY_TICKETS'
+              ? 'Review your event tickets →'
+              : qr.action === 'VIEW_MY_GIFT_CARDS'
+                ? 'Open your gift cards →'
+                : qr.entityType === 'store'
+                  ? 'Open the WMPC store →'
+                  : 'Open the WMPC listing →';
+            const internal = qr.action === 'OPEN_LISTING' || qr.action === 'VIEW_MY_TICKETS' || qr.action === 'VIEW_MY_GIFT_CARDS';
+            const canOpenListing = qr.action !== 'OPEN_LISTING' || lookup.found || qr.entityType === 'store';
+            const safeNavigation = ['OPEN_LISTING', 'VIEW_MY_TICKETS', 'VIEW_MY_GIFT_CARDS'].includes(qr.action) && internalPath && canOpenListing;
+            return (
+              <div className={`rounded-xl border p-4 text-sm ${internal ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                <p className="font-bold">QR code: {qr.label ?? qr.kind.replace(/_/g, ' ')}</p>
+                {qr.warning && <p className="mt-1">{qr.warning}</p>}
+                {content && ['COPY', 'SHOW_CONTENT'].includes(qr.action) && (
+                  <p className="mt-2 whitespace-pre-wrap break-all font-mono text-xs">{content}</p>
+                )}
+                {safeNavigation && internalPath && (
+                  <Link href={internalPath} className="mt-2 inline-block font-bold underline">{navigationLabel}</Link>
+                )}
+                {internal && !safeNavigation && (
+                  <p className="mt-1">{qr.action === 'OPEN_LISTING' && !lookup.found && qr.entityType !== 'store'
+                    ? 'This WMPC listing is not currently published.'
+                    : 'WMPC did not provide a safe page to open for this code.'}</p>
+                )}
+                {qr.action === 'COPY' && (
+                  <>
+                    <button type="button" onClick={() => { void copyQrText(copyValue); }} className={secondaryButton + ' mt-2 !min-h-9 !px-3 !text-xs'}>
+                      {copied === copyValue ? 'Copied ✓' : 'Copy the text'}
+                    </button>
+                    <p className="mt-1 text-[11px]">WMPC never opens an unknown QR link automatically and never runs its contents.</p>
+                  </>
+                )}
+                {qr.action === 'OPEN_LISTING' && <p className="mt-1 text-[11px]">Tap the link to open it yourself; WMPC never follows scanned links automatically.</p>}
+                {qr.action === 'SEARCH_CATALOG' && <p className="mt-1 text-[11px]">WMPC searched the catalogue with this text instead of opening it.</p>}
+                {qr.note && <p className="mt-1 text-[11px]">{qr.note}</p>}
+              </div>
+            );
+          })()}
 
           {matches.length > 0 && lookup.product && (
             <ResultGrid label="Barcode search results">

@@ -93,6 +93,50 @@ describe('text-search autocomplete payload handling', () => {
     expect(screen.getByText('Ankara Print Dress')).toBeInTheDocument();
   });
 
+  it('hides the previous term’s suggestions immediately while the next query is pending', async () => {
+    mount({ suggestions: [SUGGESTION] });
+    await typeAndSettle('ank');
+    expect(screen.getByText('Ankara Print Dress')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search the WMPC marketplace'), { target: { value: 'laptop' } });
+    expect(screen.queryByText('Ankara Print Dress')).not.toBeInTheDocument();
+  });
+
+  it('ignores a slower response for an older query', async () => {
+    let resolveOld!: (value: { data: { data: unknown } }) => void;
+    let resolveNew!: (value: { data: { data: unknown } }) => void;
+    const oldRequest = new Promise<{ data: { data: unknown } }>((resolve) => { resolveOld = resolve; });
+    const newRequest = new Promise<{ data: { data: unknown } }>((resolve) => { resolveNew = resolve; });
+    mocks.get.mockImplementation((url: string, config?: { params?: { q?: string } }) => {
+      if (url === '/search/autocomplete') return config?.params?.q === 'la' ? oldRequest : newRequest;
+      return Promise.resolve({ data: { data: [] } });
+    });
+    render(<TextSearchMode capability={capability} relevance={null} query="" onSearch={vi.fn()} />);
+
+    await typeAndSettle('la');
+    const input = screen.getByLabelText('Search the WMPC marketplace');
+    fireEvent.change(input, { target: { value: 'laptop' } });
+    await act(async () => {
+      vi.advanceTimersByTime(240);
+      await Promise.resolve();
+    });
+
+    await act(async () => resolveNew({ data: { data: { suggestions: [{ ...SUGGESTION, id: 8, label: 'Laptop sleeve' }] } } }));
+    expect(screen.getByText('Laptop sleeve')).toBeInTheDocument();
+    await act(async () => resolveOld({ data: { data: { suggestions: [{ ...SUGGESTION, id: 9, label: 'Ladder' }] } } }));
+    expect(screen.getByText('Laptop sleeve')).toBeInTheDocument();
+    expect(screen.queryByText('Ladder')).not.toBeInTheDocument();
+  });
+
+  it('uses an internal fallback when a vendor suggestion contains an external store URL', async () => {
+    mount({
+      suggestions: [],
+      tags: [],
+      vendors: [{ type: 'vendor', id: 13, label: 'Kano Textiles', store_url: 'https://evil.example/redirect' }],
+    });
+    await typeAndSettle('kano');
+    expect(screen.getByRole('link', { name: /Kano Textiles/ })).toHaveAttribute('href', '/stores/13');
+  });
+
   it('does not fetch suggestions for a term shorter than two characters', async () => {
     mount({ suggestions: [SUGGESTION] });
     await typeAndSettle('a');

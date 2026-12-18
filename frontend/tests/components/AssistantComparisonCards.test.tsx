@@ -29,7 +29,7 @@ describe('evidence-backed comparison cards', () => {
     expect(await analyze(container)).toEqual([]);
   });
 
-  it.each(['https://evil.example', '//evil.example/products/1', 'javascript:alert(1)', '/products/../admin', '/products/%2e%2e/admin'])('does not render untrusted source links: %s', url => {
+  it.each(['https://evil.example', '//evil.example/products/1', 'javascript:alert(1)', '/products/../admin', '/products/%2e%2e/admin', '/products/%2f%2fevil.example', '/products\\\\evil.example'])('does not render untrusted source links: %s', url => {
     render(<AssistantComparisonCards rows={[{ ...row, url }]} />);
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

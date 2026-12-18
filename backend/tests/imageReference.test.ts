@@ -4,6 +4,7 @@ import {
   IMAGE_REFERENCE_MAX_LENGTH,
   normalizeImageReference,
   optionalImageReferenceSchema,
+  resolveImageReference,
 } from '../src/utils/imageReference.js';
 
 /**
@@ -37,6 +38,25 @@ describe('image references — normalisation', () => {
       `/uploads/${'a'.repeat(IMAGE_REFERENCE_MAX_LENGTH)}`,
     ];
     for (const value of rejected) expect(normalizeImageReference(value), JSON.stringify(value)).toBeNull();
+  });
+});
+
+describe('image references — server-side resolution', () => {
+  const bases = {
+    publicBaseUrl: 'http://api.example.test:5000',
+    frontendBaseUrl: 'https://shop.example.test',
+  };
+
+  it('resolves relative uploads and static images against their serving origins', () => {
+    expect(resolveImageReference('/uploads/a.webp', bases)).toBe('http://api.example.test:5000/uploads/a.webp');
+    expect(resolveImageReference('uploads/a.webp', bases)).toBe('http://api.example.test:5000/uploads/a.webp');
+    expect(resolveImageReference('/images/demo/a.png', bases)).toBe('https://shop.example.test/images/demo/a.png');
+  });
+
+  it('preserves normalized absolute URLs and rejects invalid paths or base URLs', () => {
+    expect(resolveImageReference('https://cdn.example.test/product image.jpg', bases)).toBe('https://cdn.example.test/product%20image.jpg');
+    expect(resolveImageReference('/uploads/../private.txt', bases)).toBeNull();
+    expect(resolveImageReference('/uploads/a.webp', { ...bases, publicBaseUrl: 'javascript:alert(1)' })).toBeNull();
   });
 });
 

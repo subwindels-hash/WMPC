@@ -13,6 +13,7 @@ import type { RootState } from '@/store';
 import api from '@/lib/api';
 import { AI_ASSISTANT_EVENT, AI_ASSISTANT_STATE_EVENT } from '@/lib/mobileNavigationEvents';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { url?: string; sourceKey?: string; priceUnit?: string; product_id: number; name: string; price?: number; currency?: string; image?: string; vendor_name?: string; stock?: number };
@@ -42,6 +43,11 @@ type ChatMessage = {
   pages?: PageFeature[];
   pendingApproval?: { sessionId: number; messageId: number };
 };
+
+function numericListingPath(kind: 'products' | 'services' | 'stores', value: unknown): string | null {
+  const id = typeof value === 'number' ? value : Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? `/${kind}/${id}` : null;
+}
 
 function isBackendWebsiteDiscoveryRequest(message: string): boolean {
   const text = message.trim().toLowerCase();
@@ -213,7 +219,10 @@ export default function GlobalAiAgentChat() {
     try {
       // Navigation descriptions come from the actual shared site catalogue,
       // not model guesses. Content/policy questions always go to retrieval.
-      const pageMatches = discoverPages(text, authenticated);
+      const pageMatches = discoverPages(text, authenticated).flatMap((page) => {
+        const route = safeInternalPath(page.route);
+        return route ? [{ ...page, route }] : [];
+      });
       const discoveryIntent = /where|find|open|go|page|how do i|how can i|does wmpc have|manage|want to|looking for|track|sell|password/i.test(text);
       const explicitPageNavigation = isExplicitPageNavigationRequest(text);
       const marketplaceSearchIntent = isMarketplaceSearchRequest(text);
@@ -269,15 +278,40 @@ export default function GlobalAiAgentChat() {
       setNotice(retrievalFailed ? { kind: 'offline', text: OUTAGE_TEXT, retryable: true } : null);
       setRetryPrompt(retrievalFailed ? text : null);
       const rows = data.groups ?? {};
-      const products = (rows.products ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, currency: row.currency, url: row.url, sourceKey: row.sourceKey, priceUnit: row.priceUnit, image: row.image, vendor_name: row.vendor, stock: row.stock }));
-      const services = (rows.services ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, vendor_id: 0, vendor_name: row.provider ?? '', url: row.url }));
-      const vendors = (rows.providers ?? []).map((row: any) => ({ vendor_id: row.id, name: row.title, store_url: row.url, is_verified: row.verified }));
-      const rawContent = (data.contentResults ?? rows.content ?? []) as AgentContentCard[];
-      const contentItems = rawContent.filter((item) => item && item.url && !item.url.startsWith('/api/'));
+      const products = (Array.isArray(rows.products) ? rows.products : []).flatMap((row: any) => {
+        const id = Number(row?.id);
+        const url = safeInternalPath(row?.url) ?? numericListingPath('products', id);
+        return Number.isSafeInteger(id) && id > 0 && url
+          ? [{ product_id: id, name: row.title, price: row.price, currency: row.currency, url, sourceKey: row.sourceKey, priceUnit: row.priceUnit, image: row.image, vendor_name: row.vendor, stock: row.stock }]
+          : [];
+      });
+      const services = (Array.isArray(rows.services) ? rows.services : []).flatMap((row: any) => {
+        const id = Number(row?.id);
+        const url = safeInternalPath(row?.url) ?? numericListingPath('services', id);
+        return Number.isSafeInteger(id) && id > 0 && url
+          ? [{ product_id: id, name: row.title, price: row.price, vendor_id: 0, vendor_name: row.provider ?? '', url }]
+          : [];
+      });
+      const vendors = (Array.isArray(rows.providers) ? rows.providers : []).flatMap((row: any) => {
+        const id = Number(row?.id);
+        const storeUrl = safeInternalPath(row?.url) ?? numericListingPath('stores', id);
+        return Number.isSafeInteger(id) && id > 0 && storeUrl
+          ? [{ vendor_id: id, name: row.title, store_url: storeUrl, is_verified: row.verified }]
+          : [];
+      });
+      const rawContent = data.contentResults ?? rows.content;
+      const contentItems = (Array.isArray(rawContent) ? rawContent : []).flatMap((item: AgentContentCard) => {
+        const url = item && safeInternalPath(item.url);
+        return url ? [{ ...item, url }] : [];
+      });
       const contentUrlSet = new Set(contentItems.map((item) => item.url));
-      const links = (data.actions ?? [])
-        .filter((row: any) => row.url && !row.url.startsWith('/api/') && !contentUrlSet.has(row.url))
-        .map((row: any) => ({ route: row.url, name: row.label, description: '' }));
+      const rawActions = Array.isArray(data.actions) ? data.actions : [];
+      const links = rawActions.flatMap((row: any) => {
+        const route = safeInternalPath(row?.url);
+        return route && !contentUrlSet.has(route)
+          ? [{ route, name: String(row.label ?? 'Open page'), description: '' }]
+          : [];
+      });
       const pendingApproval = authenticated && data.sessionId && data.messageId && data.pendingApproval ? { sessionId: data.sessionId, messageId: data.messageId } : undefined;
       setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, contentItems, comparison: rows.comparison, searchControls: data.searchControls, pages: links, pendingApproval }]);
     } catch (error) {

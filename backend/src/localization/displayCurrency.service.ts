@@ -174,6 +174,8 @@ interface ResolveOptions {
   fetchImpl?: FetchLike;
   /** Skip the geolocation network call entirely (tests, batch work). */
   skipIpLookup?: boolean;
+  /** Ignore `country`/`currency` query values when they belong to search filters, not market selection. */
+  ignoreQueryOverrides?: boolean;
 }
 
 /**
@@ -194,12 +196,12 @@ export async function resolveLocalizationContext(
   req: LocalizationRequest,
   options: ResolveOptions = {},
 ): Promise<LocalizationContext> {
-  const queryCountry = normalizeCountryCode(req.query?.country);
-  const queryCurrency = normalizeIso4217(req.query?.currency);
-  if (req.query?.country !== undefined && queryCountry === null) {
+  const queryCountry = options.ignoreQueryOverrides ? null : normalizeCountryCode(req.query?.country);
+  const queryCurrency = options.ignoreQueryOverrides ? null : normalizeIso4217(req.query?.currency);
+  if (!options.ignoreQueryOverrides && req.query?.country !== undefined && queryCountry === null) {
     throw createError(400, 'INVALID_COUNTRY', 'country must be an ISO 3166-1 alpha-2 code');
   }
-  if (req.query?.currency !== undefined && !isIso4217Code(queryCurrency)) {
+  if (!options.ignoreQueryOverrides && req.query?.currency !== undefined && !isIso4217Code(queryCurrency)) {
     throw createError(400, 'INVALID_CURRENCY', 'currency must be an approved ISO 4217 code');
   }
 

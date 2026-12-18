@@ -249,10 +249,10 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
       const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
-      setStatus(matches.length ? 'We found similar Christmas decorations and products.' : 'No exact match — showing closest festive products.');
+      setStatus(matches.length ? 'We found similar Christmas decorations and products.' : 'No similar products were found. Try another photo.');
       const params = new URLSearchParams({ image: '1', season: 'christmas' });
       if (matches.length) params.set('match', String(matches[0].product.id));
-      setTimeout(() => { onClose(); router.push(`/search?${params.toString()}`); }, 700);
+      setTimeout(() => { onClose(); router.push(`/products?${params.toString()}`); }, 700);
     } catch {
       setStatus('Image search is unavailable right now. Please try another image.');
       setBusy(false);

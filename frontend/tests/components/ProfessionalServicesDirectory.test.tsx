@@ -109,7 +109,7 @@ describe('Other Services directory', () => {
     apiMock.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
       if (url === '/search/unified' && config?.params?.entityType === 'vendor') {
         return Promise.resolve({ data: { data: { vendors: [
-          { id: 71, name: config.params.country ? 'Local provider' : 'International provider', vendor_type: 'SERVICE', is_verified: true },
+          { id: 71, name: config.params.country ? 'Local provider' : 'International provider', vendor_type: 'SERVICE', is_verified: true, store_url: 'https://evil.example/redirect' },
         ] } } });
       }
       if (url === '/search/unified' && config?.params?.entityType === 'service') {
@@ -125,6 +125,7 @@ describe('Other Services directory', () => {
     render(<ProfessionalServicesDirectory />);
 
     expect(await screen.findByText('London plumbing')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Local provider/ })).toHaveAttribute('href', '/stores/71');
     expect(screen.getByRole('heading', { name: 'Services for United Kingdom' })).toBeInTheDocument();
     expect(screen.getByText('localized 120 GBP')).toBeInTheDocument();
     expect(screen.getByText('Onsite · London, United Kingdom')).toBeInTheDocument();

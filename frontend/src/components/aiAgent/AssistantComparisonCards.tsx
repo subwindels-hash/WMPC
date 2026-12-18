@@ -1,14 +1,27 @@
 'use client';
 
 import Link from 'next/link';
+import { safeInternalPath } from '@/lib/safeInternalPath';
+
+function safeComparisonPath(value: unknown): string | null {
+  if (typeof value !== 'string'
+    || !/^\/(?:products|services\/listings|store|stores|gift-cards)\/[a-z0-9][a-z0-9/_?=&%.-]*$/i.test(value)
+    || /%(?:2f|5c|2e|25|0[ad])/i.test(value)
+    || /(?:^|\/)\.{1,2}(?:\/|$)/.test(value)) return null;
+  return safeInternalPath(value);
+}
 
 /** Comparison evidence is supplied by the read-only backend. Keep the source
  * link on each row rather than showing an unattributed model recommendation. */
 export default function AssistantComparisonCards({ rows, onNavigate }: { rows?: unknown[]; onNavigate?: () => void }) {
-  const candidates = (rows ?? []).filter((value): value is Record<string, unknown> => Boolean(value) && typeof value === 'object')
-    .filter(row => typeof row.title === 'string' && typeof row.url === 'string'
-      && /^\/(?:products|services\/listings|store|stores|gift-cards)\/[a-z0-9][a-z0-9/_?=&%.-]*$/i.test(row.url)
-      && !/%(?:2f|5c|2e|25|0[ad])/i.test(row.url) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(row.url)).slice(0, 5);
+  const candidates: Array<Record<string, unknown> & { href: string }> = [];
+  for (const value of Array.isArray(rows) ? rows : []) {
+    if (!value || typeof value !== 'object') continue;
+    const row = value as Record<string, unknown>;
+    const href = typeof row.title === 'string' ? safeComparisonPath(row.url) : null;
+    if (href) candidates.push({ ...row, href });
+    if (candidates.length >= 5) break;
+  }
   if (!candidates.length) return null;
   const strings = (value: unknown) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string').slice(0, 8) : [];
   return (
@@ -33,7 +46,7 @@ export default function AssistantComparisonCards({ rows, onNavigate }: { rows?: 
             {Boolean(row.specifications) && typeof row.specifications === 'object' && row.specifications !== null && Object.entries(row.specifications).length > 0 && <div className="mt-2"><p className="font-semibold">Published specifications</p><dl>{Object.entries(row.specifications).slice(0, 8).filter(([, value]) => typeof value === 'string').map(([name, value]) => <div key={name}><dt className="inline font-semibold">{name}: </dt><dd className="inline">{String(value)}</dd></div>)}</dl></div>}
             {reasons.length > 0 && <div className="mt-2"><p className="font-semibold">Why shown</p><ul className="list-disc pl-4">{reasons.map((reason, n) => <li key={n}>{reason}</li>)}</ul></div>}
             {caveats.length > 0 && <div className="mt-2"><p className="font-semibold">Missing information and limitations</p><ul className="list-disc pl-4">{caveats.map((caveat, n) => <li key={n}>{caveat}</li>)}</ul></div>}
-            <Link href={String(row.url)} onClick={onNavigate} className="mt-2 inline-block font-bold text-slate-900 underline">View listing: {String(row.title)}</Link>
+            <Link href={row.href} onClick={onNavigate} className="mt-2 inline-block font-bold text-slate-900 underline">View listing: {String(row.title)}</Link>
           </article>
         );
       })}

@@ -13,6 +13,7 @@ import SearchModes from '@/components/search/SearchModes';
 import type { SearchModeId } from '@/lib/searchCapabilities';
 import type { Product, ProductCategory } from '@/types/product.types';
 import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
+import { safeInternalPath, safeStorePath } from '@/lib/safeInternalPath';
 
 type EntityType = 'all' | 'product' | 'food' | 'service' | 'vendor';
 type Vendor = { id: number; name: string; what_are_you_selling?: string; description?: string | null; logo_url?: string | null; is_verified?: boolean; vendor_type?: string; product_count?: number; store_url?: string };
@@ -21,6 +22,10 @@ type DiscoveryResponse = { catalogueOffers?: CatalogueOffer[]; products: Product
 const ENTITY_TYPES: Array<{ id: EntityType; label: string }> = [
   { id: 'all', label: 'Everything' }, { id: 'product', label: 'Products' }, { id: 'food', label: 'Food & restaurants' }, { id: 'service', label: 'Services' }, { id: 'vendor', label: 'Vendors' },
 ];
+const SEARCH_MODE_IDS: SearchModeId[] = ['text', 'voice', 'image', 'barcode', 'ai'];
+function isSearchModeId(value: string | null): value is SearchModeId {
+  return value !== null && SEARCH_MODE_IDS.includes(value as SearchModeId);
+}
 
 /**
  * Official records the shopper's term resolved to (category, page, store, post…).
@@ -44,6 +49,48 @@ const RECORD_TYPE_LABEL: Record<string, string> = {
   ANNOUNCEMENT: 'Announcement',
   PROMOTION: 'Promotion',
 };
+
+function giftCardOfferPath(value: unknown): string | null {
+  const path = safeInternalPath(value);
+  if (!path) return null;
+  try {
+    return new URL(path, 'https://wmpc.invalid').pathname === '/gift-cards' ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseCatalogueOffers(value: unknown): CatalogueOffer[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((candidate): CatalogueOffer[] => {
+    if (!candidate || typeof candidate !== 'object') return [];
+    const row = candidate as Record<string, unknown>;
+    const url = giftCardOfferPath(row.url);
+    if (!url || typeof row.sourceKey !== 'string' || typeof row.title !== 'string'
+      || typeof row.currency !== 'string' || typeof row.denomination !== 'number'
+      || !Number.isFinite(row.denomination) || typeof row.image !== 'string') return [];
+    return [{ sourceKey: row.sourceKey, title: row.title, currency: row.currency, denomination: row.denomination, image: row.image, url }];
+  });
+}
+
+function parseRecordMatches(value: unknown): RecordMatch[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((candidate): RecordMatch[] => {
+    if (!candidate || typeof candidate !== 'object') return [];
+    const row = candidate as Record<string, unknown>;
+    if (typeof row.type !== 'string' || typeof row.title !== 'string') return [];
+    const confidence = row.confidence === 'high' || row.confidence === 'medium' || row.confidence === 'low'
+      ? row.confidence
+      : 'low';
+    return [{
+      type: row.type,
+      title: row.title,
+      url: safeInternalPath(row.url),
+      matchedAlias: typeof row.matchedAlias === 'string' ? row.matchedAlias : '',
+      confidence,
+    }];
+  });
+}
 
 function categoriesFromRows(rows: ProductCategory[]): Array<{ id: number; label: string }> {
   const out: Array<{ id: number; label: string }> = [];
@@ -87,9 +134,10 @@ export default function UnifiedSearchResults() {
   const [trackingTokens, setTrackingTokens] = useState<Record<number, string>>({});
   // Which unified-search mode the shopper is in (text/voice/image/barcode/ai).
   // Initialised from the URL so a refresh or a shared link keeps the same mode.
-  const [mode, setMode] = useState<SearchModeId>(
-    (params.get('mode') as SearchModeId) || 'text',
-  );
+  const [mode, setMode] = useState<SearchModeId>(() => {
+    const requestedMode = params.get('mode');
+    return isSearchModeId(requestedMode) ? requestedMode : params.get('ai') === '1' ? 'ai' : 'text';
+  });
 
   // Mirrors the URL into the form state. Keyed on the query STRING, not on the
   // `params` object: `useSearchParams()` may hand back a new instance on any
@@ -100,9 +148,11 @@ export default function UnifiedSearchResults() {
     setQuery(current.get('q') ?? '');
     setEntityType((current.get('entityType') as EntityType) || 'all');
     setSort(current.get('sort') || 'relevance');
-    // Keep the page heading honest when the assistant is opened from a link.
-    if (current.get('ai') === '1') setMode('ai');
-    else if (current.get('mode')) setMode(current.get('mode') as SearchModeId);
+    // Keep the page heading in sync for deep links, back/forward, and when a
+    // mode parameter is removed or invalidated.
+    const requestedMode = current.get('mode');
+    if (isSearchModeId(requestedMode)) setMode(requestedMode);
+    else setMode(current.get('ai') === '1' ? 'ai' : 'text');
   }, [queryString]);
   useEffect(() => {
     let active = true;
@@ -122,6 +172,25 @@ export default function UnifiedSearchResults() {
     setLoading(currentPage === 1);
     setMoreLoading(currentPage > 1);
     setError('');
+    const requestedMode = request.get('mode');
+    const activeMode = isSearchModeId(requestedMode) ? requestedMode : request.get('ai') === '1' ? 'ai' : 'text';
+    if (activeMode !== 'text') {
+      // Mode panels own their real search results. Do not also run the URL's
+      // transcript as a text search before the shopper confirms it (or show
+      // stale text results underneath image/barcode/AI results).
+      setData(null);
+      setCatalogueOffers([]);
+      setProducts([]);
+      setFood([]);
+      setServices([]);
+      setVendors([]);
+      setRecordMatches([]);
+      setRecordResolution(null);
+      setTrackingTokens({});
+      setLoading(false);
+      setMoreLoading(false);
+      return () => { active = false; };
+    }
     api.get('/search/unified', { params: Object.fromEntries(request.entries()) }).then((response) => {
       if (!active) return;
       const result = response.data?.data as DiscoveryResponse;
@@ -141,7 +210,7 @@ export default function UnifiedSearchResults() {
       {
         // The API sends these on the response meta, not inside `data`.
         const responseMeta = (response.data?.meta ?? {}) as { recordMatches?: unknown; recordResolution?: unknown };
-        const matches = Array.isArray(responseMeta.recordMatches) ? (responseMeta.recordMatches as RecordMatch[]).filter((match) => match && typeof match.title === 'string') : [];
+        const matches = parseRecordMatches(responseMeta.recordMatches);
         setRecordMatches(currentPage === 1 ? matches : (previous) => [...previous, ...matches.filter((match) => !previous.some((old) => old.title === match.title && old.type === match.type))]);
         const resolution = responseMeta.recordResolution as RecordResolution | undefined;
         if (resolution && typeof resolution.status === 'string') setRecordResolution(resolution);
@@ -149,13 +218,14 @@ export default function UnifiedSearchResults() {
         else setRecordResolution(null);
       }
       if (currentPage === 1) {
-        setCatalogueOffers(result.catalogueOffers ?? []);
+        setCatalogueOffers(parseCatalogueOffers(result.catalogueOffers));
         setProducts(result.products);
         setFood(result.food ?? []);
         setServices(result.services);
         setVendors(result.vendors ?? []);
       } else {
-        setCatalogueOffers(prior => [...prior, ...(result.catalogueOffers ?? []).filter(item => !prior.some(old => old.sourceKey === item.sourceKey))]);
+        const nextCatalogueOffers = parseCatalogueOffers(result.catalogueOffers);
+        setCatalogueOffers(prior => [...prior, ...nextCatalogueOffers.filter(item => !prior.some(old => old.sourceKey === item.sourceKey))]);
         setProducts((prior) => [...prior, ...result.products.filter((item) => !prior.some((old) => old.id === item.id))]);
         setFood((prior) => [...prior, ...(result.food ?? []).filter((item) => !prior.some((old) => old.id === item.id))]);
         setServices((prior) => [...prior, ...result.services.filter((item) => !prior.some((old) => old.id === item.id))]);
@@ -271,11 +341,16 @@ export default function UnifiedSearchResults() {
         </details>
       </form>
 
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-xl font-black text-slate-900">{params.get('q') && mode === 'text' ? `Results for “${params.get('q')}”` : 'Search WMPC'}</h1><p className="mt-1 text-xs text-slate-500">{loading ? 'Searching the shared WMPC catalog…' : error || `${data?.meta.total ?? 0} published results`}</p></div><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Sort by<select value={sort} onChange={(event) => { setSort(event.target.value); const next = new URLSearchParams(queryString); next.set('sort', event.target.value); next.delete('page'); router.push(`${pathname}?${next.toString()}`); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2"><option value="relevance">Relevance</option><option value="rating">Rating</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="newest">Newest</option></select></label></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-xl font-black text-slate-900">{params.get('q') && mode === 'text' ? `Results for “${params.get('q')}”` : 'Search WMPC'}</h1><p className="mt-1 text-xs text-slate-500">{loading ? 'Searching the shared WMPC catalog…' : error || (mode === 'text' ? `${data?.meta.total ?? 0} published results` : mode === 'voice' ? 'Voice results appear above after you confirm the transcript.' : mode === 'image' ? 'Upload a photo above to see visual matches.' : mode === 'barcode' ? 'Scan or enter a code above to look up listings.' : 'Ask WMPC AI above for grounded catalogue results.')}</p></div><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Sort by<select value={sort} onChange={(event) => { setSort(event.target.value); const next = new URLSearchParams(queryString); next.set('sort', event.target.value); next.delete('page'); router.push(`${pathname}?${next.toString()}`); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2"><option value="relevance">Relevance</option><option value="rating">Rating</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="newest">Newest</option></select></label></div>
       {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => router.refresh()} className="font-bold underline">Retry</button></p>}
       {loading && <div className="flex justify-center rounded-lg bg-slate-50 p-6"><Loading text="Loading published products, services and vendors…" /></div>}
-      {!loading && !error && vendors.length > 0 && (entityType === 'all' || entityType === 'vendor') && <section aria-label="Matching vendors and service providers"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Vendors and service providers</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{vendors.map((vendor) => <Link key={vendor.id} href={vendor.store_url || `/stores/${vendor.id}`} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-primary-300 hover:shadow-sm"><div className="flex items-center gap-3">{vendor.logo_url ? <Image src={vendor.logo_url} alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" loading="lazy"/> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🏪</span>}<div className="min-w-0"><h3 className="truncate text-sm font-bold text-slate-900">{vendor.name}</h3><p className="text-[11px] text-slate-500">{vendor.vendor_type || 'GENERAL'}{vendor.is_verified ? ' · ✓ Verified' : ''}</p></div></div><p className="mt-2 line-clamp-2 text-xs text-slate-600">{vendor.what_are_you_selling || vendor.description || `${vendor.product_count ?? 0} published listings`}</p><span className="mt-3 inline-flex text-xs font-bold text-primary-700">View business profile →</span></Link>)}</div></section>}
-      {!loading && !error && !!catalogueOffers.length && <section aria-label="Specialized catalogue results"><h2 className="mb-3 text-sm font-extrabold">Gift card catalogue</h2><p className="mb-3 text-xs">Face values shown; eligibility, fees and tax are confirmed in the purchase workflow.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{catalogueOffers.map(offer => <Link key={offer.sourceKey} href={offer.url} className="rounded-xl border bg-white p-4"><img src={offer.image} alt="" className="mb-2 h-24 w-full object-contain"/><h3 className="text-sm font-bold">{offer.title}</h3><p className="text-xs">{offer.currency} {offer.denomination.toLocaleString()} face value</p><span className="text-xs underline">Review gift card →</span></Link>)}</div></section>}
+      {!loading && !error && vendors.length > 0 && (entityType === 'all' || entityType === 'vendor') && <section aria-label="Matching vendors and service providers"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Vendors and service providers</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{vendors.map((vendor) => {
+        const href = safeStorePath(vendor.store_url, vendor.id);
+        const card = <><div className="flex items-center gap-3">{vendor.logo_url ? <Image src={vendor.logo_url} alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" loading="lazy"/> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🏪</span>}<div className="min-w-0"><h3 className="truncate text-sm font-bold text-slate-900">{vendor.name}</h3><p className="text-[11px] text-slate-500">{vendor.vendor_type || 'GENERAL'}{vendor.is_verified ? ' · ✓ Verified' : ''}</p></div></div><p className="mt-2 line-clamp-2 text-xs text-slate-600">{vendor.what_are_you_selling || vendor.description || `${vendor.product_count ?? 0} published listings`}</p><span className="mt-3 inline-flex text-xs font-bold text-primary-700">{href ? 'View business profile →' : 'Store link unavailable'}</span></>;
+        const className = 'rounded-xl border border-slate-200 bg-white p-4 hover:border-primary-300 hover:shadow-sm';
+        return href ? <Link key={vendor.id} href={href} className={className}>{card}</Link> : <article key={vendor.id} className={className}>{card}</article>;
+      })}</div></section>}
+      {!loading && !error && !!catalogueOffers.length && <section aria-label="Specialized catalogue results"><h2 className="mb-3 text-sm font-extrabold">Gift card catalogue</h2><p className="mb-3 text-xs">Face values shown; eligibility, fees and tax are confirmed in the purchase workflow.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{catalogueOffers.map(offer => <Link key={offer.sourceKey} href={giftCardOfferPath(offer.url) ?? '/gift-cards'} className="rounded-xl border bg-white p-4"><img src={offer.image} alt="" className="mb-2 h-24 w-full object-contain"/><h3 className="text-sm font-bold">{offer.title}</h3><p className="text-xs">{offer.currency} {offer.denomination.toLocaleString()} face value</p><span className="text-xs underline">Review gift card →</span></Link>)}</div></section>}
       {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><p className="mb-3 text-xs text-slate-500">General marketplace listings — food and professional services live in their own departments below.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <SearchResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && food.length > 0 && (entityType === 'all' || entityType === 'food') && <section aria-label="Food and restaurant results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Food, restaurants & groceries</h2><p className="mb-3 text-xs text-slate-500">Prepared meals, bakeries, catering and grocery from WMPC food vendors — order from the <Link href="/food-vendors" className="font-bold text-primary-700 underline">Food Vendors</Link> page.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{food.map((item, index) => <SearchResultCard key={`food-${item.id}`} product={item} position={products.length + index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <SearchResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}

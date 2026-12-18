@@ -73,8 +73,10 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
-    const nextMode: SearchModeId | null = isModeId(urlMode) ? urlMode : urlWantsAi ? 'ai' : null;
-    if (nextMode) setActive(nextMode);
+    // Resolve every URL transition, including removing an invalid/old mode.
+    // Back/forward and external navigation with no mode should return to text.
+    const nextMode: SearchModeId = isModeId(urlMode) ? urlMode : urlWantsAi ? 'ai' : 'text';
+    setActive(nextMode);
   }, [urlMode, urlWantsAi]);
 
   // Any change of the selected mode must mount its panel, whoever made the change.
@@ -144,9 +146,11 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-slate-900">Search WMPC your way</h2>
         <p className="text-[11px] text-slate-500" role="status">
-          {capabilities
+          {capabilities?.modes.length
             ? `${availableCount} of ${capabilities.modes.length} modes ready · new listings searchable within ~${indexingDelaySeconds}s`
-            : 'Checking which search modes are available on this device…'}
+            : capabilities
+              ? 'Mode availability could not be verified. Search modes may still work; results are never invented.'
+              : 'Checking which search modes are available on this device…'}
         </p>
       </div>
 
@@ -209,7 +213,7 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
                 />
               )}
               {mode.id === 'voice' && (
-                <VoiceSearchMode capability={modeCapability(capabilities, 'voice')} onOpenResults={onOpenResults} />
+                <VoiceSearchMode capability={modeCapability(capabilities, 'voice')} onOpenResults={onOpenResults} initialQuery={query} />
               )}
               {mode.id === 'image' && (
                 <ImageSearchMode capability={modeCapability(capabilities, 'image')} onOpenResults={onOpenResults} />

@@ -155,7 +155,7 @@ export function ShopWithPhoto() {
       const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       window.alert('Image search failed. Please try another image.');
     } finally {
@@ -172,7 +172,7 @@ export function ShopWithPhoto() {
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">See something you like? Upload a photo and find similar products instantly — exact matches, similar styles and cheaper alternatives from local and international sellers.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-primary-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-primary-900 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
-            <Link href="/search?image=1" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-[#E5E7EB]">Try Image Search</Link>
+            <Link href="/search?mode=image" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-[#E5E7EB]">Try Image Search</Link>
           </div>
           <p className="mt-2.5 text-[9px] text-slate-600">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
         </div>

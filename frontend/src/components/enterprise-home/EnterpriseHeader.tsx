@@ -177,7 +177,7 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
       setOpen(false);
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       window.alert('Image search failed. Please try another image.');
     } finally {

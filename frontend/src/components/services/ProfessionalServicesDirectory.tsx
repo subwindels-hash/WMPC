@@ -10,6 +10,7 @@ import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import SmartImage from '@/components/ui/SmartImage';
 import useDetectedCountry from '@/hooks/useDetectedCountry';
 import { countryName } from '@/lib/countryDetection';
+import { safeStorePath } from '@/lib/safeInternalPath';
 
 function productImage(product: Product) {
   return product.images?.images?.[0];
@@ -159,15 +160,14 @@ export default function ProfessionalServicesDirectory() {
             <Link href="/search?entityType=vendor&vendorType=SERVICE" className="text-[11px] font-bold text-primary-700 hover:underline">All providers →</Link>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {providers.map((provider) => (
-              <Link key={provider.id} href={provider.store_url || `/stores/${provider.id}`} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:border-primary-300 hover:shadow-sm">
-                {provider.logo_url ? <img src={provider.logo_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🛠️</span>}
-                <span className="min-w-0">
-                  <strong className="block truncate text-xs font-bold text-slate-900">{provider.name}</strong>
-                  <span className="mt-0.5 block truncate text-[10px] text-slate-500">{provider.is_verified ? '✓ Verified provider' : 'Service provider'}</span>
-                </span>
-              </Link>
-            ))}
+            {providers.map((provider) => {
+              const href = safeStorePath(provider.store_url, provider.id);
+              const card = <>{provider.logo_url ? <img src={provider.logo_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🛠️</span>}<span className="min-w-0"><strong className="block truncate text-xs font-bold text-slate-900">{provider.name}</strong><span className="mt-0.5 block truncate text-[10px] text-slate-500">{provider.is_verified ? '✓ Verified provider' : 'Service provider'}</span></span></>;
+              const className = 'flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:border-primary-300 hover:shadow-sm';
+              return href
+                ? <Link key={provider.id} href={href} className={className}>{card}</Link>
+                : <article key={provider.id} className={className}>{card}</article>;
+            })}
           </div>
         </section>
       )}

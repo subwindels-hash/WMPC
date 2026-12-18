@@ -67,6 +67,13 @@ describe('localizePricedItems', () => {
     expect(PRODUCTS.every(item => !('displayPrice' in item))).toBe(true);
   });
 
+  it('can ignore query overrides when country and currency belong to listing filters', async () => {
+    const req = { query: { country: 'Nigeria', currency: 'XYZ' } } as unknown as Request;
+    await localizePricedItems(req, PRODUCTS, { ignoreQueryOverrides: true });
+
+    expect(mocks.resolveLocalizationContext).toHaveBeenCalledExactlyOnceWith(req, { ignoreQueryOverrides: true });
+  });
+
   it('returns an empty collection without resolving a conversion batch', async () => {
     const result = await localizePricedItems({} as Request, []);
     expect(result.items).toEqual([]);

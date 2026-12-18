@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 
 type VendorLink = { id: number; name: string; isVerified?: boolean; storeUrl: string };
 type ProductLink = { id: number; name: string };
@@ -31,15 +32,6 @@ type Message = {
 };
 type Runtime = { available: boolean; provider: string; model: string; error?: string };
 
-function isSafeInternalRoute(url: unknown): url is string {
-  return (
-    typeof url === 'string' &&
-    url.startsWith('/') &&
-    !url.startsWith('//') &&
-    !url.startsWith('/api/')
-  );
-}
-
 export function extractAgentWebsiteCards(
   toolResults?: Array<{ tool: string; status: string; data?: unknown }>,
 ): WebsiteContentCard[] {
@@ -48,24 +40,31 @@ export function extractAgentWebsiteCards(
   const cards: WebsiteContentCard[] = [];
 
   const pushCard = (raw: Record<string, unknown> | null | undefined, fallbackType = 'page') => {
-    if (!raw || !isSafeInternalRoute(raw.url)) return;
+    const url = raw && safeInternalPath(raw.url);
+    if (!raw || !url) return;
     const title = String(raw.title ?? '').trim();
     if (!title) return;
-    const key = `${String(raw.contentType ?? fallbackType)}:${raw.url}:${title.toLowerCase()}`;
+    const key = `${String(raw.contentType ?? fallbackType)}:${url}:${title.toLowerCase()}`;
     if (seen.has(key)) return;
     seen.add(key);
     const rawSubs = Array.isArray(raw.subcategories) ? raw.subcategories : [];
+    const subcategories = rawSubs.flatMap((value) => {
+      if (!value || typeof value !== 'object') return [];
+      const subcategory = value as Record<string, unknown>;
+      const subcategoryUrl = safeInternalPath(subcategory.url);
+      return subcategoryUrl
+        ? [{ title: String(subcategory.title ?? ''), url: subcategoryUrl }]
+        : [];
+    });
     cards.push({
       title,
       contentType: String(raw.contentType ?? fallbackType),
       description: String(raw.description ?? '').trim(),
-      url: raw.url,
+      url,
       publishedAt: typeof raw.publishedAt === 'string' ? raw.publishedAt : null,
       category: typeof raw.category === 'string' ? raw.category : null,
       parentCategory: typeof raw.parentCategory === 'string' ? raw.parentCategory : null,
-      subcategories: rawSubs
-        .filter((s): s is { title: string; url: string } => Boolean(s && typeof s === 'object' && isSafeInternalRoute((s as { url?: unknown }).url)))
-        .map((s) => ({ title: String(s.title), url: s.url })),
+      subcategories,
       author: typeof raw.author === 'string' ? raw.author : null,
       navigationPath: typeof raw.navigationPath === 'string' ? raw.navigationPath : null,
       requiresAuth: Boolean(raw.requiresAuth),
@@ -171,19 +170,19 @@ export default function WmpcAiAgent() {
         (data.aiMessage?.intent === 'website_discovery' || data.aiMessage?.intent === 'website_navigation');
       const vendors: VendorLink[] =
         !isPureWebsiteIntent && Array.isArray(assistantData?.vendors)
-          ? assistantData.vendors.map((v: any) => ({
-              id: Number(v.vendor_id ?? v.id),
-              name: String(v.name ?? 'WMPC Vendor'),
-              isVerified: Boolean(v.is_verified),
-              storeUrl: String(v.store_url ?? `/stores/${v.vendor_id ?? v.id}`),
-            }))
+          ? assistantData.vendors.flatMap((v: any) => {
+              const id = Number(v.vendor_id ?? v.id);
+              if (!Number.isSafeInteger(id) || id <= 0) return [];
+              const storeUrl = safeInternalPath(v.store_url) ?? `/stores/${id}`;
+              return [{ id, name: String(v.name ?? 'WMPC Vendor'), isVerified: Boolean(v.is_verified), storeUrl }];
+            })
           : [];
       const products: ProductLink[] =
         !isPureWebsiteIntent && Array.isArray(assistantData?.matches)
-          ? assistantData.matches.map((p: any) => ({
-              id: Number(p.product_id ?? p.id),
-              name: String(p.name ?? 'Product'),
-            }))
+          ? assistantData.matches.flatMap((p: any) => {
+              const id = Number(p.product_id ?? p.id);
+              return Number.isSafeInteger(id) && id > 0 ? [{ id, name: String(p.name ?? 'Product') }] : [];
+            })
           : [];
       setMessages(current => [
         ...current,

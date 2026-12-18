@@ -123,7 +123,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
       onClose();
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       window.alert('Image search failed. Please try another image.');
       event.target.value = '';
@@ -224,7 +224,7 @@ export function CommerceSearch({ categories, compact = false }: { categories: Ho
       const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       window.alert('Image search failed. Please try another image.');
     } finally {

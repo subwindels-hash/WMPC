@@ -21,6 +21,7 @@ import { barcodeLookup, classifyQrPayload, validateBarcodeInput } from './barcod
 import { searchByImage, visualIndexStats } from './imageSearch.service.js';
 import { transcribeAudio, voiceEngines } from './voiceSearch.service.js';
 import { ocrEnabled } from './searchOcr.service.js';
+import { env } from '../config/env.js';
 
 export type AssistantModality = 'text' | 'voice' | 'image' | 'barcode';
 
@@ -65,6 +66,10 @@ export async function assistantModalities() {
         : 'No product images are indexed yet, so visual matching cannot return matches.',
       indexedProducts: stats.indexedProducts,
       activeProducts: stats.activeProducts,
+      // This modality is carried in JSON as base64 (unlike the main Image tab's
+      // multipart upload), so cap it below the API body/schema limits. The main
+      // Image tab remains available for larger photos.
+      maxUploadBytes: Math.min(env.SEARCH_IMAGE_MAX_BYTES, 5 * 1024 * 1024),
     },
     ocr: { available: ocrEnabled(), detail: ocrEnabled() ? 'Text extraction is configured.' : 'Text extraction is not configured; visual matching only.' },
     barcode: { available: true, detail: 'EAN/UPC/Code128/ITF/QR payloads resolve against product barcodes, SKUs and serial numbers.' },
@@ -85,7 +90,25 @@ export async function answerBarcodeScan(code: string, options: { format?: string
     message: `The barcode lookup service is unavailable right now (${(error as Error).message}). This does not mean the product is missing.`,
   }));
   const grounded = [result.product, ...result.additionalMatches, ...result.alternatives].filter(Boolean) as unknown as Array<Record<string, unknown>>;
-  const items = grounded.map(row => ({ id: row.id, title: row.name ?? row.title, price: row.price ?? null, currency: row.currency ?? 'NGN', stock: row.stock ?? null, url: `/products/${String(row.id)}`, source: 'barcode' }));
+  const items = grounded.map(row => {
+    const id = Number(row.id);
+    const productType = String(row.product_type ?? '').toUpperCase();
+    const route = productType === 'SERVICE' || productType === 'BOOKING' ? 'services' : 'products';
+    // Build the route from the numeric catalogue ID rather than trusting a
+    // returned URL. This prevents a malformed stored URL from becoming an
+    // assistant action or an open redirect.
+    const url = Number.isSafeInteger(id) && id > 0 ? `/${route}/${id}` : '/search';
+    return {
+      id: row.id,
+      title: row.name ?? row.title,
+      price: row.price ?? null,
+      currency: row.currency ?? 'NGN',
+      stock: row.stock ?? null,
+      product_type: row.product_type ?? 'PHYSICAL',
+      url,
+      source: 'barcode',
+    };
+  });
   // QR safety comes from the barcode service's own classification: WMPC never
   // opens an external URL and never executes a scheme. Anything that is not an
   // internal WMPC reference is surfaced as data with its warning attached.

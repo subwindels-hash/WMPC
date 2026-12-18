@@ -104,6 +104,11 @@ export const envSchema = z.object({
   WMPC_AI_PROVIDER: z.literal('LOCAL').default('LOCAL'),
   WMPC_AI_BASE_URL: z.string().url().refine(isPrivateAiRuntimeUrl, 'WMPC AI runtime must use localhost, Docker service DNS, .internal DNS, or a private network address').default('http://localhost:11434'),
   WMPC_AI_MODEL: z.string().default('qwen2.5:7b-instruct'),
+  WMPC_AI_VISION_MODEL: z.preprocess(
+    (value) => typeof value === 'string' && value.trim() ? value.trim() : undefined,
+    z.string().min(1).max(120).optional(),
+  ),
+  WMPC_AI_VISION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
   WMPC_AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   WMPC_AI_SHOPPING_INTERPRETER: z.enum(['true', 'false']).default('false'),
   WMPC_AI_MAX_TOKENS: z.coerce.number().int().positive().default(800),

@@ -84,6 +84,62 @@ describe('assistant panel modality integration', () => {
     expect(screen.getByText('Samsung Galaxy A55')).toBeInTheDocument();
   });
 
+  it('replaces unsafe assistant listing URLs and suppresses unsafe action links', async () => {
+    mocks.post.mockResolvedValueOnce({ data: { data: {
+      answer: 'Barcode results for products and services.',
+      permission: 'READ',
+      groups: {
+        products: [{ id: 103, title: 'Samsung Galaxy A55', url: `/${String.fromCharCode(10)}//attacker.example/phish` }],
+        services: [{ id: 77, title: 'Laptop repair', product_type: 'SERVICE', url: 'https://attacker.example/phish' }],
+        providers: [],
+        bookings: [],
+      },
+      actions: [
+        { type: 'VIEW_PRODUCT', label: 'Unsafe action', permission: 'READ', requiresConfirmation: false, url: '//attacker.example/phish' },
+      ],
+      fallbackSearch: { query: 'phones', url: '//attacker.example/search' },
+      grounding: { source: 'multimodal.barcode', counts: { products: 1, services: 1 }, toolCalls: [] },
+      runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+    } } });
+    render(<PlatformAssistantPanel />);
+
+    await userEvent.type(screen.getByLabelText('Ask the WMPC assistant'), 'Find products and services');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+
+    expect(await screen.findByRole('link', { name: /Samsung Galaxy A55/ })).toHaveAttribute('href', '/products/103');
+    expect(screen.getByRole('link', { name: /Laptop repair/ })).toHaveAttribute('href', '/services/77');
+    expect(screen.getByText('Unsafe action')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Unsafe action' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search normally instead' })).toHaveAttribute('href', '/search?q=Find%20products%20and%20services');
+  });
+
+  it('only renders assistant content-result links that are safe internal routes', async () => {
+    mocks.post.mockResolvedValueOnce({ data: { data: {
+      answer: 'Here are the most relevant pages.',
+      permission: 'READ',
+      contentResults: [
+        { title: 'Delivery schedule', contentType: 'help_article', description: 'Delivery estimates by region.', url: '/help/delivery?region=NG#estimate' },
+        { title: 'External content', contentType: 'blog_post', description: 'Untrusted external destination.', url: 'https://attacker.example/phish' },
+        { title: 'API payload', contentType: 'page', description: 'An API endpoint is not a navigation destination.', url: '/api/v1/private' },
+        { title: 'Protocol-relative destination', contentType: 'page', description: 'Another unsafe route.', url: '//attacker.example/phish' },
+      ],
+      groups: { products: [], services: [], providers: [], bookings: [] },
+      actions: [],
+      fallbackSearch: { query: '', url: '/search' },
+      grounding: { source: 'website.content', counts: { pages: 1 }, toolCalls: [] },
+      runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+    } } });
+    render(<PlatformAssistantPanel />);
+
+    await userEvent.type(screen.getByLabelText('Ask the WMPC assistant'), 'delivery schedule');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+
+    expect(await screen.findByRole('link', { name: /Delivery schedule/ })).toHaveAttribute('href', '/help/delivery?region=NG#estimate');
+    expect(screen.queryByText('External content')).not.toBeInTheDocument();
+    expect(screen.queryByText('API payload')).not.toBeInTheDocument();
+    expect(screen.queryByText('Protocol-relative destination')).not.toBeInTheDocument();
+  });
+
   it('drops the previous turn’s ids and approval flags when merging a modality result', () => {
     // Direct test of the invariant: a stale session/message id pair is exactly
     // what the confirm endpoint would accept, so it must not survive a merge.

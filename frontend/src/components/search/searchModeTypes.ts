@@ -26,20 +26,23 @@ export interface UnifiedSearchPayload {
 
 export interface VoiceSearchPayload {
   transcript: { text: string; provider: string; language?: string };
-  results: UnifiedSearchPayload;
+  /** True when this response only transcribed recorded audio for shopper review. */
+  transcriptionOnly?: boolean;
+  results?: UnifiedSearchPayload;
   /** Flat list kept for existing mobile builds. */
-  items: Product[];
+  items?: Product[];
 }
 
 export interface ImageMatch {
   product: Product;
   similarity: number;
-  matchedOn: 'visual-hash' | 'ocr-text';
+  matchedOn: 'visual-hash' | 'ocr-text' | 'image-content';
 }
 
 export interface ImageSearchPayload {
   queryHash: string;
   matches: ImageMatch[];
+  recognition: { query: string; model: string } | null;
   ocr: { text: string; terms: string[]; provider: string } | null;
   ocrAvailable: boolean;
   image: { type: string; width: number; height: number; metadataStripped: boolean; bytes: number };
@@ -68,11 +71,18 @@ export interface BarcodeProductMatch {
 
 export interface BarcodeQrInfo {
   kind: string;
-  action: 'SEARCH_CATALOG' | 'COPY' | 'OPEN_INTERNAL' | 'NONE';
+  /** Mirrors the server's read-only QR classification actions. */
+  action: 'OPEN_LISTING' | 'SEARCH_CATALOG' | 'VIEW_MY_TICKETS' | 'VIEW_MY_GIFT_CARDS' | 'SHOW_CONTENT' | 'COPY' | 'NONE';
   warning?: string;
+  note?: string;
   path?: string;
   label?: string;
+  /** The classifier calls this `display`; `text` is kept for older clients. */
+  display?: string;
   text?: string;
+  entityId?: number;
+  entityType?: 'product' | 'service' | 'store';
+  searchTerms?: string[];
 }
 
 export interface BarcodeLookupPayload {

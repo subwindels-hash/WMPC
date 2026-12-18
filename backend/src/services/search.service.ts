@@ -703,8 +703,9 @@ async function executeSearchProducts(query: SearchQuery) {
       if (customerLocation) throw createError(503, 'LOCATION_FILTER_UNAVAILABLE', 'Location-filtered search is temporarily unavailable');
     }
 
-    // Client-side relevance boost (same rule as the non-geo path)
-    if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
+    // Only the default/relevance mode gets a relevance boost. Explicit rating
+    // ordering must remain authoritative when the shopper asks for it.
+    if (q && (query.sort === undefined || query.sort === 'relevance')) {
       pool = sortByRelevance(pool as never, q) as typeof pool;
     }
 
@@ -723,7 +724,17 @@ async function executeSearchProducts(query: SearchQuery) {
     return { items, meta: { ...paginationMeta(page, limit, total), geoFiltered, vendors }, query: q ?? '' };
   }
 
-  const [items, total, vendors] = await Promise.all([
+  const shouldRankByRelevance = Boolean(q) && (query.sort === undefined || query.sort === 'relevance');
+  // Relevance is computed in application code, so fetch a bounded candidate
+  // pool before ranking and paginate AFTER ranking. Ranking only the requested
+  // SQL page can discard a strong text match just because it has fewer reviews
+  // than unrelated products. For very deep pages, fall back to SQL paging rather
+  // than returning an empty page after the candidate cap.
+  const MAX_RELEVANCE_CANDIDATES = 1000;
+  const rankRequestedPage = shouldRankByRelevance && skip + limit <= MAX_RELEVANCE_CANDIDATES;
+  const candidateLimit = rankRequestedPage ? Math.min(MAX_RELEVANCE_CANDIDATES, Math.max(200, skip + limit)) : limit;
+  const candidateSkip = rankRequestedPage ? 0 : skip;
+  const [candidates, total, vendors] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
@@ -732,18 +743,17 @@ async function executeSearchProducts(query: SearchQuery) {
         service_extension: { select: { country_id: true, country_name: true, state_name: true, city_name: true, delivery_mode: true, pricing_unit: true } },
       },
       orderBy: orderBy as never,
-      skip,
-      take: limit,
+      skip: candidateSkip,
+      take: candidateLimit,
     }),
     prisma.product.count({ where }),
     vendorsQuery ? findMatchingVendors(prisma as never, vendorsQuery, 8, query.vendorType) : Promise.resolve([] as VendorSearchResult[]),
   ]);
 
-  // Deterministic relevance ranking.
-  if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
-    const ranked = sortByRelevance(items as never, q);
-    ranked.forEach((item, index) => { (items as unknown[])[index] = item; });
-  }
+  const rankedCandidates = shouldRankByRelevance
+    ? sortByRelevance(candidates as never, q ?? '')
+    : candidates;
+  const items = rankRequestedPage ? rankedCandidates.slice(skip, skip + limit) : rankedCandidates;
 
   // Session 6 Deep Batch 2 — flash-price coherence with the product page.
   const { enrichWithFlashSales } = await import('./storefront.service.js');

@@ -73,6 +73,7 @@ describe('department where-builders', () => {
     expect(json).toContain('"is":null'); // service_extension
     expect(json).toContain('"notIn":["FOOD","SERVICE"]');
     expect(json).toContain('"notIn":[156,437,617,401,630,631]');
+    expect(json).toContain('"category_id":null'); // uncategorized products remain marketplace-visible
     // food_attributes must be DB-NULL (Prisma.DbNull sentinel), not JSON null.
     const foodClause = where.AND.find((clause) => 'food_attributes' in (clause as object)) as { food_attributes: { equals: unknown } };
     expect(foodClause.food_attributes.equals).toBe(Prisma.DbNull);

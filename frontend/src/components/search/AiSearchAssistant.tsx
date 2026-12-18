@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import ProductCard from '@/components/products/ProductCard';
+import { safeStorePath } from '@/lib/safeInternalPath';
 import { Product } from '@/types/product.types';
 
 // ---------------------------------------------------------------------------
@@ -148,33 +149,36 @@ export default function AiSearchAssistant({ initialQuery = '', autoRun = false }
             Matching Vendors &amp; Stores ({vendors.length})
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {vendors.map((v) => (
-              <Link
-                key={v.vendor_id}
-                href={v.store_url || `/stores/${v.vendor_id}`}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-primary-300 hover:bg-white hover:shadow-sm"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-bold text-slate-900">{v.name}</span>
-                    {v.is_verified && (
-                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                        ✓ Verified
-                      </span>
-                    )}
+            {vendors.map((v) => {
+              const href = safeStorePath(v.store_url, v.vendor_id);
+              const className = 'flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-primary-300 hover:bg-white hover:shadow-sm';
+              const content = (
+                <>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-bold text-slate-900">{v.name}</span>
+                      {v.is_verified && (
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          ✓ Verified
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                      {v.vendor_type} · {v.product_count} active product{v.product_count === 1 ? '' : 's'}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-slate-600 leading-snug">
+                      <span className="font-semibold text-primary-700">Why:</span> {v.reason}
+                    </p>
                   </div>
-                  <p className="mt-1 text-[11px] font-medium text-slate-500">
-                    {v.vendor_type} · {v.product_count} active product{v.product_count === 1 ? '' : 's'}
-                  </p>
-                  <p className="mt-1.5 text-[11px] text-slate-600 leading-snug">
-                    <span className="font-semibold text-primary-700">Why:</span> {v.reason}
-                  </p>
-                </div>
-                <span className="mt-2.5 inline-block text-xs font-bold text-primary-700">
-                  Visit vendor store →
-                </span>
-              </Link>
-            ))}
+                  <span className="mt-2.5 inline-block text-xs font-bold text-primary-700">
+                    {href ? 'Visit vendor store →' : 'Store link unavailable'}
+                  </span>
+                </>
+              );
+              return href
+                ? <Link key={v.vendor_id} href={href} className={className}>{content}</Link>
+                : <article key={v.vendor_id} className={className}>{content}</article>;
+            })}
           </div>
         </div>
       )}
