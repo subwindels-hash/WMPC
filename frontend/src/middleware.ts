@@ -12,7 +12,8 @@
  *     preview deployments, ngrok tunnels) so staging content never leaks
  *     into the Google/Bing/ChatGPT index.
  *   • Sets X-Content-Type-Options, Referrer-Policy and a conservative
- *     Permissions-Policy on every response without affecting design.
+ *     Permissions-Policy on every response, allowing same-origin camera use
+ *     only on the unified Search route.
  *   • Normalises trailing slashes and lowercases hostnames for canonical URL
  *     consolidation (prevents duplicate-content penalties).
  */
@@ -117,8 +118,11 @@ export function middleware(request: NextRequest) {
   } else {
     response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   }
+  // Search owns the explicit image/barcode camera workflows. Grant only
+  // same-origin camera access on that route; keep it denied everywhere else.
+  const cameraPolicy = pathname === '/search' ? 'camera=(self)' : 'camera=()';
   response.headers.set('Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(self), payment=(self)'
+    `${cameraPolicy}, microphone=(), geolocation=(self), payment=(self)`
   );
 
   // --- Canonical hostname + trailing-slash normalisation (prod only) -------

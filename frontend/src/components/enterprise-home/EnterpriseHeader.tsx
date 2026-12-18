@@ -11,6 +11,7 @@ import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import { loadCustomerLocation, saveCustomerLocation } from '@/lib/cartStorage';
 import api from '@/lib/api';
+import { transcribeWithBrowser } from '@/lib/voiceSearch';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream, HomeVendor } from '@/components/marketplace-home/types';
@@ -89,8 +90,10 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<AutocompleteData>({ products: [], categories: [], stores: [], services: [], live: [], tags: [] });
   const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const [imageBusy, setImageBusy] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceAbortRef = useRef<AbortController | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -102,6 +105,8 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
     document.addEventListener('keydown', onEscape);
     return () => { document.removeEventListener('mousedown', onOutside); document.removeEventListener('keydown', onEscape); };
   }, []);
+
+  useEffect(() => () => { voiceAbortRef.current?.abort(); }, []);
 
   useEffect(() => {
     const q = query.trim();
@@ -138,17 +143,27 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
     router.push(`/search?${params.toString()}`);
   }
 
-  function voice() {
-    const win = window as any;
-    const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
-    const recognition = new Recognition();
-    recognition.lang = navigator.language || 'en-US';
-    recognition.interimResults = false;
-    recognition.onresult = async (event: any) => {
-      const transcript: string = event.results[0][0].transcript;
-      setQuery(transcript);
+  async function voice() {
+    setVoiceError('');
+    if (voiceAbortRef.current) {
+      voiceAbortRef.current.abort();
+      voiceAbortRef.current = null;
       setListening(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    voiceAbortRef.current = controller;
+    setListening(true);
+    try {
+      const result = await transcribeWithBrowser({ language: navigator.language || 'en-US', signal: controller.signal });
+      if (controller.signal.aborted || voiceAbortRef.current !== controller) return;
+      const transcript = result.text.trim();
+      if (!transcript) {
+        setVoiceError('No speech detected. Please try again or type your search.');
+        return;
+      }
+      setQuery(transcript);
       setOpen(false);
       const params = new URLSearchParams();
       const parsed = parseNaturalLanguage(transcript);
@@ -156,14 +171,18 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
       params.set('q', clean);
       if (parsed.maxPrice) params.set('maxPrice', parsed.maxPrice);
       if (parsed.minPrice) params.set('minPrice', parsed.minPrice);
-      router.push(`/search?${params.toString()}&voice=1`);
-      // Also record the transcript through the WMPC voice-search pipeline.
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
-    };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
-    recognition.start();
-    setListening(true);
+      params.set('mode', 'voice');
+      params.set('voice', '1');
+      router.push(`/search?${params.toString()}`);
+    } catch (error) {
+      if (controller.signal.aborted || voiceAbortRef.current !== controller) return;
+      setVoiceError((error as { message?: string }).message || 'Voice search could not start. Please type your search instead.');
+    } finally {
+      if (voiceAbortRef.current === controller) {
+        voiceAbortRef.current = null;
+        setListening(false);
+      }
+    }
   }
 
   async function image(event: React.ChangeEvent<HTMLInputElement>) {
@@ -186,11 +205,11 @@ function useGlobalSearchData(categories: HomeCategory[], streams: HomeLiveStream
     }
   }
 
-  return { query, setQuery, open, setOpen, results, submit, voice, image, listening, imageBusy, boxRef, fileRef };
+  return { query, setQuery, open, setOpen, results, submit, voice, image, listening, voiceError, imageBusy, boxRef, fileRef };
 }
 
 export function GlobalSearch({ categories, streams, vendors, services, compact = false }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; services: EnterpriseService[]; compact?: boolean }) {
-  const { query, setQuery, open, setOpen, results, submit, voice, image, listening, imageBusy, boxRef, fileRef } = useGlobalSearchData(categories, streams, vendors, services);
+  const { query, setQuery, open, setOpen, results, submit, voice, image, listening, voiceError, imageBusy, boxRef, fileRef } = useGlobalSearchData(categories, streams, vendors, services);
   const hasResults = Boolean(results.products.length || results.categories.length || results.stores.length || results.services.length || results.live.length);
   const suggestPrice = (label: string) => (
     <button key={`s-${label}`} onClick={() => { setQuery(label); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-600 hover:bg-[#E5E7EB]">
@@ -203,7 +222,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
       <form onSubmit={event => { event.preventDefault(); submit(); }} className={`flex ${compact ? 'h-11' : 'h-12'} overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100`}>
         <input value={query} onChange={event => setQuery(event.target.value)} onFocus={() => query.trim() && setOpen(true)} placeholder="Search products, services, stores, brands, vendors, creators and more..." aria-label="Search the marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none" />
         <button type="button" onClick={() => fileRef.current?.click()} disabled={imageBusy} className="flex w-11 items-center justify-center text-slate-500 transition hover:text-primary-700" title="Search by image" aria-label="Search by image">{imageBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" /> : <MarketplaceIcon name="camera" className="h-5 w-5" />}</button>
-        <button type="button" onClick={voice} className={`flex w-11 items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-primary-700'}`} title="Search by voice" aria-label="Search by voice"><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
+        <button type="button" onClick={voice} aria-pressed={listening} className={`flex w-11 items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-primary-700'}`} title={listening ? 'Stop voice search' : 'Search by voice'} aria-label={listening ? 'Stop voice search' : 'Search by voice'}><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
         <button type="submit" className="flex w-14 items-center justify-center bg-primary-700 text-white transition hover:bg-primary-900" aria-label="Search"><MarketplaceIcon name="search" className="h-5 w-5" /></button>
       </form>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={image} className="hidden" />
@@ -212,6 +231,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
           <span className="flex gap-0.5">{['●', '●', '●'].map((dot, index) => <span key={index} className="animate-bounce text-rose-500" style={{ animationDelay: `${index * 120}ms` }}>{dot}</span>)}</span>Listening… speak your search
         </div>
       )}
+      {voiceError && <p role="alert" className="absolute left-0 top-full z-[80] mt-2 w-full rounded-lg border border-rose-100 bg-rose-50 p-3 text-xs leading-5 text-rose-700 shadow-lg">{voiceError}</p>}
       {open && query.trim() && (
         <div className="absolute inset-x-0 top-full z-[80] mt-2 max-h-[26rem] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-2xl" role="listbox" aria-label="Search suggestions">
           {!hasResults && <p className="px-4 py-6 text-center text-xs text-slate-400">Searching the marketplace…</p>}

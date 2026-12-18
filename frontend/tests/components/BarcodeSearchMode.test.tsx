@@ -157,6 +157,70 @@ describe('barcode / QR result rendering', () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it('keeps Take a photo as an environment-camera barcode photo input', async () => {
+    render(<BarcodeSearchMode capability={capability} />);
+    const cameraPhotoInput = screen.getByLabelText(/Take a photo/) as HTMLInputElement;
+    const barcodePhoto = new File(['barcode image'], 'barcode.jpg', { type: 'image/jpeg' });
+    mocks.post.mockResolvedValueOnce({ data: { data: {
+      codes: [], decoded: false, engine: 'zxing-wasm', lookup: null, retention: 'discarded',
+    } } });
+
+    expect(cameraPhotoInput).toHaveAttribute('capture', 'environment');
+    await userEvent.upload(cameraPhotoInput, barcodePhoto);
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith(
+      '/search/barcode/decode',
+      expect.anything(),
+      expect.objectContaining({ headers: expect.objectContaining({ 'Content-Type': 'multipart/form-data' }) }),
+    ));
+  });
+
+  it('uses the ZXing fallback engine for live EAN/QR scanning and looks up a decoded result', async () => {
+    mocks.scannerSupport.mockResolvedValueOnce({
+      supported: true,
+      formats: ['ean_13', 'qr_code', 'itf'],
+      hasCamera: true,
+      engine: 'zxing',
+    });
+    const stop = vi.fn();
+    mocks.startScanner.mockImplementationOnce(async (options: { onDetected: (code: { value: string; format: string }) => void }) => {
+      options.onDetected({ value: '5901234123457', format: 'EAN_13' });
+      return { stop, setTorch: vi.fn().mockResolvedValue(false), torchSupported: false, running: () => false };
+    });
+    render(<BarcodeSearchMode capability={capability} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Start scanner/ }));
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/search/barcode', expect.objectContaining({
+      code: '5901234123457',
+      format: 'EAN_13',
+      alternativeQuery: '5901234123457',
+    })));
+    expect(mocks.startScanner).toHaveBeenCalledWith(expect.objectContaining({
+      engine: 'zxing',
+      formats: ['ean_13', 'qr_code', 'itf'],
+      facingMode: 'environment',
+    }));
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('surfaces camera permission denial while leaving photo upload and manual entry available', async () => {
+    mocks.scannerSupport.mockResolvedValueOnce({
+      supported: true,
+      formats: ['ean_13', 'qr_code'],
+      hasCamera: true,
+      engine: 'zxing',
+    });
+    mocks.startScanner.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+    render(<BarcodeSearchMode capability={capability} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Start scanner/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Allow the camera in your browser settings/);
+    expect(screen.getByLabelText('Barcode digits, SKU, or QR text')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Upload a photo/)).toBeInTheDocument();
+  });
+
   it('stops a camera handle that arrives after the shopper stopped scanning', async () => {
     let resolveStart!: (handle: ScannerHandle) => void;
     const pendingStart = new Promise<ScannerHandle>((resolve) => { resolveStart = resolve; });

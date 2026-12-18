@@ -258,6 +258,9 @@ export interface RecorderOptions {
  * reports a denial as `permission-denied` (never as a silent failure).
  */
 export async function recordAudio(options: RecorderOptions = {}): Promise<RecorderResult> {
+  if (options.signal?.aborted) {
+    throw Object.assign(new Error(VOICE_ERROR_MESSAGES.aborted), { code: 'aborted' as VoiceErrorCode });
+  }
   if (!hasMediaRecorder()) {
     throw Object.assign(new Error(VOICE_ERROR_MESSAGES.unsupported), { code: 'unsupported' as VoiceErrorCode });
   }
@@ -272,6 +275,14 @@ export async function recordAudio(options: RecorderOptions = {}): Promise<Record
         ? 'unsupported'
         : 'unknown';
     throw Object.assign(new Error(VOICE_ERROR_MESSAGES[code]), { code });
+  }
+
+  // The user may cancel while the browser is displaying its permission prompt.
+  // If permission is granted afterward, do not start a recorder on a stream the
+  // user has already cancelled.
+  if (options.signal?.aborted) {
+    stream.getTracks().forEach((track) => track.stop());
+    throw Object.assign(new Error(VOICE_ERROR_MESSAGES.aborted), { code: 'aborted' as VoiceErrorCode });
   }
 
   const mimeType = pickAudioMimeType();

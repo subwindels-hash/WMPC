@@ -20,8 +20,8 @@ import PlatformAssistantPanel from '@/components/search/PlatformAssistantPanel';
  *    so keyboard and screen-reader shoppers get the same five modes;
  *  • every panel states its REAL availability from GET /search/capabilities —
  *    an unconfigured mode explains itself instead of returning fake results;
- *  • the panels are kept mounted while switching tabs, so a recording, an
- *    uploaded photo or a scanned code is not thrown away by a tab change;
+ *  • the panels are kept mounted so photos/results survive mode changes, while
+ *    live camera/microphone capture is stopped as soon as its panel is left;
  *  • the selected mode lives in the URL (?mode=) so a link, a mobile deep link
  *    and a refresh all land on the same mode.
  *
@@ -42,6 +42,29 @@ const MODE_IDS = MODES.map((mode) => mode.id);
 
 function isModeId(value: string | null): value is SearchModeId {
   return Boolean(value) && (MODE_IDS as string[]).includes(String(value));
+}
+
+function voiceFiltersFromParams(params: URLSearchParams): Record<string, string | number> {
+  const filters: Record<string, string | number> = {};
+  const categoryId = Number(params.get('categoryId'));
+  if (Number.isInteger(categoryId) && categoryId > 0) filters.categoryId = categoryId;
+  for (const key of ['minPrice', 'maxPrice'] as const) {
+    const raw = params.get(key);
+    if (raw === null || raw.trim() === '') continue;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value >= 0) filters[key] = value;
+  }
+  const limit = Number(params.get('limit'));
+  if (Number.isInteger(limit) && limit >= 1 && limit <= 50) filters.limit = limit;
+  const entityType = params.get('entityType');
+  if (entityType && ['all', 'product', 'service', 'vendor'].includes(entityType)) filters.entityType = entityType;
+  const sort = params.get('sort');
+  if (sort && ['relevance', 'price_asc', 'price_desc', 'rating', 'newest'].includes(sort)) filters.sort = sort;
+  for (const key of ['country', 'state', 'city'] as const) {
+    const value = params.get(key)?.trim();
+    if (value && value.length <= 100) filters[key] = value;
+  }
+  return filters;
 }
 
 export default function SearchModes({ initialQuery = '', onModeChange }: {
@@ -103,6 +126,7 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
       // re-running an old question.
       next.delete('ask');
       next.delete('ai');
+      next.delete('voice');
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     }
   }, [onModeChange, params, pathname, router]);
@@ -132,6 +156,7 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
   }
 
   const query = params.get('q') ?? initialQuery;
+  const voiceFilters = voiceFiltersFromParams(new URLSearchParams(params.toString()));
   // `ask=1` (from the search page button) and `ai=1` (site-wide deep links) both
   // mean "run this question now".
   const autoRun = active === 'ai' && Boolean(query.trim()) && (params.get('ask') === '1' || urlWantsAi);
@@ -213,13 +238,28 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
                 />
               )}
               {mode.id === 'voice' && (
-                <VoiceSearchMode capability={modeCapability(capabilities, 'voice')} onOpenResults={onOpenResults} initialQuery={query} />
+                <VoiceSearchMode
+                  capability={modeCapability(capabilities, 'voice')}
+                  onOpenResults={onOpenResults}
+                  initialQuery={query}
+                  initialFilters={voiceFilters}
+                  active={selected}
+                  autoSearchInitial={params.get('voice') === '1'}
+                />
               )}
               {mode.id === 'image' && (
-                <ImageSearchMode capability={modeCapability(capabilities, 'image')} onOpenResults={onOpenResults} />
+                <ImageSearchMode
+                  capability={modeCapability(capabilities, 'image')}
+                  onOpenResults={onOpenResults}
+                  active={selected}
+                />
               )}
               {mode.id === 'barcode' && (
-                <BarcodeSearchMode capability={modeCapability(capabilities, 'barcode')} indexingDelaySeconds={indexingDelaySeconds} />
+                <BarcodeSearchMode
+                  capability={modeCapability(capabilities, 'barcode')}
+                  indexingDelaySeconds={indexingDelaySeconds}
+                  active={selected}
+                />
               )}
               {mode.id === 'ai' && (
                 <PlatformAssistantPanel

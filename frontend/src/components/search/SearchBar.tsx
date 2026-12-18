@@ -163,8 +163,8 @@ export default function SearchBar() {
       setListening(false);
       const text = result.text.trim();
       if (!text) { failVoice('no-speech'); return; }
-      setStatus({ tone: 'success', message: `Heard “${text}”. Opening Voice search so you can review and edit the transcript before searching.` });
-      router.push(`/search?q=${encodeURIComponent(text)}&mode=voice`);
+      setStatus({ tone: 'success', message: `Heard “${text}”. Opening Voice search to search this transcript automatically; you can still edit it.` });
+      router.push(`/search?q=${encodeURIComponent(text)}&mode=voice&voice=1`);
     } catch (error) {
       abortRef.current = null;
       setListening(false);

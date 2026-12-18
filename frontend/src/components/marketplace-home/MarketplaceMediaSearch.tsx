@@ -107,7 +107,7 @@ export default function MarketplaceMediaSearch({
         accepted = true;
         setListening(false);
         onTranscript?.(text);
-        router.push(`/search?q=${encodeURIComponent(text)}&voice=1`);
+        router.push(`/search?q=${encodeURIComponent(text)}&mode=voice&voice=1`);
       };
       active.onerror = event => {
         if (!mounted.current || recognition.current !== active) return;

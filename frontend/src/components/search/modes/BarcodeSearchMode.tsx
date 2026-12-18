@@ -24,7 +24,7 @@ import { barcodeMatchToProduct, isServiceListing, type BarcodeDecodePayload, typ
  * Mode 4 — Barcode / QR search.
  *
  * Three ways in, all resolving through the SAME backend lookup:
- *  1. camera scan (platform BarcodeDetector — no third-party cost);
+ *  1. camera scan (native BarcodeDetector when complete; otherwise bundled ZXing);
  *  2. photo of a symbol → POST /search/barcode/decode (server-side zxing-wasm);
  *  3. typed digits / SKU / pasted QR text → POST /search/barcode.
  *
@@ -32,9 +32,11 @@ import { barcodeMatchToProduct, isServiceListing, type BarcodeDecodePayload, typ
  * offered as text to COPY and is never auto-opened; a WMPC listing link resolves
  * to that listing; anything else becomes a catalogue text search.
  */
-export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 30 }: {
+export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 30, active = true }: {
   capability: SearchModeCapability | null;
   indexingDelaySeconds?: number;
+  /** Hidden panels remain mounted; stop the stream when another mode is selected. */
+  active?: boolean;
 }) {
   const [support, setSupport] = useState<ScannerSupport | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -75,6 +77,10 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
     handleRef.current?.stop();
   }, []);
 
+  useEffect(() => {
+    if (!active) stopScanning();
+  }, [active, stopScanning]);
+
   const runLookup = useCallback(async (code: string, format?: string) => {
     const trimmed = code.trim();
     if (!trimmed) return;
@@ -113,6 +119,8 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
       const handle = await startScanner({
         video: videoRef.current,
         formats: support?.formats?.length ? support.formats : [...SCANNABLE_FORMATS],
+        engine: support?.engine,
+        facingMode: 'environment',
         onDetected: (code) => { void onDetected(code); },
       });
       if (scannerAttemptRef.current !== attempt) {
@@ -230,7 +238,8 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
               {scanning && <BusyRow label="Point the camera at the barcode or QR code…" />}
               {scannerError && <ModeError message={scannerError} onRetry={startScanning} retryLabel="Retry camera" />}
               <p className="text-[11px] text-slate-500">
-                Reads {(support.formats.length ? support.formats : [...SCANNABLE_FORMATS]).join(', ')}. The camera turns on only while scanning and is released when you stop.
+                Reads {(support.formats.length ? support.formats : [...SCANNABLE_FORMATS]).join(', ')} using {support.engine === 'zxing' ? 'the bundled ZXing browser fallback' : 'the native browser detector'}.
+                {' '}The camera turns on only after you start scanning and is released when the scan completes, you stop, or you leave this mode.
               </p>
             </>
           )}
