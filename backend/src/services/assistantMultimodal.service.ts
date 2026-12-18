@@ -48,7 +48,10 @@ function price(value: unknown, currency: unknown): string {
 /** Real, deployment-specific capability report (no optimistic defaults). */
 export async function assistantModalities() {
   const [stats, engines] = await Promise.all([
-    visualIndexStats().catch(() => ({ indexedProducts: 0, activeProducts: 0 })),
+    // `null` = the coverage probe FAILED. That is not the same as an empty
+    // index: claiming "no product images are indexed" on a transient DB error
+    // sent users to rebuild an index that was already populated.
+    visualIndexStats().catch(() => null),
     Promise.resolve(voiceEngines()),
   ]);
   const serverStt = engines.find(engine => engine.id === 'server');
@@ -60,12 +63,14 @@ export async function assistantModalities() {
       output: { available: true, detail: 'Client-side speech synthesis reads the answer aloud; no audio is stored server-side.' },
     },
     image: {
-      available: stats.indexedProducts > 0,
-      detail: stats.indexedProducts > 0
-        ? `${stats.indexedProducts} of ${stats.activeProducts} active products have a visual index entry.`
-        : 'No product images are indexed yet, so visual matching cannot return matches.',
-      indexedProducts: stats.indexedProducts,
-      activeProducts: stats.activeProducts,
+      available: stats !== null && stats.indexedProducts > 0,
+      detail: stats === null
+        ? 'Visual index coverage could not be checked right now — photo matching may still work. Retry in a moment.'
+        : stats.indexedProducts > 0
+          ? `${stats.indexedProducts} of ${stats.activeProducts} active products have a visual index entry.`
+          : 'No product images are indexed yet, so visual matching cannot return matches.',
+      indexedProducts: stats?.indexedProducts ?? 0,
+      activeProducts: stats?.activeProducts ?? 0,
       // This modality is carried in JSON as base64 (unlike the main Image tab's
       // multipart upload), so cap it below the API body/schema limits. The main
       // Image tab remains available for larger photos.

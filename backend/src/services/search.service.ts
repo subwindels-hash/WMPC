@@ -466,6 +466,28 @@ async function findMatchingVendors(
   }
 }
 
+/** One-edit typo candidates ("samsang" → "Samsung"), bounded like autocomplete.
+ *  Exported for the typo-tolerance contract test. */
+export async function findFuzzyMatchedProductIds(
+  prisma: { product: { findMany: (...args: never[]) => Promise<Array<{ id: number; name: string; tags: string[] }>> } },
+  q: string,
+): Promise<number[]> {
+  const queryTokens = tokenize(q).filter((token) => token.length >= 4);
+  if (!queryTokens.length) return [];
+  const candidates = await prisma.product.findMany({
+    where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } },
+    select: { id: true, name: true, tags: true },
+    orderBy: { updated_at: 'desc' },
+    take: 500,
+  });
+  return candidates
+    .filter((product) => {
+      const words = tokenize(`${product.name} ${product.tags.join(' ')}`);
+      return queryTokens.some((token) => words.some((word) => levenshteinAtMostOne(token, word)));
+    })
+    .map((product) => product.id);
+}
+
 export async function searchProducts(query: SearchQuery) {
   // Public, non-geo catalog reads share a short-lived cached result (keyed by
   // the full normalized query fingerprint) so repeated searches across
@@ -614,6 +636,22 @@ async function executeSearchProducts(query: SearchQuery) {
     }
   }
   let orderBy: Record<string, unknown>[] = [{ sales_count: 'desc' as const }, { created_at: 'desc' as const }];
+  // Typo tolerance: the strict clauses match substrings ("samsun" finds
+  // "Samsung") but not one-edit misspellings ("samsang"), while the UI
+  // promises typos work. When the strict universe is EMPTY, widen it with
+  // products whose name/tag words are within one edit of a query token — the
+  // same `levenshteinAtMostOne` matcher the autocomplete fallback uses. The
+  // empty-result gate keeps the hot path to one indexed count; the bounded
+  // scan only runs for queries that would otherwise return nothing.
+  if (q) {
+    const strictCount = await prisma.product.count({ where }).catch(() => -1);
+    if (strictCount === 0) {
+      const fuzzyIds = await findFuzzyMatchedProductIds(prisma as never, q).catch(() => []);
+      if (fuzzyIds.length) {
+        where.OR = [...((where.OR as unknown[] | undefined) ?? []), { id: { in: fuzzyIds } }];
+      }
+    }
+  }
   switch (query.sort) {
     case 'price_asc':
       orderBy = [{ price: 'asc' }];

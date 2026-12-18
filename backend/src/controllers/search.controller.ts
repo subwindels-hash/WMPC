@@ -459,7 +459,10 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
       }));
     }
 
-    const indexed = await imageSearchService.visualIndexStats().catch(() => ({ indexedProducts: 0, activeProducts: 0 }));
+    // A failed coverage probe must not masquerade as an empty index: the
+    // "nothing is indexed yet" messaging is reserved for a probe that RAN and
+    // measured zero. `null` here means "could not check".
+    const indexed = await imageSearchService.visualIndexStats().catch(() => null);
     const candidates = [
       ...contentMatches,
       ...visual.matches.map((match: { product: unknown; similarity: number }) => ({ ...match, matchedOn: 'visual-hash' })),
@@ -478,7 +481,7 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
       userId: req.user?.userId ?? null,
       eventType: 'SEARCH',
       // Store only counts and capability usage, never image bytes/captions.
-      metadata: { q: '', mode: 'image', matches: matches.length, ocrTerms: ocr?.terms?.length ?? 0, contentRecognition: Boolean(recognition), indexedProducts: indexed.indexedProducts },
+      metadata: { q: '', mode: 'image', matches: matches.length, ocrTerms: ocr?.terms?.length ?? 0, contentRecognition: Boolean(recognition), indexedProducts: indexed?.indexedProducts ?? null },
       ipAddress: req.ip,
     }).catch(() => null);
 
@@ -500,14 +503,17 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
       ocr: ocr ? { text: ocr.text, terms: ocr.terms, provider: 'configured' } : null,
       ocrAvailable: ocrModule?.ocrEnabled() ?? false,
       image: { type: prepared.type, width: prepared.width, height: prepared.height, metadataStripped: prepared.metadataStripped },
-      index: indexed,
-      // Honest status instead of a silently empty grid.
+      index: indexed ?? { indexedProducts: 0, activeProducts: 0 },
+      // Honest status instead of a silently empty grid. "Nothing is indexed"
+      // is only claimed when the coverage probe ran and measured zero.
       notice: matches.length === 0
-        ? indexed.indexedProducts === 0
-          ? 'No listing matched this photo. No product images are indexed yet; publish products with images or run POST /search/image/reindex. Configure a private vision model to search catalog text by visible contents.'
-          : recognition
-            ? 'WMPC recognized the visible contents but found no published listing matching them. Try a clearer photo or describe the item in text.'
-            : 'No published listing looks similar enough to this photo. Try a clearer, closer shot or configure a private vision model to search by visible contents.'
+        ? indexed === null
+          ? 'Your photo was searched, but the visual index coverage could not be checked right now — this is not proof that nothing is indexed. Retry in a moment.'
+          : indexed.indexedProducts === 0
+            ? 'No listing matched this photo. No product images are indexed yet; publish products with images or run POST /search/image/reindex. Configure a private vision model to search catalog text by visible contents.'
+            : recognition
+              ? 'WMPC recognized the visible contents but found no published listing matching them. Try a clearer photo or describe the item in text.'
+              : 'No published listing looks similar enough to this photo. Try a clearer, closer shot or configure a private vision model to search by visible contents.'
         : undefined,
       retention: 'Your photo was decoded in memory and stripped of EXIF/GPS metadata. If enabled, content recognition uses only WMPC’s private local vision model; the photo is never stored or sent to a third-party AI provider.',
     }, 200, {

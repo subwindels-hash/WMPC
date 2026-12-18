@@ -206,15 +206,33 @@ export async function fetchImageBufferSafely(rawUrl: string, options: SafeImageF
     if (trustedFirstPartyRequest || allowPrivateInitial) {
       // Private hosts are allowed only for a first-party path from operator
       // configuration or an explicitly non-production integration test. DNS
-      // is still resolved and pinned to one address; redirects do not inherit
-      // this exception.
+      // is still resolved and each attempt is pinned to a validated address;
+      // redirects do not inherit this exception.
       addresses = await resolveImageHost(current.hostname, resolver, true);
     } else {
       if (current.port) throw new Error('Remote image destinations must use the standard HTTP(S) port');
       addresses = await resolvePublicImageHost(current.hostname, resolver);
     }
 
-    const response = await requester(current, addresses[0], { maxBytes: options.maxBytes, timeoutMs });
+    // Try the validated answers in order. Dual-stack hosts routinely list
+    // IPv6 first while the target service listens on IPv4 only (or vice
+    // versa), and a single pinned attempt to the wrong family fails with
+    // ECONNREFUSED even though the host is healthy. Every attempt is pinned
+    // to an address that already passed validation — no re-resolution happens
+    // between validation and connection, so the DNS-rebinding guarantee holds.
+    let response: PinnedImageResponse | undefined;
+    let lastAddressError: unknown;
+    for (const address of addresses) {
+      try {
+        response = await requester(current, address, { maxBytes: options.maxBytes, timeoutMs });
+        break;
+      } catch (error) {
+        lastAddressError = error;
+      }
+    }
+    if (!response) {
+      throw lastAddressError instanceof Error ? lastAddressError : new Error('Image request failed');
+    }
     if (REDIRECT_STATUSES.has(response.status)) {
       if (!response.location || redirectCount >= maxRedirects) throw new Error('Image redirect limit exceeded');
       try {

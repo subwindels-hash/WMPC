@@ -99,7 +99,11 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // License notifications, webhooks, monthly mandates and daily observations
     // makes 29; 30 (2026-12-14): unverified registration expiry — the daily
     // cleanupUnverified() pass added with mandatory email verification.
-    expect(count).toBe(30);
+    // 31 (2026-12-18): visual-index backfill — the 5-minute sweep (first pass
+    // 20s after boot) that re-probes and re-indexes missing product images so
+    // the image-search mode reports coverage honestly instead of "no product
+    // images are indexed yet" after an import or a probe outage.
+    expect(count).toBe(31);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {
