@@ -127,14 +127,21 @@ refuses self-changes, is audited (`STAFF_ROLE_ASSIGNED`) and notifies the target
    customer's verified channel; TTL 5 minutes, 5 attempts, stored as an HMAC.
    The code is never returned in the API response (asserted by AC-05).
 3. `POST /security-review/support/challenges/:uid/verify` — records the outcome,
-   agent, case, timestamp. Replay → `409 CHALLENGE_ALREADY_USED`; expiry → `410
-   CHALLENGE_EXPIRED`; attempts exhausted → `429` (AC-12). Suspicious
-   verifications raise a staff alert.
+   agent, case, timestamp. Verification is an atomic `PENDING` → `VERIFIED`
+   transition; concurrent incorrect attempts are counted once each. Replay →
+   `409 CHALLENGE_ALREADY_USED`; expiry → `410 CHALLENGE_EXPIRED`; attempts
+   exhausted → `429` (AC-12). Suspicious verifications raise a staff alert.
+   PIN-alternative challenges retain their own purpose and cannot authorize
+   administrative account assistance.
 
 ### 4.3 Administrative account sessions
 
 * Requires: documented reason (≥ 20 chars), a case/ticket reference, a verified
-  challenge, and a `SUPPORT_SESSION_START` step-up token.
+  `ACCOUNT_VERIFICATION` challenge, and a `SUPPORT_SESSION_START` step-up token.
+* Session creation atomically consumes that challenge (`CONSUMED` with a
+  consumption timestamp), links its ID to the new session, and creates the
+  session in one transaction. A challenge cannot open multiple sessions; a
+  failed session write rolls back consumption.
 * Scope is explicit (`PROFILE`, `ORDERS`, `TRANSACTIONS`, `PAYOUTS`,
   `SECURITY_EVENTS`); a read outside the scope returns `403 SCOPE_DENIED`.
 * TTL 15 minutes by default, 30 maximum; `expireStaleSupportSessions` closes

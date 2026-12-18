@@ -808,9 +808,13 @@
     {
       "name": "20261216130000_license_keys_suspension_check",
       "sha256": "40b3e4538e915062a9f347f52081069315485cb25a2e5580012313d46610b936"
+    },
+    {
+      "name": "20261218000000_secure_payout_account_changes",
+      "sha256": "af993204b9acfcc41716da5bf8b1cc3a816a4bf48145a3b2833c222664631f1c"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "70f6d3fbcb299e602199c678bd4143dd808ad50d25441d060af09eaaed2559ca",
-  "projection": "c8a20b41c94213b64eda39d95a06d82179e0145c054d43185cbff73be6c2d1e5"
+  "schema": "d76a0920489dccbaabfe1ffa4269e9885f37229eefdf5fd14fba4a9d6fe868b0",
+  "projection": "396fe01909837d4cc5520a76d4324fa015171e39ed666e3f26c3ee5f5d7427f5"
 }

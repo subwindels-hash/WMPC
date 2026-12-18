@@ -30,11 +30,13 @@ import {
 } from './crypto.js';
 import { locateAccountByIdentifiers } from './customerIdentity.service.js';
 import { raiseStaffAlert } from './payoutProtection.service.js';
+import { safeBankAccountMask } from '../giftCardTrading/securityCrypto.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
 export const CHALLENGE_TTL_MINUTES = 5;
 export const CHALLENGE_MAX_ATTEMPTS = 5;
+export const SUPPORT_CHALLENGE_PURPOSE = 'ACCOUNT_VERIFICATION';
 export const SUPPORT_SESSION_DEFAULT_MINUTES = 15;
 export const SUPPORT_SESSION_MAX_MINUTES = 30;
 export const SUPPORT_CHALLENGE_VALIDITY_MINUTES = 30;
@@ -133,7 +135,7 @@ export async function createVerificationChallenge(input: {
         user_id: account.userId,
         requested_by: input.staffId,
         case_ref: caseRef,
-        purpose: input.purpose ?? 'ACCOUNT_VERIFICATION',
+        purpose: input.purpose ?? SUPPORT_CHALLENGE_PURPOSE,
         channel,
         destination_masked: destinationMasked,
         code_hmac: computeSecretHmac('support-challenge', `${challengeUid}:${code}`),
@@ -174,6 +176,25 @@ export async function createVerificationChallenge(input: {
   return { ...challengeView(row), requiresCustomerConfirmation: true as const };
 }
 
+async function throwChallengeConflict(challengeId: number): Promise<never> {
+  const current = await withFreshTenantContext(authIdentityContext(), (tx) =>
+    tx.supportVerificationChallenge.findUnique({
+      where: { id: challengeId },
+      select: { status: true },
+    }),
+  );
+  if (current && ['VERIFIED', 'CONSUMED'].includes(current.status)) {
+    throw createError(409, 'CHALLENGE_ALREADY_USED', 'This verification code has already been used');
+  }
+  throw createError(409, 'CHALLENGE_CONFLICT', 'This verification challenge changed while the code was being checked');
+}
+
+type SupportChallengeRow = Prisma.SupportVerificationChallengeGetPayload<Record<string, never>>;
+type VerifyChallengeTransactionResult = {
+  challenge: SupportChallengeRow;
+  outcome: 'used' | 'expired' | 'blocked' | 'incorrect' | 'verified';
+};
+
 /** Submit the code the customer read back. One-time, short-lived, attempt-capped. */
 export async function verifyChallenge(input: {
   staffId: number;
@@ -182,13 +203,72 @@ export async function verifyChallenge(input: {
   code: string;
   ipAddress?: string | null;
 }) {
-  const challenge = await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.supportVerificationChallenge.findUnique({ where: { challenge_uid: input.challengeUid } }),
-  );
-  if (!challenge) throw createError(404, 'CHALLENGE_NOT_FOUND', 'Verification challenge not found');
-  if (challenge.requested_by !== input.staffId) {
-    throw createError(403, 'CHALLENGE_NOT_YOURS', 'This verification challenge was raised by a different agent');
+  let challengeId: number | null = null;
+  let result: VerifyChallengeTransactionResult;
+  try {
+    result = await withFreshTenantContext(authIdentityContext(), async (tx): Promise<VerifyChallengeTransactionResult> => {
+      // All service transitions for a challenge use this lock. Re-read after
+      // acquiring it so concurrent wrong attempts are counted sequentially,
+      // and only one correct submission can move PENDING to VERIFIED.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`support-challenge:${input.challengeUid}`}))::text`;
+      const challenge = await tx.supportVerificationChallenge.findUnique({ where: { challenge_uid: input.challengeUid } });
+      if (!challenge) throw createError(404, 'CHALLENGE_NOT_FOUND', 'Verification challenge not found');
+      challengeId = challenge.id;
+      if (challenge.requested_by !== input.staffId) {
+        throw createError(403, 'CHALLENGE_NOT_YOURS', 'This verification challenge was raised by a different agent');
+      }
+
+      const now = new Date();
+      if (['VERIFIED', 'CONSUMED', 'CANCELLED'].includes(challenge.status)) {
+        return { challenge, outcome: 'used' };
+      }
+      if (challenge.status === 'EXPIRED' || challenge.expires_at.getTime() <= now.getTime()) {
+        let current = challenge;
+        if (challenge.status !== 'EXPIRED') {
+          current = await tx.supportVerificationChallenge.update({
+            where: { id: challenge.id, status: challenge.status, expires_at: { lte: now } },
+            data: { status: 'EXPIRED' },
+          });
+        }
+        return { challenge: current, outcome: 'expired' };
+      }
+      if (challenge.status !== 'PENDING' || challenge.attempts >= challenge.max_attempts) {
+        return { challenge, outcome: 'blocked' };
+      }
+
+      const presented = String(input.code ?? '').trim();
+      const expected = computeSecretHmac('support-challenge', `${challenge.challenge_uid}:${presented}`);
+      const ok = /^\d{6}$/.test(presented) && constantTimeEqualHex(expected, challenge.code_hmac);
+      if (!ok) {
+        const attempts = challenge.attempts + 1;
+        const exhausted = attempts >= challenge.max_attempts;
+        const updated = await tx.supportVerificationChallenge.update({
+          where: { id: challenge.id, status: 'PENDING', attempts: challenge.attempts },
+          data: { attempts, status: exhausted ? 'FAILED' : 'PENDING' },
+        });
+        return { challenge: updated, outcome: 'incorrect' };
+      }
+
+      const verifiedAt = new Date();
+      const updated = await tx.supportVerificationChallenge.update({
+        where: {
+          id: challenge.id,
+          status: 'PENDING',
+          attempts: challenge.attempts,
+          expires_at: { gt: verifiedAt },
+        },
+        data: { status: 'VERIFIED', verified_at: verifiedAt },
+      });
+      return { challenge: updated, outcome: 'verified' };
+    });
+  } catch (error) {
+    if (challengeId != null && (error as { code?: string } | null)?.code === 'P2025') {
+      return throwChallengeConflict(challengeId);
+    }
+    throw error;
   }
+
+  const { challenge } = result;
   const auditBase = {
     actorType: 'STAFF' as const,
     actorId: input.staffId,
@@ -199,55 +279,31 @@ export async function verifyChallenge(input: {
     ipAddress: input.ipAddress ?? null,
     tenantId: challenge.tenant_id,
   };
-  if (challenge.status === 'VERIFIED') {
+  if (result.outcome === 'used') {
     throw createError(409, 'CHALLENGE_ALREADY_USED', 'This verification code has already been used');
   }
-  if (challenge.status === 'EXPIRED' || challenge.expires_at.getTime() <= Date.now()) {
-    if (challenge.status !== 'EXPIRED') {
-      await withFreshTenantContext(authIdentityContext(), (tx) =>
-        tx.supportVerificationChallenge.update({ where: { id: challenge.id }, data: { status: 'EXPIRED' } }),
-      );
-    }
+  if (result.outcome === 'expired') {
     await recordSecurityAudit({ ...auditBase, action: 'SUPPORT_VERIFICATION_EXPIRED', outcome: 'FAILED', reason: 'expired challenge presented' });
     throw createError(410, 'CHALLENGE_EXPIRED', 'This verification code has expired; raise a new challenge');
   }
-  if (challenge.attempts >= challenge.max_attempts) {
+  if (result.outcome === 'blocked') {
     await recordSecurityAudit({ ...auditBase, action: 'SUPPORT_VERIFICATION_BLOCKED', outcome: 'BLOCKED', reason: 'attempt limit reached' });
     throw createError(429, 'CHALLENGE_ATTEMPTS_EXHAUSTED', 'Too many incorrect attempts on this challenge');
   }
-
-  const presented = String(input.code ?? '').trim();
-  const expected = computeSecretHmac('support-challenge', `${challenge.challenge_uid}:${presented}`);
-  const ok = /^\d{6}$/.test(presented) && constantTimeEqualHex(expected, challenge.code_hmac);
-  if (!ok) {
-    const attempts = challenge.attempts + 1;
-    const exhausted = attempts >= challenge.max_attempts;
-    await withFreshTenantContext(authIdentityContext(), (tx) =>
-      tx.supportVerificationChallenge.update({
-        where: { id: challenge.id },
-        data: { attempts, status: exhausted ? 'FAILED' : 'PENDING' },
-      }),
-    );
+  if (result.outcome === 'incorrect') {
     await recordSecurityAudit({
       ...auditBase,
       action: 'SUPPORT_VERIFICATION_FAILED',
       outcome: 'FAILED',
-      reason: `incorrect code (attempt ${attempts}/${challenge.max_attempts})`,
+      reason: `incorrect code (attempt ${challenge.attempts}/${challenge.max_attempts})`,
     });
     return {
       verified: false,
-      remainingAttempts: Math.max(0, challenge.max_attempts - attempts),
+      remainingAttempts: Math.max(0, challenge.max_attempts - challenge.attempts),
       message: 'Incorrect verification code',
     };
   }
 
-  const now = new Date();
-  const updated = await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.supportVerificationChallenge.update({
-      where: { id: challenge.id },
-      data: { status: 'VERIFIED', verified_at: now },
-    }),
-  );
   assertAuditRecorded(
     await recordSecurityAudit({
       ...auditBase,
@@ -259,7 +315,7 @@ export async function verifyChallenge(input: {
     }),
     'SUPPORT_VERIFICATION_VERIFIED',
   );
-  return { verified: true, challenge: challengeView(updated) };
+  return { verified: true, challenge: challengeView(challenge) };
 }
 
 export async function getChallenge(challengeUid: string) {
@@ -278,7 +334,9 @@ async function requireVerifiedChallenge(staffId: number, targetUserId: number, c
         user_id: targetUserId,
         requested_by: staffId,
         case_ref: caseRef,
+        purpose: SUPPORT_CHALLENGE_PURPOSE,
         status: 'VERIFIED',
+        consumed_at: null,
         verified_at: { gte: since },
       },
       orderBy: { verified_at: 'desc' },
@@ -336,7 +394,7 @@ export async function startSupportSession(input: {
     ),
     withFreshTenantContext(authIdentityContext(), (tx) =>
       tx.payoutDestinationChange.count({
-        where: { user_id: target.id, status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'] } },
+        where: { user_id: target.id, status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] } },
       }),
     ),
     withFreshTenantContext(authIdentityContext(), (tx) =>
@@ -363,14 +421,37 @@ export async function startSupportSession(input: {
   const token = randomToken(24);
   const sessionUid = randomOpaqueId('SAS');
   const expiresAt = new Date(Date.now() + minutes * 60 * 1000);
-  const row = await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.supportAccessSession.create({
+  const row = await withFreshTenantContext(authIdentityContext(), async (tx) => {
+    // Serialize session creation for this challenge as well as using the
+    // conditional update below. The challenge and its session commit or roll
+    // back together; a failed session write cannot consume the challenge.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`support-challenge:${challenge.challenge_uid}`}))::text`;
+    const consumedAt = new Date();
+    const since = new Date(consumedAt.getTime() - SUPPORT_CHALLENGE_VALIDITY_MINUTES * 60 * 1000);
+    const consumed = await tx.supportVerificationChallenge.updateMany({
+      where: {
+        id: challenge.id,
+        status: 'VERIFIED',
+        consumed_at: null,
+        purpose: SUPPORT_CHALLENGE_PURPOSE,
+        requested_by: input.adminId,
+        user_id: target.id,
+        case_ref: caseRef,
+        verified_at: { gte: since },
+      },
+      data: { status: 'CONSUMED', consumed_at: consumedAt },
+    });
+    if (consumed.count !== 1) {
+      throw createError(403, 'SUPPORT_CHALLENGE_REQUIRED', 'A passed one-time verification challenge is required before accessing this account');
+    }
+    return tx.supportAccessSession.create({
       data: {
         session_uid: sessionUid,
         tenant_id: target.tenant_id,
         admin_id: input.adminId,
         admin_role: input.adminRole,
         target_user_id: target.id,
+        verification_challenge_id: challenge.id,
         case_ref: caseRef,
         reason,
         scope: (input.scope?.length ? input.scope : ['PROFILE', 'ORDERS', 'TRANSACTIONS', 'PAYOUTS', 'SECURITY_EVENTS']) as Prisma.InputJsonValue,
@@ -381,8 +462,8 @@ export async function startSupportSession(input: {
         token_hash: sha256Hex(token),
         expires_at: expiresAt,
       },
-    }),
-  );
+    });
+  });
 
   assertAuditRecorded(
     await recordSecurityAudit({
@@ -714,7 +795,10 @@ export async function readAccountAsSupport(input: { session: AuthenticatedSuppor
         : null,
       withdrawals,
       redemptions,
-      payoutDestinations: destinations,
+      payoutDestinations: destinations.map((destination) => ({
+        ...destination,
+        masked_account_number: safeBankAccountMask(destination.masked_account_number) ?? '••••',
+      })),
       recentSecurityEvents: securityEvents,
       // Explicitly absent: password_hash, two_factor_secret, PIN (hmac, sealed
       // copy or plaintext), tokens, full bank account numbers.

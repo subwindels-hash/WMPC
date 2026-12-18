@@ -47,6 +47,8 @@ import { emitFinancialEvent } from './financialEvents.service.js';
 import { resolveCommissionRate } from './commission.service.js';
 import { releaseEscrowAmountToVendor, retainEscrowPlatformShare } from './escrow.service.js';
 import { settlementState } from './vendorSettlement.service.js';
+import { assertVendorDestinationEligible } from './identitySecurity/payoutProtection.service.js';
+import { resolveVendorAccountNumber, vendorAccountHasPayoutDetails, vendorAccountMask, vendorBankCodeOrNull } from './vendorAccount.service.js';
 import {
   PAYOUT_CATEGORIES,
   computePayoutDueAt,
@@ -771,11 +773,21 @@ async function evaluatePayoutHold(
   if (vendor.wallet?.is_frozen) return { code: 'COMPLIANCE', reason: 'vendor wallet is frozen' };
 
   const account = await client.vendorSettlementAccount.findUnique({ where: { vendor_id: settlement.vendor_id } });
+  const activeDestinationChange = account ? await client.payoutDestinationChange.findFirst({
+    where: {
+      user_id: settlement.vendor_id,
+      account_type: 'VENDOR',
+      account_id: account.id,
+      status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+    },
+    select: { id: true },
+  }) : null;
   if (policy.require_verified_bank_account) {
+    if (activeDestinationChange) return { code: 'BANK_UNVERIFIED', reason: 'active settlement destination has an unresolved change' };
     if (!account) return { code: 'BANK_UNVERIFIED', reason: 'no settlement bank account on file' };
     if (account.verification_status !== 'VERIFIED') return { code: 'BANK_UNVERIFIED', reason: `bank account verification is ${account.verification_status}` };
     if (!account.is_active) return { code: 'BANK_UNVERIFIED', reason: 'settlement bank account is inactive' };
-    if (!account.bank_account_identifier || !account.account_holder_name) return { code: 'BANK_UNVERIFIED', reason: 'settlement bank account is incomplete' };
+    if (!resolveVendorAccountNumber(account) || !account.account_holder_name) return { code: 'BANK_UNVERIFIED', reason: 'settlement bank account is incomplete' };
   }
 
   if (settlement.order_id == null) return null;
@@ -1221,6 +1233,15 @@ export async function processSettlementPayout(
       const category = (settlement.payout_category as PayoutCategory | null)
         ?? payoutCategoryFromVendorCategory(settlement.vendor_category, settlement.product_type);
       const account = await tx.vendorSettlementAccount.findUnique({ where: { vendor_id: settlement.vendor_id } });
+      const activeDestinationChange = account ? await tx.payoutDestinationChange.findFirst({
+        where: {
+          user_id: settlement.vendor_id,
+          account_type: 'VENDOR',
+          account_id: account.id,
+          status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+        },
+        select: { id: true },
+      }) : null;
       const [transfers, trigger] = await Promise.all([
         tx.bankTransferInstruction.findMany({ where: { settlement_id: settlementId }, select: { id: true, status: true, provider: true } }),
         tx.vendorSettlementTrigger.findUnique({ where: { settlement_id: settlementId }, select: { due_at: true } }),
@@ -1232,7 +1253,7 @@ export async function processSettlementPayout(
       const route = routePayout({
         policy,
         currency: settlement.settlement_currency || settlement.currency,
-        bankAccountVerified: account?.verification_status === 'VERIFIED' && Boolean(account?.bank_account_identifier && account?.account_holder_name),
+        bankAccountVerified: account?.verification_status === 'VERIFIED' && !activeDestinationChange && vendorAccountHasPayoutDetails(account),
         requireVerifiedBankAccount: policy.require_verified_bank_account,
       });
 
@@ -1381,10 +1402,21 @@ export async function processSettlementPayout(
   const account = await withTenantContext(payoutPlatformContext(), (tx) =>
     tx.vendorSettlementAccount.findUnique({ where: { vendor_id: settlement.vendor_id } }),
   );
+  const activeDestinationChange = account ? await withTenantContext(payoutPlatformContext(), (tx) =>
+    tx.payoutDestinationChange.findFirst({
+      where: {
+        user_id: settlement.vendor_id,
+        account_type: 'VENDOR',
+        account_id: account.id,
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+      },
+      select: { id: true },
+    }),
+  ) : null;
   const route = routePayout({
     policy,
     currency: settlement.settlement_currency || settlement.currency,
-    bankAccountVerified: account?.verification_status === 'VERIFIED' && Boolean(account?.bank_account_identifier && account?.account_holder_name),
+    bankAccountVerified: account?.verification_status === 'VERIFIED' && !activeDestinationChange && vendorAccountHasPayoutDetails(account),
     requireVerifiedBankAccount: policy.require_verified_bank_account,
   });
   if (opts.dryRun) {
@@ -1530,6 +1562,32 @@ export async function processSettlementPayout(
     };
   }
 
+  // Re-read the active destination immediately before the provider instruction.
+  // A separate pending review does not block this destination, but an in-place
+  // change or a destination swap invalidates this instruction.
+  const dispatchAccount = await withTenantContext(payoutPlatformContext(), (tx) =>
+    tx.vendorSettlementAccount.findUnique({ where: { vendor_id: settlement.vendor_id } }),
+  );
+  await assertVendorDestinationEligible(settlement.vendor_id);
+  if (
+    !account || !dispatchAccount
+    || dispatchAccount.id !== account.id
+    || dispatchAccount.bank_account_identifier !== account.bank_account_identifier
+    || dispatchAccount.encrypted_account_number !== account.encrypted_account_number
+    || dispatchAccount.account_number_hash !== account.account_number_hash
+    || dispatchAccount.masked_account_number !== account.masked_account_number
+    || dispatchAccount.account_holder_name !== account.account_holder_name
+    || dispatchAccount.bank_code !== account.bank_code
+    || dispatchAccount.bank_name !== account.bank_name
+    || dispatchAccount.bank_country !== account.bank_country
+    || dispatchAccount.provider_connection !== account.provider_connection
+    || dispatchAccount.verification_status !== 'VERIFIED'
+    || !dispatchAccount.is_active
+    || !resolveVendorAccountNumber(dispatchAccount)
+  ) {
+    throw createError(423, 'VENDOR_DESTINATION_CHANGED', 'The vendor payout destination changed before dispatch; no provider transfer was submitted');
+  }
+
   // 3. Record the attempt (unique key) and call the rail outside any transaction.
   const attempt = (settlement.attempt_count ?? 0) + 1;
   const execution = await withTenantContext(getServiceContext('vendorPayout.service'), async (tx) => {
@@ -1566,11 +1624,11 @@ export async function processSettlementPayout(
     narrative: `WMPC vendor settlement ${settlement.settlement_ref}`,
     recipient: {
       vendorId: settlement.vendor_id,
-      accountName: account?.account_holder_name ?? '',
-      accountNumber: account?.bank_account_identifier ?? '',
-      bankName: account?.bank_name ?? null,
-      bankCode: readBankCode(account?.provider_connection ?? null),
-      country: account?.bank_country ?? 'NG',
+      accountName: dispatchAccount.account_holder_name ?? '',
+      accountNumber: resolveVendorAccountNumber(dispatchAccount) ?? '',
+      bankName: dispatchAccount.bank_name ?? null,
+      bankCode: readBankCode(dispatchAccount.provider_connection ?? null, dispatchAccount.bank_code),
+      country: dispatchAccount.bank_country ?? 'NG',
       currency: settlement.settlement_currency || settlement.currency,
     },
     });
@@ -1695,14 +1753,8 @@ export async function processSettlementPayout(
 
 }
 
-function readBankCode(connection: string | null): string | null {
-  if (!connection) return null;
-  try {
-    const parsed = JSON.parse(connection) as { bank_code?: string; bankCode?: string };
-    return parsed.bank_code ?? parsed.bankCode ?? null;
-  } catch {
-    return null;
-  }
+function readBankCode(connection: string | null, explicitBankCode?: string | null): string | null {
+  return vendorBankCodeOrNull(connection, explicitBankCode);
 }
 
 /**
@@ -2393,7 +2445,7 @@ export async function vendorEarnings(options: { vendorId: number; limit?: number
     Promise.all([
       tx.vendorSettlement.findMany({ where: { vendor_id: vendorId }, orderBy: { created_at: 'desc' }, take: 500 }),
       tx.wallet.findUnique({ where: { user_id: vendorId }, select: { balance: true, pending_balance: true, frozen_balance: true, currency: true, is_frozen: true } }),
-      tx.vendorSettlementAccount.findUnique({ where: { vendor_id: vendorId }, select: { verification_status: true, bank_name: true, bank_account_identifier: true, settlement_currency: true } }),
+      tx.vendorSettlementAccount.findUnique({ where: { vendor_id: vendorId }, select: { verification_status: true, bank_name: true, bank_account_identifier: true, encrypted_account_number: true, masked_account_number: true, settlement_currency: true } }),
     ]),
   );
 
@@ -2463,7 +2515,7 @@ export async function vendorEarnings(options: { vendorId: number; limit?: number
       ? {
           verified: account.verification_status === 'VERIFIED',
           bankName: account.bank_name,
-          maskedAccount: account.bank_account_identifier ? `••••${String(account.bank_account_identifier).slice(-4)}` : null,
+          maskedAccount: vendorAccountMask(account),
           currency: account.settlement_currency,
         }
       : null,

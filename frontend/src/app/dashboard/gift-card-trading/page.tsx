@@ -5,6 +5,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import PreviousPayoutAccountVerification, { type PreviousPayoutAccountGrant } from '@/components/payout/PreviousPayoutAccountVerification';
 
 type Product = {
   id: number;
@@ -61,7 +62,7 @@ type Redemption = {
 };
 
 type Bank = { code: string; name: string; country: string; currency: string };
-type BankAccount = { id: number; bank_name: string; masked_account_number: string; account_name: string; verification_status: string; is_default: boolean };
+type BankAccount = { id: number; bank_name: string; masked_account_number: string; account_name: string; verification_status: string; payout_status?: string; is_default: boolean };
 type WithdrawalStatusDetail = { stage: string; message: string; delayed: boolean; awaitingReview: boolean };
 type Withdrawal = {
   withdrawalId: string;
@@ -155,6 +156,9 @@ function CustomerGiftCardTrading() {
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [gateway, setGateway] = useState<'PAYSTACK' | 'FLUTTERWAVE'>('PAYSTACK');
+  const [previousGrant, setPreviousGrant] = useState<PreviousPayoutAccountGrant | null>(null);
+  const [previousVerificationRequired, setPreviousVerificationRequired] = useState<boolean | null>(null);
+  const [previousGrantResetKey, setPreviousGrantResetKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -263,18 +267,52 @@ function CustomerGiftCardTrading() {
     finally { setBusy(false); }
   };
 
+  const resetPreviousGrant = () => {
+    setPreviousGrant(null);
+    setPreviousVerificationRequired(null);
+    setPreviousGrantResetKey((key) => key + 1);
+  };
+
   const addBank = async () => {
+    if (previousVerificationRequired === null) {
+      setError('Previous payout account verification is still loading. Please try again.');
+      return;
+    }
+    if (previousVerificationRequired === true && !previousGrant?.token) {
+      setError('Verify your previous bank account before requesting a change');
+      return;
+    }
     setBusy(true); setError(''); setMessage('');
     try {
-      await api.post('/gift-card-trading/payouts/bank-accounts', { gateway, bankCode, bankName: banks.find((b) => b.code === bankCode)?.name, accountNumber, makeDefault: accounts.length === 0 });
+      const response = await api.post('/gift-card-trading/payouts/bank-accounts', {
+        gateway,
+        bankCode,
+        bankName: banks.find((b) => b.code === bankCode)?.name,
+        accountNumber,
+        makeDefault: accounts.length === 0,
+        ...(previousGrant?.token ? {
+          previousAccountVerificationToken: previousGrant.token,
+          stepUpToken: previousGrant.stepUpToken,
+        } : {}),
+      });
       setAccountNumber('');
-      setMessage('Bank beneficiary verified by the selected payout provider.');
+      resetPreviousGrant();
+      setMessage(response.data?.data?.message ?? 'Bank beneficiary submitted. Check its payout status before withdrawing.');
       await loadAll();
-    } catch (e) { setError(errorMessage(e)); }
+    } catch (e) { resetPreviousGrant(); setError(errorMessage(e)); }
     finally { setBusy(false); }
   };
 
   const withdraw = async () => {
+    const selectedIsEligible = accounts.some((account) =>
+      String(account.id) === selectedAccount
+      && account.verification_status === 'VERIFIED'
+      && account.payout_status === 'VERIFIED'
+    );
+    if (!selectedIsEligible) {
+      setError('Choose a currently approved bank beneficiary');
+      return;
+    }
     setBusy(true); setError(''); setMessage('');
     try {
       const response = await api.post('/gift-card-trading/payouts/withdrawals', {
@@ -419,22 +457,31 @@ function CustomerGiftCardTrading() {
           <h2 className="text-lg font-extrabold">Verified bank accounts</h2>
           <p className="mt-1 text-sm text-slate-600">Beneficiary name and account number are verified with the selected payout provider.</p>
           {bankListNotice && <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Bank verification is unavailable right now: {bankListNotice}</p>}
+          <div className="mt-4">
+            <PreviousPayoutAccountVerification
+              accountType="CUSTOMER"
+              onVerified={(grant) => setPreviousGrant(grant.token ? grant : null)}
+              onContextChange={setPreviousVerificationRequired}
+              disabled={busy}
+              resetKey={previousGrantResetKey}
+            />
+          </div>
           <label className="mt-4 block text-sm font-semibold">Payout provider
             <select value={gateway} onChange={(e) => setGateway(e.target.value as typeof gateway)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="PAYSTACK">Paystack</option><option value="FLUTTERWAVE">Flutterwave</option></select>
           </label>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">Bank<select value={bankCode} onChange={(e) => setBankCode(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose bank</option>{banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
-            <label className="text-sm font-semibold">10-digit account number<input inputMode="numeric" maxLength={10} value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" /></label>
+            <label className="text-sm font-semibold">10-digit account number<input type="password" autoComplete="off" inputMode="numeric" maxLength={10} value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" /></label>
           </div>
-          <button disabled={busy || !bankCode || accountNumber.length !== 10} onClick={() => void addBank()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold disabled:opacity-50">Verify and save bank account</button>
-          <ul className="mt-4 space-y-2">{accounts.map((account) => <li key={account.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm"><span>{account.bank_name} · {account.masked_account_number}<small className="block text-slate-500">{account.account_name}</small></span><span className="text-xs font-semibold text-emerald-700">{account.verification_status}{account.is_default ? ' · Default' : ''}</span></li>)}</ul>
+          <button disabled={busy || !bankCode || accountNumber.length !== 10 || previousVerificationRequired === null || (previousVerificationRequired === true && !previousGrant?.token)} onClick={() => void addBank()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold disabled:opacity-50">Verify and submit bank account</button>
+          <ul className="mt-4 space-y-2">{accounts.map((account) => <li key={account.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm"><span>{account.bank_name} · {account.masked_account_number}<small className="block text-slate-500">{account.account_name}</small></span><span className="text-xs font-semibold text-emerald-700">{account.payout_status ?? account.verification_status}{account.is_default ? ' · Default' : ''}</span></li>)}</ul>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-extrabold">Withdraw available wallet funds</h2>
           <p className="mt-1 text-sm text-slate-600">WMPC debits through the authoritative wallet ledger only after the provider confirms transfer. Pending funds are reserved.</p>
           <div className="mt-4 space-y-3">
-            <label className="block text-sm font-semibold">Verified beneficiary<select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose beneficiary</option>{accounts.filter((a) => a.verification_status === 'VERIFIED').map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.masked_account_number}</option>)}</select></label>
+            <label className="block text-sm font-semibold">Verified beneficiary<select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose beneficiary</option>{accounts.filter((a) => a.verification_status === 'VERIFIED' && a.payout_status === 'VERIFIED').map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.masked_account_number}</option>)}</select></label>
             <label className="block text-sm font-semibold">Withdrawal amount (NGN)<input inputMode="decimal" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
               {withdrawability && <span className="mt-1 block text-xs font-normal text-slate-500">Available now {money(withdrawability.withdrawableNgn)} · minimum {money(withdrawability.policy.minWithdrawalNgn)}{withdrawability.policy.maxWithdrawalNgn ? ` · maximum ${money(withdrawability.policy.maxWithdrawalNgn)}` : ''}</span>}
             </label>

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Prisma, type CustomerBankAccount, type WalletWithdrawalStatus } from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
-import { withTenantContext, withTenantId } from '../../config/database.js';
+import { withFreshTenantContext, withTenantContext, withTenantId } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
@@ -15,6 +15,14 @@ import {
   recordDestinationChange,
 } from '../identitySecurity/payoutProtection.service.js';
 import { recordSecurityAudit } from '../identitySecurity/securityAudit.service.js';
+import {
+  assertPreviousAccountVerification,
+  consumePreviousAccountVerification,
+  getPreviousAccountChangeContext,
+  PAYOUT_CHANGE_PENDING_MESSAGE,
+  PREVIOUS_ACCOUNT_SECURITY_MESSAGE,
+  verifyPreviousPayoutAccount,
+} from '../identitySecurity/payoutAccountChange.service.js';
 import {
   assertInstantWithdrawalReleaseEnabled,
   computeWithdrawalFee,
@@ -35,6 +43,7 @@ import {
   decryptSensitivePayload,
   encryptSensitivePayload,
   maskBankAccountNumber,
+  safeBankAccountMask,
   sanitizeForAuditAndLogs,
 } from './securityCrypto.js';
 import {
@@ -194,7 +203,7 @@ function withdrawalView(row: WithdrawalRowView) {
     createdAt: row.created_at,
     bankAccount: row.bank_account ? {
       bankName: row.bank_account.bank_name,
-      maskedAccountNumber: row.bank_account.masked_account_number,
+      maskedAccountNumber: safeBankAccountMask(row.bank_account.masked_account_number),
       accountName: row.bank_account.account_name,
     } : undefined,
   };
@@ -213,6 +222,11 @@ export async function addVerifiedBankAccount(input: {
   bankName: string;
   accountNumber: string;
   makeDefault?: boolean;
+  previousAccountNumber?: string;
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }) {
   assertGiftCardTradingReleaseEnabled();
   const userId = input.userId;
@@ -221,6 +235,103 @@ export async function addVerifiedBankAccount(input: {
   if (!/^\d{10}$/.test(cleanAccount)) {
     throw createError(400, 'INVALID_ACCOUNT_NUMBER', 'Nigerian bank account numbers must contain exactly 10 digits');
   }
+
+  // Read the previous destination before doing any write. This check is also
+  // what prevents a session or direct API caller from treating an existing
+  // payout destination as a first-time registration.
+  const previousContext = await getPreviousAccountChangeContext(userId, 'CUSTOMER');
+  const requiresPreviousVerification = previousContext.requiresPreviousVerification;
+  const fingerprint = computeBankAccountHash(input.bankCode, cleanAccount);
+
+  // Resolve an identical open case before asking for another grant. This is
+  // the HTTP/service equivalent of recordDestinationChange's replay guard.
+  const openReview = await withFreshTenantContext(customerContext(tenantId, userId), async (tx) => {
+    const change = await tx.payoutDestinationChange.findFirst({
+      where: {
+        user_id: userId,
+        account_type: 'CUSTOMER',
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+      },
+      orderBy: { id: 'desc' },
+    });
+    if (!change) return null;
+    const destination = change.account_id
+      ? await tx.customerBankAccount.findFirst({ where: { id: change.account_id, user_id: userId } })
+      : null;
+    return { change, destination };
+  });
+  if (openReview) {
+    const { change, destination } = openReview;
+    if (!destination) {
+      throw createError(409, 'PAYOUT_DESTINATION_INVALID', 'The open payout review no longer has a valid destination');
+    }
+    let sameDestination = false;
+    if (destination.bank_code === input.bankCode) {
+      if (destination.account_number_hash) {
+        sameDestination = destination.account_number_hash === fingerprint;
+      } else if (destination.encrypted_account_number) {
+        try {
+          const payload = decryptSensitivePayload<{ accountNumber?: unknown }>(destination.encrypted_account_number);
+          sameDestination = payload.accountNumber === cleanAccount;
+        } catch {
+          sameDestination = false;
+        }
+      }
+    }
+    if (!sameDestination) {
+      throw createError(409, 'PAYOUT_CHANGE_IN_PROGRESS', 'A different payout destination is already pending security review. Wait for the review to finish before submitting another account.');
+    }
+    const {
+      encrypted_account_number: _encrypted,
+      account_number_hash: _hash,
+      recipient_code: _recipientCode,
+      masked_account_number: _storedMask,
+      ...safe
+    } = destination;
+    return {
+      ...safe,
+      masked_account_number: safeBankAccountMask(destination.masked_account_number) ?? '••••',
+      payout_status: destination.payout_status,
+      message: PAYOUT_CHANGE_PENDING_MESSAGE,
+      previousAccount: previousContext.previousAccount?.accountId === destination.id
+        ? null
+        : previousContext.previousAccount,
+      destination_change: {
+        change_uid: change.change_uid,
+        change_type: change.change_type,
+        status: change.status,
+        requires_identity_verification: change.identity_reauthenticated_at == null,
+        requires_ownership_verification: change.ownership_verified_at == null,
+        requires_reviewer: true,
+        risk_level: change.risk_level,
+        risk_flags: change.risk_flags,
+        case_ref: change.case_ref,
+        reused_open_case: true,
+      },
+    };
+  }
+
+  let verificationToken = input.previousAccountVerificationToken ?? null;
+  if (requiresPreviousVerification && !verificationToken && input.previousAccountNumber) {
+    const grant = await verifyPreviousPayoutAccount({
+      userId,
+      accountType: 'CUSTOMER',
+      previousAccountNumber: input.previousAccountNumber,
+      stepUpToken: input.stepUpToken,
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+    });
+    verificationToken = grant.token;
+  }
+  if (requiresPreviousVerification && !verificationToken) {
+    throw createError(403, 'PREVIOUS_ACCOUNT_VERIFICATION_REQUIRED', PREVIOUS_ACCOUNT_SECURITY_MESSAGE);
+  }
+  if (requiresPreviousVerification && verificationToken) {
+    // Validate the grant before contacting the provider. The grant is consumed
+    // only after provider validation, immediately before the pending write.
+    await assertPreviousAccountVerification({ userId, accountType: 'CUSTOMER', token: verificationToken });
+  }
+
   const verified = await getPayoutAdapter(input.gateway).verifyBankAccount(
     input.bankCode,
     input.bankName,
@@ -229,13 +340,16 @@ export async function addVerifiedBankAccount(input: {
   if (verified.accountNumber !== cleanAccount || !verified.accountName.trim()) {
     throw createError(502, 'BANK_VERIFICATION_INCONSISTENT', 'The payout provider did not confirm the submitted beneficiary details');
   }
-  const fingerprint = computeBankAccountHash(input.bankCode, cleanAccount);
+
   const encrypted = encryptSensitivePayload({ accountNumber: cleanAccount });
-  return withTenantContext(customerContext(tenantId, userId), async (tx) => {
-    if (input.makeDefault) {
-      await tx.customerBankAccount.updateMany({ where: { user_id: userId }, data: { is_default: false } });
-    }
-    const row = await tx.customerBankAccount.upsert({
+  const now = new Date();
+  // The destination write and its review case are one transaction. If review
+  // creation fails, no partially registered destination is left behind.
+  const { safe, protection } = await withTenantContext(customerContext(tenantId, userId), async (tx) => {
+    const consumed = requiresPreviousVerification && verificationToken
+      ? await consumePreviousAccountVerification({ userId, accountType: 'CUSTOMER', token: verificationToken })
+      : null;
+    const existing = await tx.customerBankAccount.findUnique({
       where: {
         user_id_bank_code_account_number_hash: {
           user_id: userId,
@@ -243,67 +357,95 @@ export async function addVerifiedBankAccount(input: {
           account_number_hash: fingerprint,
         },
       },
-      update: {
-        bank_name: verified.bankName,
-        encrypted_account_number: encrypted,
-        masked_account_number: maskBankAccountNumber(cleanAccount),
-        account_name: verified.accountName,
-        verification_provider: input.gateway,
-        verification_status: 'VERIFIED',
-        recipient_code: verified.recipientCode ?? null,
-        verified_at: new Date(),
-        is_default: input.makeDefault ?? false,
-      },
-      create: withTenantId({
-        user_id: userId,
-        bank_code: verified.bankCode,
-        bank_name: verified.bankName,
-        account_number_hash: fingerprint,
-        encrypted_account_number: encrypted,
-        masked_account_number: maskBankAccountNumber(cleanAccount),
-        account_name: verified.accountName,
-        currency: 'NGN',
-        country: 'NG',
-        verification_provider: input.gateway,
-        verification_status: 'VERIFIED',
-        recipient_code: verified.recipientCode ?? null,
-        verified_at: new Date(),
-        is_default: input.makeDefault ?? false,
-      }),
     });
-    const { encrypted_account_number: _secret, account_number_hash: _hash, ...safe } = row;
-    return safe;
-  }).then(async (safe) => {
-    // Session 40 — provider verification is NOT ownership verification. Every
-    // add/change goes through the destination-change workflow, which decides
-    // whether this destination may be paid to yet.
+    if (existing && existing.payout_status === 'VERIFIED') {
+      // Re-submitting an already active destination is not a new change and
+      // must never flip its default/review state as a side effect.
+      throw createError(409, 'PAYOUT_ACCOUNT_ALREADY_ACTIVE', 'This payout account is already active; no change was made');
+    }
+    const data = {
+      bank_name: verified.bankName,
+      encrypted_account_number: encrypted,
+      masked_account_number: maskBankAccountNumber(cleanAccount),
+      account_name: verified.accountName,
+      verification_provider: input.gateway,
+      verification_status: 'VERIFIED' as const,
+      recipient_code: verified.recipientCode ?? null,
+      verified_at: now,
+      // A change remains pending even if the caller requested a default.
+      // recordDestinationChange alone may promote a destination after review.
+      is_default: false,
+      ...(requiresPreviousVerification
+        ? { payout_status: 'PENDING_REVIEW', payout_restricted_reason: 'Destination change pending security review', payout_verified_at: null }
+        : {}),
+    };
+    const row = existing
+      ? await tx.customerBankAccount.update({ where: { id: existing.id }, data })
+      : await tx.customerBankAccount.create({
+          data: withTenantId({
+            user_id: userId,
+            bank_code: verified.bankCode,
+            account_number_hash: fingerprint,
+            currency: 'NGN',
+            country: 'NG',
+            ...data,
+          }),
+        });
+    const {
+      encrypted_account_number: _secret,
+      account_number_hash: _hash,
+      recipient_code: _recipientCode,
+      masked_account_number: _storedMask,
+      ...safeRow
+    } = row;
+    const safe = {
+      ...safeRow,
+      masked_account_number: safeBankAccountMask(row.masked_account_number) ?? '••••',
+    };
+
+    // Provider verification is NOT ownership verification. Every add/change
+    // goes through the same workflow and dispatch-time guard. Calling this
+    // inside the outer transaction lets its database writes join atomically.
     const protection = await recordDestinationChange({
       userId,
       tenantId,
-      accountId: safe.id,
+      accountId: row.id,
       gateway: input.gateway,
-      bankCode: safe.bank_code,
-      bankName: safe.bank_name,
-      accountName: safe.account_name,
-      accountCountry: safe.country,
+      bankCode: row.bank_code,
+      bankName: row.bank_name,
+      accountName: row.account_name,
+      accountCountry: row.country,
+      previousAccountVerificationId: consumed?.verificationId ?? null,
+      requirePreviousAccountVerification: true,
+      identityReauthenticatedAt: consumed?.verifiedAt ?? null,
+      pendingReview: requiresPreviousVerification,
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
     });
-    return {
-      ...safe,
-      payout_status: protection.payoutStatus,
-      destination_change: {
-        change_uid: protection.changeUid,
-        change_type: protection.changeType,
-        status: protection.change.status,
-        requires_identity_verification: protection.requiresIdentityVerification,
-        requires_ownership_verification: protection.requiresOwnershipVerification,
-        requires_reviewer: protection.requiresReviewer,
-        risk_level: protection.risk.level ?? protection.change.risk_level,
-        risk_flags: protection.risk.flags ?? [],
-        case_ref: protection.change.case_ref,
-        reused_open_case: protection.reused,
-      },
-    };
+    return { safe, protection };
   });
+  return {
+    ...safe,
+    payout_status: protection.payoutStatus,
+    message: protection.payoutStatus === 'PENDING_REVIEW' || protection.payoutStatus === 'PENDING_SECURITY_REVIEW' || protection.payoutStatus === 'VERIFICATION_REQUIRED'
+      ? PAYOUT_CHANGE_PENDING_MESSAGE
+      : protection.payoutStatus === 'VERIFIED'
+        ? 'Bank beneficiary verified by the selected payout provider.'
+        : previousContext.message,
+    previousAccount: previousContext.previousAccount,
+    destination_change: {
+      change_uid: protection.changeUid,
+      change_type: protection.changeType,
+      status: protection.change.status,
+      requires_identity_verification: protection.requiresIdentityVerification,
+      requires_ownership_verification: protection.requiresOwnershipVerification,
+      requires_reviewer: protection.requiresReviewer,
+      risk_level: protection.risk.level ?? protection.change.risk_level,
+      risk_flags: protection.risk.flags ?? [],
+      case_ref: protection.change.case_ref,
+      reused_open_case: protection.reused,
+    },
+  };
 }
 
 export async function listMyBankAccounts(userId: number) {
@@ -333,7 +475,10 @@ export async function listMyBankAccounts(userId: number) {
         created_at: true,
       },
     });
-    return rows;
+    return rows.map((row) => ({
+      ...row,
+      masked_account_number: safeBankAccountMask(row.masked_account_number),
+    }));
   });
 }
 

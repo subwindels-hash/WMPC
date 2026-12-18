@@ -15,6 +15,7 @@ import * as identity from '../services/identitySecurity/customerIdentity.service
 import * as pins from '../services/identitySecurity/securityPin.service.js';
 import * as stepUp from '../services/identitySecurity/stepUp.service.js';
 import * as destinations from '../services/identitySecurity/payoutProtection.service.js';
+import * as previousAccount from '../services/identitySecurity/payoutAccountChange.service.js';
 import { stripSecrets } from '../services/identitySecurity/crypto.js';
 import * as withdrawals from '../services/giftCardTrading/withdrawal.service.js';
 import { successResponse } from '../utils/response.js';
@@ -171,7 +172,7 @@ export async function mySecurityStatus(req: Request, res: Response, next: NextFu
       payouts: {
         destinations: accounts,
         openDestinationChanges: changes.filter((c) =>
-          ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'].includes(c.status)),
+          ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'].includes(c.status)),
         securityHold: activeHold
           ? { holdUid: activeHold.hold_uid, reason: activeHold.reason_code, since: activeHold.created_at }
           : null,
@@ -182,6 +183,46 @@ export async function mySecurityStatus(req: Request, res: Response, next: NextFu
 
 // ---- Payout destination changes -------------------------------------
 
+function accountTypeFromRequest(value: unknown): 'CUSTOMER' | 'VENDOR' {
+  if (value === undefined || value === null || value === '') return 'CUSTOMER';
+  if (value === 'CUSTOMER' || value === 'VENDOR') return value;
+  throw createError(400, 'INVALID_ACCOUNT_TYPE', 'Account type must be CUSTOMER or VENDOR');
+}
+
+export async function myPreviousPayoutAccount(req: Request, res: Response, next: NextFunction) {
+  try {
+    const accountType = accountTypeFromRequest(req.query.accountType);
+    successResponse(res, stripSecrets(await previousAccount.getPreviousAccountChangeContext(userId(req), accountType)));
+  } catch (error) { next(error); }
+}
+
+export async function verifyMyPreviousPayoutAccount(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({
+      accountType: z.enum(['CUSTOMER', 'VENDOR']).optional(),
+      previousAccountNumber: z.string().min(1).max(128),
+      stepUpToken: z.string().min(1).max(2048).optional().nullable(),
+    }).strict().parse(req.body ?? {});
+    const result = await previousAccount.verifyPreviousPayoutAccount({
+      userId: userId(req),
+      accountType: accountTypeFromRequest(body.accountType),
+      previousAccountNumber: body.previousAccountNumber,
+      stepUpToken: body.stepUpToken ?? stepUpToken(req),
+      ipAddress: req.ip ?? null,
+      userAgent: req.header('user-agent') ?? null,
+    });
+    const safe = stripSecrets({
+      verificationId: result.verificationId,
+      expiresAt: result.expiresAt,
+      previousAccount: result.previousAccount,
+    });
+    // This is the one intentional token-return boundary. stripSecrets redacts
+    // token-like keys generally, but the owner needs this single-use grant to
+    // submit the subsequent destination change. It is stored only as a hash.
+    successResponse(res, { ...safe, verificationToken: result.token });
+  } catch (error) { next(error); }
+}
+
 export async function myDestinationChanges(req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, stripSecrets(await destinations.listMyDestinationChanges(userId(req))));
@@ -190,10 +231,7 @@ export async function myDestinationChanges(req: Request, res: Response, next: Ne
 
 export async function myDestinationChange(req: Request, res: Response, next: NextFunction) {
   try {
-    const change = await destinations.getDestinationChange(String(req.params.changeUid));
-    if (change.userId !== userId(req)) {
-      throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
-    }
+    const change = await destinations.getDestinationChange(String(req.params.changeUid), userId(req));
     successResponse(res, stripSecrets(change));
   } catch (error) { next(error); }
 }

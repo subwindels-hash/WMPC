@@ -36,6 +36,18 @@ const stepUpLimiter = rateLimit({
   keyGenerator: (req) => (req.user?.userId ? `stepup:${req.user.userId}` : `stepup:${req.ip ?? 'unknown'}`),
 });
 
+const previousAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.PREVIOUS_ACCOUNT_RATE_LIMIT_MAX) || 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: { code: 'PREVIOUS_ACCOUNT_RATE_LIMIT', message: 'Too many verification attempts. Please try again later.' },
+  },
+  keyGenerator: (req) => (req.user?.userId ? `previous-account:${req.user.userId}` : `previous-account:${req.ip ?? 'unknown'}`),
+});
+
 const router = Router();
 router.use(authenticate);
 
@@ -51,6 +63,11 @@ router.post('/step-up', stepUpLimiter, c.issueStepUp);
 router.get('/pin', pinLimiter, c.myPinStatus);
 router.post('/pin/reveal', pinLimiter, c.revealMyPin);
 router.post('/pin/verify', pinLimiter, c.verifyMyPin);
+
+// Previous destination is revealed only as a masked hint. The full value is
+// accepted by this single endpoint for protected, server-side comparison.
+router.get('/previous-payout-account', c.myPreviousPayoutAccount);
+router.post('/previous-payout-account/verify', previousAccountLimiter, c.verifyMyPreviousPayoutAccount);
 
 // Payout destination verification (owner side).
 router.get('/payout-destinations', c.myDestinationChanges);

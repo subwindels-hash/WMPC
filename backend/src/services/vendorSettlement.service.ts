@@ -16,6 +16,22 @@ import { featureEnabled, FEATURE_KEYS } from './platformFeatureControl.service.j
 import { settlementCategoryKey } from './platformFeatureControl.catalog.js';
 import { listProviderAccounts, listHealth } from './paymentIntentEngine.service.js';
 import crypto from 'crypto';
+import {
+  computeBankAccountHash,
+  encryptSensitivePayload,
+  maskBankAccountNumber,
+} from './giftCardTrading/securityCrypto.js';
+import { getPayoutAdapter, type PayoutGatewayCode } from './giftCardTrading/payoutAdapter.js';
+import {
+  assertPreviousAccountVerification,
+  consumePreviousAccountVerification,
+  getPreviousAccountChangeContext,
+  PAYOUT_CHANGE_PENDING_MESSAGE,
+  PREVIOUS_ACCOUNT_SECURITY_MESSAGE,
+  verifyPreviousPayoutAccount,
+} from './identitySecurity/payoutAccountChange.service.js';
+import { recordVendorDestinationChange } from './identitySecurity/payoutProtection.service.js';
+import { resolveVendorAccountNumber, vendorAccountHasPayoutDetails, vendorAccountMask, vendorBankCode } from './vendorAccount.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -251,9 +267,9 @@ async function runWithSettlementAccountScope<
     if (ambient.userId != null && input.vendorId !== ambient.userId) {
       throw createError(403, 'FORBIDDEN', 'Vendors can only manage their own settlement account');
     }
-    if (input.verificationStatus && input.verificationStatus !== 'PENDING') {
-      throw createError(403, 'FORBIDDEN', 'Vendors cannot self-verify settlement accounts');
-    }
+  }
+  if (input.verificationStatus && input.verificationStatus !== 'PENDING') {
+    throw createError(403, 'PROVIDER_VERIFICATION_REQUIRED', 'Settlement accounts can only be verified through provider verification and security review');
   }
   const refs = await withFreshTenantContext(settlementPlatformContext(), async (idtx) => {
     const vendor = await idtx.user.findUnique({ where: { id: input.vendorId }, select: { id: true, tenant_id: true } });
@@ -400,17 +416,434 @@ async function runWithBatchCreateScope<
   return runInScopedSettlementTenant(resolvedTenantId, () => fn({ ...input, tenantId: resolvedTenantId }));
 }
 
-export async function upsertSettlementAccount(input: { vendorId: number; tenantId?: number; legalBusinessName: string; settlementCurrency?: string; bankCountry?: string; bankName?: string; bankAccountIdentifier?: string; accountHolderName?: string; providerConnection?: string; verificationStatus?: string }) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return runWithSettlementAccountScope(input, async (input) =>
-  withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
-  const prisma = dbtx;
+type VendorAccountRecord = {
+  bank_account_identifier?: string | null;
+  encrypted_account_number?: string | null;
+  account_number_hash?: string | null;
+  masked_account_number?: string | null;
+  [key: string]: unknown;
+};
 
-  const existing = await prisma.vendorSettlementAccount.findUnique({ where: { vendor_id: input.vendorId } });
-  if (existing) return prisma.vendorSettlementAccount.update({ where: { id: existing.id }, data: { legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? existing.settlement_currency, bank_country: input.bankCountry ?? existing.bank_country, bank_name: input.bankName ?? existing.bank_name, bank_account_identifier: input.bankAccountIdentifier ?? existing.bank_account_identifier, account_holder_name: input.accountHolderName ?? existing.account_holder_name, provider_connection: input.providerConnection ?? existing.provider_connection, verification_status: input.verificationStatus ?? existing.verification_status } });
-  return prisma.vendorSettlementAccount.create({ data: withTenantId({ vendor_id: input.vendorId, tenant_id: input.tenantId, legal_business_name: input.legalBusinessName, settlement_currency: input.settlementCurrency ?? 'NGN', bank_country: input.bankCountry, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, provider_connection: input.providerConnection, verification_status: input.verificationStatus ?? 'PENDING' }) });
-  }));}
+/** API boundary for vendor bank rows. Raw identifiers never leave the service. */
+export function vendorSettlementAccountView<T extends VendorAccountRecord>(row: T) {
+  const {
+    bank_account_identifier: _rawIdentifier,
+    encrypted_account_number: _encrypted,
+    account_number_hash: _hash,
+    // Provider connection JSON is an internal routing credential/configuration
+    // blob, not a safe API field; callers receive the explicit bank code/name.
+    provider_connection: _providerConnection,
+    recipient_code: _recipientCode,
+    ...safe
+  } = row;
+  return { ...safe, masked_account_number: vendorAccountMask(row) };
+}
+
+function vendorGatewayFromConnection(connection?: string | null): PayoutGatewayCode | null {
+  if (!connection) return null;
+  try {
+    const value = JSON.parse(connection) as { gateway?: unknown; provider?: unknown };
+    const gateway = String(value.gateway ?? value.provider ?? '').toUpperCase();
+    return gateway === 'PAYSTACK' || gateway === 'FLUTTERWAVE' ? gateway : null;
+  } catch {
+    return null;
+  }
+}
+
+export type VendorSettlementAccountInput = {
+  vendorId: number;
+  tenantId?: number;
+  legalBusinessName: string;
+  settlementCurrency?: string;
+  bankCountry?: string;
+  bankName?: string;
+  bankCode?: string;
+  bankAccountIdentifier?: string;
+  accountHolderName?: string;
+  providerConnection?: string;
+  verificationStatus?: string;
+  gateway?: PayoutGatewayCode;
+  previousAccountNumber?: string;
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+};
+
+export type VendorSettlementUpsertResult = Record<string, unknown> & {
+  masked_account_number?: string | null;
+  payout_status?: string;
+  message?: string;
+  previousAccount?: unknown;
+  active_account?: unknown;
+  destination_change?: {
+    change_uid: string;
+    change_type: string;
+    status: string;
+    requires_identity_verification: boolean;
+    requires_ownership_verification: boolean;
+    requires_reviewer: boolean;
+    case_ref: string;
+    reused_open_case: boolean;
+  };
+};
+
+export async function upsertSettlementAccount(
+  input: VendorSettlementAccountInput,
+): Promise<VendorSettlementUpsertResult> {
+  return upsertSettlementAccountWithRetry(input, true);
+}
+
+async function upsertSettlementAccountWithRetry(
+  input: VendorSettlementAccountInput,
+  retryOnReviewRace: boolean,
+): Promise<VendorSettlementUpsertResult> {
+  return runWithSettlementAccountScope(input, async (scoped) => {
+    const existing = await withFreshTenantContext(settlementPlatformContext(), (tx) =>
+      tx.vendorSettlementAccount.findUnique({ where: { vendor_id: scoped.vendorId } }),
+    );
+    const hasBankInput = scoped.bankAccountIdentifier !== undefined
+      || scoped.bankName !== undefined
+      || scoped.bankCode !== undefined
+      || scoped.bankCountry !== undefined
+      || scoped.accountHolderName !== undefined
+      || scoped.providerConnection !== undefined;
+
+    // A retry is resolved before asking for another previous-account grant.
+    // The open case and its exact pending row are returned without writing,
+    // notifying, or consuming anything again. A different destination cannot
+    // be silently substituted while that review is still open.
+    if (hasBankInput || !existing || !existing.is_active) {
+      const openReview = await withFreshTenantContext(settlementPlatformContext(), async (tx) => {
+        const change = await tx.payoutDestinationChange.findFirst({
+          where: {
+            user_id: scoped.vendorId,
+            account_type: 'VENDOR',
+            status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+          },
+          orderBy: { id: 'desc' },
+        });
+        if (!change) return null;
+        const pending = change.account_id
+          ? await tx.vendorPayoutAccount.findFirst({
+              where: { id: change.account_id, vendor_id: scoped.vendorId },
+            })
+          : null;
+        return { change, pending };
+      });
+      if (openReview) {
+        const { change, pending } = openReview;
+        const pendingNumber = pending ? resolveVendorAccountNumber(pending) : null;
+        if (!pending || pending.payout_status !== 'PENDING_REVIEW' || !pendingNumber) {
+          throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The open vendor review no longer has a valid pending destination');
+        }
+        const submittedNumber = scoped.bankAccountIdentifier?.replace(/\s+/g, '') ?? null;
+        if (submittedNumber && submittedNumber !== pendingNumber) {
+          throw createError(409, 'VENDOR_REVIEW_IN_PROGRESS', 'A different payout destination is already pending security review. Wait for the review to finish before submitting another account.');
+        }
+        return {
+          ...vendorSettlementAccountView(pending),
+          payout_status: pending.payout_status,
+          message: PAYOUT_CHANGE_PENDING_MESSAGE,
+          previousAccount: null,
+          active_account: existing?.is_active && existing.verification_status === 'VERIFIED'
+            ? vendorSettlementAccountView(existing)
+            : null,
+          destination_change: {
+            change_uid: change.change_uid,
+            change_type: change.change_type,
+            status: change.status,
+            requires_identity_verification: change.identity_reauthenticated_at == null,
+            requires_ownership_verification: change.ownership_verified_at == null,
+            requires_reviewer: true,
+            case_ref: change.case_ref,
+            reused_open_case: true,
+          },
+        };
+      }
+    }
+
+    // First registration follows the same fail-closed review boundary as a
+    // later change. The legacy row remains an inactive draft until the exact
+    // pending row is approved; neither row is payout-eligible before then.
+    // A rejected/inactive draft is reusable; an active unverified row is not.
+    const reusableFirstDraft = Boolean(
+      existing && !existing.is_active && existing.verification_status !== 'VERIFIED',
+    );
+    try {
+    if (!existing || reusableFirstDraft) {
+      const clean = scoped.bankAccountIdentifier?.replace(/\s+/g, '') ?? '';
+      const bankName = scoped.bankName?.trim();
+      const accountHolderName = scoped.accountHolderName?.trim();
+      const legalBusinessName = scoped.legalBusinessName.trim();
+      if (!clean || !bankName || !accountHolderName || !legalBusinessName) {
+        throw createError(400, 'PAYOUT_DETAILS_REQUIRED', 'Legal business name, bank name, account holder and account number are required');
+      }
+      if (!/^\d{10}$/.test(clean)) {
+        throw createError(400, 'INVALID_ACCOUNT_NUMBER', 'Nigerian bank account numbers must contain exactly 10 digits');
+      }
+      const bankCode = vendorBankCode(scoped.providerConnection ?? null, scoped.bankCode?.trim() || null);
+      if (bankCode === 'VENDOR') {
+        throw createError(400, 'BANK_CODE_REQUIRED', 'Choose the bank code for the new destination');
+      }
+      const gateway = scoped.gateway;
+      if (!gateway) {
+        throw createError(400, 'PAYOUT_GATEWAY_REQUIRED', 'Choose a supported payout provider to verify the new destination');
+      }
+      const verified = await getPayoutAdapter(gateway).verifyBankAccount(bankCode, bankName, clean);
+      if (verified.accountNumber !== clean || !verified.accountName.trim()) {
+        throw createError(502, 'BANK_VERIFICATION_INCONSISTENT', 'The payout provider did not confirm the submitted beneficiary details');
+      }
+      const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normalize(accountHolderName) !== normalize(verified.accountName)) {
+        throw createError(400, 'BANK_HOLDER_MISMATCH', 'The account holder name does not match the bank verification result');
+      }
+      const fingerprint = computeBankAccountHash(bankCode, clean);
+      const encrypted = encryptSensitivePayload({ accountNumber: clean });
+      const now = new Date();
+      const providerConnection = scoped.providerConnection ?? JSON.stringify({ gateway });
+      const { pending, protection } = await withTenantContext(
+        getServiceContext('vendorSettlement.service', { tenantId: scoped.tenantId ?? null }),
+        async (tx) => {
+          const draftData = withTenantId({
+            vendor_id: scoped.vendorId,
+            tenant_id: scoped.tenantId,
+            legal_business_name: legalBusinessName,
+            settlement_currency: scoped.settlementCurrency ?? 'NGN',
+            bank_country: scoped.bankCountry ?? 'NG',
+            bank_name: verified.bankName,
+            bank_code: bankCode,
+            bank_account_identifier: null,
+            account_number_hash: fingerprint,
+            encrypted_account_number: encrypted,
+            masked_account_number: maskBankAccountNumber(clean),
+            account_holder_name: verified.accountName,
+            provider_connection: providerConnection,
+            verification_status: 'PENDING',
+            is_active: false,
+          });
+          // The inactive draft has a unique vendor_id. An atomic upsert lets
+          // concurrent first registrations reach the owner review lock instead
+          // of leaking a Prisma unique-constraint error to one retry.
+          await tx.vendorSettlementAccount.upsert({
+            where: { vendor_id: scoped.vendorId },
+            create: draftData,
+            update: draftData,
+          });
+          const pending = await tx.vendorPayoutAccount.create({
+            data: withTenantId({
+              vendor_id: scoped.vendorId,
+              tenant_id: scoped.tenantId,
+              bank_code: bankCode,
+              bank_name: verified.bankName,
+              bank_country: scoped.bankCountry ?? 'NG',
+              account_number_hash: fingerprint,
+              encrypted_account_number: encrypted,
+              masked_account_number: maskBankAccountNumber(clean),
+              account_holder_name: verified.accountName,
+              verification_provider: gateway,
+              verification_status: 'VERIFIED',
+              payout_status: 'PENDING_REVIEW',
+              recipient_code: verified.recipientCode ?? null,
+              is_active: false,
+              verified_at: now,
+            }),
+          });
+          const protection = await recordVendorDestinationChange({
+            vendorId: scoped.vendorId,
+            tenantId: scoped.tenantId ?? null,
+            pendingAccountId: pending.id,
+            gateway,
+            legalBusinessName,
+            previousAccountVerificationId: null,
+            ipAddress: scoped.ipAddress,
+            userAgent: scoped.userAgent,
+          });
+          return { pending, protection };
+        },
+      );
+      return {
+        ...vendorSettlementAccountView(pending),
+        payout_status: protection.payoutStatus,
+        message: PAYOUT_CHANGE_PENDING_MESSAGE,
+        previousAccount: null,
+        active_account: null,
+        destination_change: {
+          change_uid: protection.changeUid,
+          change_type: protection.changeType,
+          status: protection.change.status,
+          requires_identity_verification: protection.requiresIdentityVerification,
+          requires_ownership_verification: protection.requiresOwnershipVerification,
+          requires_reviewer: protection.requiresReviewer,
+          case_ref: protection.change.case_ref,
+          reused_open_case: protection.reused,
+        },
+      };
+    }
+    } catch (error) {
+      // A concurrent first registration can win the owner review lock after
+      // this request's initial replay check. Retry once so the normal replay
+      // path returns the same open case for an identical submission, or rejects
+      // a different destination. No other failure is hidden by this retry.
+      if (retryOnReviewRace && (error as { code?: unknown })?.code === 'VENDOR_REVIEW_IN_PROGRESS') {
+        return upsertSettlementAccountWithRetry(input, false);
+      }
+      throw error;
+    }
+
+    if (existing && (existing.is_active !== true || existing.verification_status !== 'VERIFIED')) {
+      throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The current vendor destination is not active and provider-verified');
+    }
+    if (!hasBankInput) {
+      const row = await withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: scoped.tenantId ?? null }), (tx) =>
+        tx.vendorSettlementAccount.update({
+          where: { id: existing.id },
+          data: {
+            legal_business_name: scoped.legalBusinessName,
+            settlement_currency: scoped.settlementCurrency ?? existing.settlement_currency,
+            provider_connection: scoped.providerConnection ?? existing.provider_connection,
+          },
+        }),
+      );
+      return vendorSettlementAccountView(row);
+    }
+
+    const clean = scoped.bankAccountIdentifier?.replace(/\s+/g, '') ?? null;
+    if (!clean) throw createError(400, 'INVALID_ACCOUNT_NUMBER', 'Enter the new bank account number or provider token');
+    if (clean.length < 6 || clean.length > 64 || !/^[A-Za-z0-9_-]+$/.test(clean)) {
+      throw createError(400, 'INVALID_ACCOUNT_NUMBER', 'Enter a valid bank account number or provider token');
+    }
+    const bankCode = vendorBankCode(
+      scoped.providerConnection ?? existing.provider_connection,
+      scoped.bankCode?.trim() || null,
+      existing.bank_code,
+    );
+    const bankName = scoped.bankName?.trim() || existing.bank_name || 'Registered bank';
+    const holderName = scoped.accountHolderName?.trim();
+    if (!holderName) throw createError(400, 'ACCOUNT_HOLDER_REQUIRED', 'Enter the new account holder name');
+
+    // Re-submitting the unchanged destination is a profile update, not a new
+    // payout destination. Compare only inside the server.
+    const fingerprint = computeBankAccountHash(bankCode, clean);
+    const unchanged = existing.account_number_hash === fingerprint
+      || existing.bank_account_identifier === clean;
+    if (unchanged && !scoped.bankName && !scoped.accountHolderName && !scoped.bankCountry) {
+      const row = await withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: scoped.tenantId ?? null }), (tx) =>
+        tx.vendorSettlementAccount.update({
+          where: { id: existing.id },
+          data: { legal_business_name: scoped.legalBusinessName, settlement_currency: scoped.settlementCurrency ?? existing.settlement_currency },
+        }),
+      );
+      return vendorSettlementAccountView(row);
+    }
+
+    const previousContext = await getPreviousAccountChangeContext(scoped.vendorId, 'VENDOR');
+    let verificationToken = scoped.previousAccountVerificationToken ?? null;
+    if (!verificationToken && scoped.previousAccountNumber) {
+      const grant = await verifyPreviousPayoutAccount({
+        userId: scoped.vendorId,
+        accountType: 'VENDOR',
+        previousAccountNumber: scoped.previousAccountNumber,
+        stepUpToken: scoped.stepUpToken,
+        ipAddress: scoped.ipAddress,
+        userAgent: scoped.userAgent,
+      });
+      verificationToken = grant.token;
+    }
+    if (!verificationToken) {
+      throw createError(403, 'PREVIOUS_ACCOUNT_VERIFICATION_REQUIRED', PREVIOUS_ACCOUNT_SECURITY_MESSAGE);
+    }
+    await assertPreviousAccountVerification({ userId: scoped.vendorId, accountType: 'VENDOR', token: verificationToken });
+
+    const gateway = scoped.gateway ?? vendorGatewayFromConnection(scoped.providerConnection ?? existing.provider_connection);
+    if (!gateway) {
+      throw createError(400, 'PAYOUT_GATEWAY_REQUIRED', 'Choose a supported payout provider to verify the new destination');
+    }
+    let verificationStatus = 'PENDING';
+    let recipientCode: string | null = null;
+    let verifiedHolderName = holderName;
+    if (gateway) {
+      if (!/^\d{10}$/.test(clean)) {
+        throw createError(400, 'INVALID_ACCOUNT_NUMBER', 'Nigerian bank account numbers must contain exactly 10 digits');
+      }
+      const verified = await getPayoutAdapter(gateway).verifyBankAccount(bankCode, bankName, clean);
+      if (verified.accountNumber !== clean || !verified.accountName.trim()) {
+        throw createError(502, 'BANK_VERIFICATION_INCONSISTENT', 'The payout provider did not confirm the submitted beneficiary details');
+      }
+      const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normalize(verifiedHolderName) !== normalize(verified.accountName)) {
+        throw createError(400, 'BANK_HOLDER_MISMATCH', 'The account holder name does not match the bank verification result');
+      }
+      verifiedHolderName = verified.accountName;
+      recipientCode = verified.recipientCode ?? null;
+      verificationStatus = 'VERIFIED';
+    }
+
+    const encrypted = encryptSensitivePayload({ accountNumber: clean });
+    // Keep the pending destination and its review case in the same transaction;
+    // a failed review write must not leave an orphaned payout account.
+    const { pending, protection } = await withTenantContext(
+      getServiceContext('vendorSettlement.service', { tenantId: scoped.tenantId ?? null }),
+      async (tx) => {
+        // Consume in the same transaction as the pending row and review. If
+        // either write fails, the grant remains valid for an identical retry.
+        const consumed = await consumePreviousAccountVerification({
+          userId: scoped.vendorId,
+          accountType: 'VENDOR',
+          token: verificationToken,
+        });
+        const pending = await tx.vendorPayoutAccount.create({
+          data: withTenantId({
+            vendor_id: scoped.vendorId,
+            tenant_id: scoped.tenantId ?? existing.tenant_id,
+            bank_code: bankCode === 'VENDOR' ? null : bankCode,
+            bank_name: bankName,
+            bank_country: scoped.bankCountry ?? existing.bank_country ?? 'NG',
+            account_number_hash: fingerprint,
+            encrypted_account_number: encrypted,
+            masked_account_number: maskBankAccountNumber(clean),
+            account_holder_name: verifiedHolderName,
+            verification_provider: gateway,
+            verification_status: verificationStatus,
+            payout_status: 'PENDING_REVIEW',
+            recipient_code: recipientCode,
+            is_active: false,
+            verified_at: verificationStatus === 'VERIFIED' ? new Date() : null,
+          }),
+        });
+        const protection = await recordVendorDestinationChange({
+          vendorId: scoped.vendorId,
+          tenantId: scoped.tenantId ?? existing.tenant_id ?? null,
+          pendingAccountId: pending.id,
+          gateway: gateway ?? 'UNCONFIGURED',
+          legalBusinessName: scoped.legalBusinessName,
+          previousAccountVerificationId: consumed.verificationId,
+          identityReauthenticatedAt: consumed.verifiedAt,
+          ipAddress: scoped.ipAddress,
+          userAgent: scoped.userAgent,
+        });
+        return { pending, protection };
+      },
+    );
+    return {
+      ...vendorSettlementAccountView(pending),
+      payout_status: protection.payoutStatus,
+      message: PAYOUT_CHANGE_PENDING_MESSAGE,
+      previousAccount: previousContext.previousAccount,
+      active_account: vendorSettlementAccountView(existing),
+      destination_change: {
+        change_uid: protection.changeUid,
+        change_type: protection.changeType,
+        status: protection.change.status,
+        requires_identity_verification: protection.requiresIdentityVerification,
+        requires_ownership_verification: protection.requiresOwnershipVerification,
+        requires_reviewer: protection.requiresReviewer,
+        case_ref: protection.change.case_ref,
+        reused_open_case: protection.reused,
+      },
+    };
+  });
+}
 
 export async function listSettlementAccounts(tenantId?: number, verificationStatus?: string) {
   const ambient = getTenantContext();
@@ -419,7 +852,7 @@ export async function listSettlementAccounts(tenantId?: number, verificationStat
   }
   const scopedTenantId = resolveScopedSettlementReadTenantId(tenantId);
   const vendorFilter = ambient?.platformRole === 'VENDOR' && ambient.userId != null ? { vendor_id: ambient.userId } : {};
-  return withTenantContext(settlementPlatformContext(), async (dbtx) =>
+  const rows = await withTenantContext(settlementPlatformContext(), async (dbtx) =>
     dbtx.vendorSettlementAccount.findMany({
       where: {
         ...vendorFilter,
@@ -429,6 +862,39 @@ export async function listSettlementAccounts(tenantId?: number, verificationStat
       orderBy: { vendor_id: 'asc' },
     }),
   );
+  return rows.map(vendorSettlementAccountView);
+}
+
+export async function listPendingVendorPayoutAccounts(vendorId: number, tenantId?: number) {
+  const ambient = getTenantContext();
+  if (ambient?.platformRole === 'VENDOR' && ambient.userId != null && ambient.userId !== vendorId) {
+    throw createError(403, 'FORBIDDEN', 'Vendors can only view their own pending payout accounts');
+  }
+  if (ambient?.platformRole === 'CUSTOMER') throw createError(403, 'FORBIDDEN', 'Customers cannot view vendor payout accounts');
+  const requestedTenantId = resolveScopedSettlementReadTenantId(tenantId);
+  const rows = await withFreshTenantContext(settlementPlatformContext(), async (tx) => {
+    const vendor = await tx.user.findUnique({ where: { id: vendorId }, select: { tenant_id: true } });
+    if (!vendor) throw createError(404, 'VENDOR_NOT_FOUND', 'Vendor not found');
+    const candidateTenants = [
+      ambient?.tenantId ?? null,
+      requestedTenantId ?? null,
+      vendor.tenant_id,
+    ].filter((value): value is number => value != null);
+    if (new Set(candidateTenants).size > 1) {
+      throw createError(403, 'TENANT_MISMATCH', 'Vendor and request tenant do not match');
+    }
+    const resolvedTenantId = candidateTenants[0] ?? vendor.tenant_id ?? null;
+    return tx.vendorPayoutAccount.findMany({
+      where: {
+        vendor_id: vendorId,
+        payout_status: { in: ['PENDING_REVIEW', 'PENDING_SECURITY_REVIEW', 'VERIFICATION_REQUIRED'] },
+        ...(resolvedTenantId != null ? { tenant_id: resolvedTenantId } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
+  });
+  return rows.map(vendorSettlementAccountView);
 }
 
 export async function upsertSettlementRule(input: { tenantId?: number; vendorCategory: string; productType?: string; settlementDelayDays?: number; settlementTrigger?: string; minSettlementAmount?: number; maxSettlementAmount?: number; settlementFrequency?: string; holdingPeriodDays?: number; riskBasedHold?: boolean; disputeHold?: boolean; refundHold?: boolean; manualReviewRequired?: boolean }) {
@@ -552,7 +1018,7 @@ async function deriveEligibilityFlags(
     no_compliance_hold: false, // no authoritative source — requires explicit confirmation
     vendor_active: vendorUser?.account_status === 'ACTIVE',
     bank_verified: account?.verification_status === 'VERIFIED',
-    payout_valid: Boolean(account?.is_active && account?.bank_account_identifier && account?.account_holder_name),
+    payout_valid: Boolean(account?.is_active && vendorAccountHasPayoutDetails(account)),
     taxes_calculated: false, // no authoritative source — requires explicit confirmation
     ledger_balanced: Boolean(wallet && !wallet.is_frozen && Number(wallet.balance) >= Number(s.net_amount)),
     amount_positive: Number(s.net_amount) > 0,

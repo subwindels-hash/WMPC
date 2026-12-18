@@ -222,11 +222,12 @@ model SupportVerificationChallenge {
   channel            String    @default("EMAIL") // EMAIL|SMS
   destination_masked String    @map("destination_masked")
   code_hmac          String    @map("code_hmac")
-  status             String    @default("PENDING") // PENDING|VERIFIED|FAILED|EXPIRED|CANCELLED
+  status             String    @default("PENDING") // PENDING|VERIFIED|CONSUMED|FAILED|EXPIRED|CANCELLED
   attempts           Int       @default(0)
   max_attempts       Int       @default(5) @map("max_attempts")
   expires_at         DateTime  @map("expires_at")
   verified_at        DateTime? @map("verified_at")
+  consumed_at        DateTime? @map("consumed_at")
   created_at         DateTime  @default(now()) @map("created_at")
   updated_at         DateTime  @updatedAt @map("updated_at")
 
@@ -242,6 +243,7 @@ model SupportAccessSession {
   admin_id                Int       @map("admin_id")
   admin_role              String    @map("admin_role")
   target_user_id          Int       @map("target_user_id")
+  verification_challenge_id Int?    @map("verification_challenge_id")
   case_ref                String    @map("case_ref")
   reason                  String
   scope                   Json?
@@ -259,10 +261,38 @@ model SupportAccessSession {
   created_at              DateTime  @default(now()) @map("created_at")
   updated_at              DateTime  @updatedAt @map("updated_at")
 
+  @@unique([verification_challenge_id])
   @@index([admin_id, status])
   @@index([target_user_id, status])
   @@index([expires_at])
   @@map("support_access_sessions")
+}
+
+model PayoutAccountChangeVerification {
+  id                     Int       @id @default(autoincrement())
+  tenant_id              Int?      @map("tenant_id")
+  user_id                Int       @map("user_id")
+  account_type           String    @map("account_type") // CUSTOMER|VENDOR
+  previous_account_id    Int       @map("previous_account_id")
+  status                 String    @default("PENDING") @map("status") // PENDING|VERIFIED|CONSUMED|LOCKED|EXPIRED
+  failed_attempts        Int       @default(0) @map("failed_attempts")
+  locked_until           DateTime? @map("locked_until")
+  last_failed_at         DateTime? @map("last_failed_at")
+  verified_at            DateTime? @map("verified_at")
+  consumed_at            DateTime? @map("consumed_at")
+  expires_at             DateTime  @map("expires_at")
+  // Only a keyed hash of the single-use grant is stored. The plaintext grant
+  // is returned once to the owner and is never written to logs or audit rows.
+  token_hash             String?   @unique @map("token_hash")
+  request_ip_address     String?   @map("request_ip_address")
+  verified_ip_address    String?   @map("verified_ip_address")
+  created_at             DateTime  @default(now()) @map("created_at")
+  updated_at             DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, account_type, previous_account_id, created_at])
+  @@index([status, expires_at])
+  @@index([tenant_id])
+  @@map("payout_account_change_verifications")
 }
 
 model PayoutDestinationChange {
@@ -275,6 +305,7 @@ model PayoutDestinationChange {
   account_type                  String    @default("CUSTOMER") @map("account_type") // CUSTOMER|VENDOR
   change_type                   String    @map("change_type") // FIRST_DESTINATION|DESTINATION_CHANGE
   previous_account_id           Int?      @map("previous_account_id")
+  previous_account_verification_id Int?   @map("previous_account_verification_id")
   previous_bank_name            String?   @map("previous_bank_name")
   previous_masked_account       String?   @map("previous_masked_account")
   new_bank_code                 String    @map("new_bank_code")

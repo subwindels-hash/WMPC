@@ -303,10 +303,13 @@ export async function getCommissionSummary(): Promise<CommissionSummary | null> 
 export interface SettlementAccount {
   id: number;
   bank_name?: string;
-  account_name?: string;
-  account_number?: string;
+  masked_account_number?: string;
+  account_holder_name?: string;
   currency?: string;
   status?: string;
+  verification_status?: string;
+  payout_status?: string;
+  is_active?: boolean;
 }
 
 export interface Settlement {
@@ -351,11 +354,24 @@ export async function listSettlementAccounts(): Promise<SettlementAccount[]> {
   return Array.isArray(data) ? data : (data?.items ?? []);
 }
 
+export async function listPendingSettlementAccounts(): Promise<SettlementAccount[]> {
+  const data = await getData<
+    SettlementAccount[] | { items?: SettlementAccount[] }
+  >("/vendor-settlements/accounts/pending");
+  return Array.isArray(data) ? data : (data?.items ?? []);
+}
+
 export async function createSettlementAccount(input: {
+  vendorId: number;
+  legalBusinessName: string;
   bankName: string;
-  accountName: string;
-  accountNumber: string;
-  currency?: string;
+  bankCode: string;
+  bankAccountIdentifier: string;
+  accountHolderName: string;
+  gateway: "PAYSTACK" | "FLUTTERWAVE";
+  settlementCurrency?: string;
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
 }): Promise<SettlementAccount> {
   return postData<SettlementAccount>("/vendor-settlements/accounts", input);
 }
@@ -455,17 +471,18 @@ export async function endStream(id: number): Promise<VendorLiveStream> {
 /* ---------------- Onboarding ---------------- */
 
 export interface VendorOnboardingState {
-  storeConfigured?: boolean;
-  paymentConfigured?: boolean;
-  firstProduct?: boolean;
-  completed?: boolean;
+  status?: "IN_PROGRESS" | "COMPLETED";
+  current_step?: string;
+  completed_steps?: string[];
+  progress_pct?: number;
+  steps?: {
+    id: string;
+    label: string;
+    complete: boolean;
+    href: string;
+  }[];
   storeName?: string;
   vendorType?: string;
-  payment?: {
-    bankName?: string;
-    accountHolderName?: string;
-    bankAccountIdentifier?: string;
-  } | null;
   [key: string]: unknown;
 }
 
@@ -480,14 +497,14 @@ export async function getVendorOnboarding(): Promise<VendorOnboardingState | nul
 export async function saveOnboardingPayment(input: {
   legalBusinessName: string;
   bankName: string;
+  bankCode: string;
   bankAccountIdentifier: string;
   accountHolderName: string;
+  gateway: "PAYSTACK" | "FLUTTERWAVE";
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
 }): Promise<VendorOnboardingState> {
   return putData<VendorOnboardingState>("/creator/onboarding/payment", input);
-}
-
-export async function completeOnboarding(): Promise<VendorOnboardingState> {
-  return postData<VendorOnboardingState>("/creator/onboarding/complete", {});
 }
 
 /* ---------------- Kitchen (food vendors) ---------------- */

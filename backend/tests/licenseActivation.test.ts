@@ -2171,7 +2171,10 @@ describe.skipIf(process.env.WMPC_ACTIVATION_DB_TESTS !== '1')('activation API on
       const read=async(actor=f.admin,ref=reason)=>(await call(path+'/payments',undefined,actor.token,{'x-case-reason':ref})).data.recovery;
       const write=(data:object,actor=f.admin,revision=1,key=randomUUID())=>call(path+'/actions',data,actor.token,{'if-match':`"${revision}"`,'idempotency-key':key});
       const order=await withTenantContext(ctx,async tx=>{
-        await tx.user.update({where:{id:f.buyer.id},data:{email_verified:true}});
+        await tx.user.updateMany({
+          where:{id:{in:[f.buyer.id,f.other.id,f.vendor.id,f.outsider.id,f.admin.id,f.secondAdmin.id,f.reviewer.id]}},
+          data:{email_verified:true},
+        });
         return tx.order.findUniqueOrThrow({where:{id:f.orderId}});
       });
       const open={action:'RECOVERY_OPEN',reason,orderNumber:order.order_number,paidDate:order.paid_at!.toISOString().slice(0,10),currency:'NGN',total:'49.00',reviewed:true};

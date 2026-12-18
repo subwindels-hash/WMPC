@@ -22,6 +22,7 @@ import { withFreshTenantContext } from '../../config/database.js';
 import { authIdentityContext } from '../authContext.js';
 import { holdView } from './payoutProtection.service.js';
 import { supportSessionView } from './supportAccess.service.js';
+import { safeBankAccountMask } from '../giftCardTrading/securityCrypto.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -60,24 +61,87 @@ function dateWindow(filters: ReviewCenterFilters) {
   };
 }
 
+function legacyVendorPayoutStatus(verificationStatus: string) {
+  if (verificationStatus === 'VERIFIED') return 'VERIFIED';
+  if (verificationStatus === 'REJECTED') return 'RESTRICTED';
+  return 'VERIFICATION_REQUIRED';
+}
+
+/**
+ * Resolve payout-status filters against the destination row that actually owns
+ * the change. The three destination tables have independent numeric sequences;
+ * an account_id alone is not a globally unique identifier.
+ */
+async function resolvePayoutStatusChangeIds(
+  where: Prisma.PayoutDestinationChangeWhereInput,
+  payoutStatus: string,
+): Promise<number[]> {
+  return withFreshTenantContext(authIdentityContext(), async (tx) => {
+    const candidates = await tx.payoutDestinationChange.findMany({
+      where,
+      select: {
+        id: true,
+        user_id: true,
+        account_id: true,
+        account_type: true,
+        previous_account_id: true,
+      },
+    });
+    const accountIds = Array.from(new Set(
+      candidates.map((row) => row.account_id).filter((id): id is number => id != null),
+    ));
+    if (accountIds.length === 0) return [];
+
+    const [customers, pendingVendors, activeVendors] = await Promise.all([
+      tx.customerBankAccount.findMany({
+        where: { id: { in: accountIds } },
+        select: { id: true, user_id: true, payout_status: true },
+      }),
+      tx.vendorPayoutAccount.findMany({
+        where: { id: { in: accountIds } },
+        select: { id: true, vendor_id: true, payout_status: true },
+      }),
+      tx.vendorSettlementAccount.findMany({
+        where: { id: { in: accountIds } },
+        select: { id: true, vendor_id: true, verification_status: true },
+      }),
+    ]);
+    const customerById = new Map(customers.map((row) => [row.id, row]));
+    const pendingById = new Map(pendingVendors.map((row) => [row.id, row]));
+    const activeById = new Map(activeVendors.map((row) => [row.id, row]));
+
+    return candidates.filter((change) => {
+      const accountId = change.account_id;
+      const ownerId = change.user_id;
+      if (accountId == null || ownerId == null) return false;
+      if (change.account_type === 'CUSTOMER') {
+        const account = customerById.get(accountId);
+        return account?.user_id === ownerId && account.payout_status === payoutStatus;
+      }
+      if (change.account_type !== 'VENDOR') return false;
+
+      // A pending row is authoritative whenever it belongs to the change's
+      // owner. In particular, never fall through to an active row merely
+      // because the two tables happened to assign the same numeric ID.
+      const pending = pendingById.get(accountId);
+      if (pending?.vendor_id === ownerId) return pending.payout_status === payoutStatus;
+
+      // Only legacy in-place vendor changes have no separate pending row. A
+      // non-null previous_account_id denotes the separate-row flow and must
+      // fail closed if its pending row is missing or belongs to someone else.
+      if (change.previous_account_id != null) return false;
+      const active = activeById.get(accountId);
+      return active?.vendor_id === ownerId
+        && legacyVendorPayoutStatus(active.verification_status) === payoutStatus;
+    }).map((change) => change.id);
+  });
+}
+
 export async function getSecurityReviewCenter(filters: ReviewCenterFilters = {}) {
   const limit = Math.min(100, Math.max(1, filters.limit ?? 25));
   const userIds = await resolveUserScope(filters);
   const window = dateWindow(filters);
   const userFilter = userIds ? { user_id: { in: userIds } } : {};
-
-  // Payout-status filtering happens on the destination rows themselves.
-  const accountIdsForPayoutStatus = filters.payoutStatus
-    ? await withFreshTenantContext(authIdentityContext(), async (tx) =>
-        (
-          await tx.customerBankAccount.findMany({
-            where: { payout_status: filters.payoutStatus, ...(userIds ? { user_id: { in: userIds } } : {}) },
-            select: { id: true },
-            take: 500,
-          })
-        ).map((r) => r.id),
-      )
-    : null;
 
   const changeWhere: Prisma.PayoutDestinationChangeWhereInput = {
     ...(window ? { created_at: window } : {}),
@@ -85,8 +149,12 @@ export async function getSecurityReviewCenter(filters: ReviewCenterFilters = {})
     ...(filters.riskLevel ? { risk_level: filters.riskLevel } : {}),
     ...(filters.caseStatus ? { status: filters.caseStatus } : {}),
     ...(filters.accountType ? { account_type: filters.accountType } : {}),
-    ...(accountIdsForPayoutStatus ? { account_id: { in: accountIdsForPayoutStatus } } : {}),
   };
+  const payoutStatusChangeIds = filters.payoutStatus
+    ? await resolvePayoutStatusChangeIds(changeWhere, filters.payoutStatus)
+    : null;
+  if (payoutStatusChangeIds !== null) changeWhere.id = { in: payoutStatusChangeIds };
+
   const holdWhere: Prisma.PaymentHoldWhereInput = {
     ...(window ? { created_at: window } : {}),
     ...(userFilter as Prisma.PaymentHoldWhereInput),
@@ -143,7 +211,7 @@ export async function getSecurityReviewCenter(filters: ReviewCenterFilters = {})
         tx.securityAuditEvent.findMany({ orderBy: { id: 'desc' }, take: limit }),
         Promise.all([
           tx.payoutDestinationChange.count({ where: { status: 'VERIFICATION_REQUIRED' } }),
-          tx.payoutDestinationChange.count({ where: { status: 'PENDING_SECURITY_REVIEW' } }),
+          tx.payoutDestinationChange.count({ where: { status: { in: ['PENDING_SECURITY_REVIEW', 'PENDING_REVIEW'] } } }),
           tx.payoutDestinationChange.count({ where: { status: 'APPROVED' } }),
           tx.payoutDestinationChange.count({ where: { status: 'REJECTED' } }),
           tx.payoutDestinationChange.count({ where: { status: 'ESCALATED' } }),
@@ -217,10 +285,10 @@ export async function getSecurityReviewCenter(filters: ReviewCenterFilters = {})
           requiresSecondApproval: c.requires_second_approval,
           identityVerified: c.identity_reauthenticated_at != null,
           ownershipVerified: c.ownership_verified_at != null,
-          previousDestination: c.previous_masked_account
-            ? { bankName: c.previous_bank_name, maskedAccount: c.previous_masked_account }
+          previousDestination: safeBankAccountMask(c.previous_masked_account)
+            ? { bankName: c.previous_bank_name, maskedAccount: safeBankAccountMask(c.previous_masked_account)! }
             : null,
-          newDestination: { bankName: c.new_bank_name, maskedAccount: c.new_masked_account, accountName: c.new_account_name },
+          newDestination: { bankName: c.new_bank_name, maskedAccount: safeBankAccountMask(c.new_masked_account) ?? 'unknown', accountName: c.new_account_name },
           secondApproverId: c.second_approver_id,
           reviewedBy: c.reviewed_by,
           reviewedAt: c.reviewed_at,
@@ -308,6 +376,7 @@ export async function getSecurityReviewCenter(filters: ReviewCenterFilters = {})
 export const SECURITY_STATUS_LABELS = {
   VERIFICATION_REQUIRED: 'Verification Required',
   PENDING_SECURITY_REVIEW: 'Pending Security Review',
+  PENDING_REVIEW: 'Pending Review',
   DESTINATION_UNVERIFIED: 'Destination Unverified',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',

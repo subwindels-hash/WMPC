@@ -128,6 +128,18 @@ export function maskPhone(phone: string | null | undefined): string {
  * Recursively strip anything that could be a reusable secret before a value is
  * written to an audit row, a log line or an analytics event.
  */
+const SENSITIVE_ACCOUNT_KEYS = new Set([
+  'bankaccountidentifier',
+  'bankaccountnumber',
+  'accountnumber',
+  'previousaccountnumber',
+  'newaccountnumber',
+  'encryptedaccountnumber',
+  'accountnumberhash',
+  'recipientcode',
+  'providerconnection',
+]);
+
 export function stripSecrets<T>(value: T, depth = 0): T {
   if (depth > 6 || value == null) return value;
   if (Array.isArray(value)) {
@@ -136,7 +148,8 @@ export function stripSecrets<T>(value: T, depth = 0): T {
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (/pass(word|phrase)?|pin|secret|token|authorization|api[_-]?key|cvv|cvc|otp|code_hmac|pin_hmac|pin_ciphertext/i.test(k)) {
+      const normalizedKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (SENSITIVE_ACCOUNT_KEYS.has(normalizedKey) || /pass(word|phrase)?|pin|secret|token|authorization|api[_-]?key|cvv|cvc|otp|code_hmac|pin_hmac|pin_ciphertext/i.test(k)) {
         out[k] = '[REDACTED]';
         continue;
       }

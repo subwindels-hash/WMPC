@@ -6,6 +6,7 @@ const router = Router();
 router.use(authenticate);
 router.get('/dashboard', c.dashboard);
 router.post('/accounts', c.upsertAccount);
+router.get('/accounts/pending', c.listPendingAccounts);
 router.get('/accounts', c.listAccounts);
 router.post('/rules', requireRoles('ADMIN', 'SUPER_ADMIN'), c.upsertRule);
 router.get('/rules', c.listRules);

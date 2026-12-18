@@ -16,6 +16,9 @@ import {
 import { Button } from "../../components/ui/Button";
 import { Input, OptionChips } from "../../components/ui/Input";
 import { BottomSheet } from "../../components/ui/Sheet";
+import PreviousPayoutAccountVerification, {
+  type MobilePreviousPayoutAccountGrant,
+} from "../../components/payout/PreviousPayoutAccountVerification";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { usePagedList } from "../../hooks/usePagedList";
@@ -29,6 +32,7 @@ import {
   listPayoutBankAccounts,
   verifyPayment,
   withdrawFromWallet,
+  type PayoutBankAccount,
 } from "../../services/account.service";
 import { redeemGiftCardCodeToWallet } from "../../services/content.service";
 import { useAppSelector } from "../../store";
@@ -53,6 +57,11 @@ const GATEWAYS = [
   { value: "FLUTTERWAVE", label: "Flutterwave" },
 ] as const;
 
+function isPayoutEligible(account: PayoutBankAccount): boolean {
+  return account.verification_status === "VERIFIED"
+    && account.payout_status === "VERIFIED";
+}
+
 export function WalletScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -71,6 +80,11 @@ export function WalletScreen({ navigation }: Props) {
   const [selectedBankAccountId, setSelectedBankAccountId] = useState("");
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
+  const [accountFormOpen, setAccountFormOpen] = useState(false);
+  const [previousAccountGrant, setPreviousAccountGrant] =
+    useState<MobilePreviousPayoutAccountGrant | null>(null);
+  const [previousVerificationRequired, setPreviousVerificationRequired] = useState<boolean | null>(null);
+  const [previousAccountResetKey, setPreviousAccountResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -146,6 +160,12 @@ export function WalletScreen({ navigation }: Props) {
     }
   }
 
+  function resetPreviousAccount() {
+    setPreviousAccountGrant(null);
+    setPreviousVerificationRequired(null);
+    setPreviousAccountResetKey((key) => key + 1);
+  }
+
   async function verifyBankBeneficiary() {
     if (!bankCode.trim() || accountNumber.trim().length < 10) {
       setActionError("Enter a bank code and 10-digit account number");
@@ -154,17 +174,34 @@ export function WalletScreen({ navigation }: Props) {
     setBusy(true);
     setActionError(null);
     try {
+      if (previousVerificationRequired === null) {
+        setActionError("Previous payout account verification is still loading. Please try again.");
+        return;
+      }
+      if (previousVerificationRequired === true && !previousAccountGrant) {
+        setActionError("Verify your previous bank account before requesting a change");
+        return;
+      }
       const created = await addPayoutBankAccount({
         gateway,
         bankCode: bankCode.trim(),
         accountNumber: accountNumber.trim(),
         makeDefault: (payoutAccounts.data?.length ?? 0) === 0,
+        ...(previousAccountGrant ? {
+          previousAccountVerificationToken: previousAccountGrant.token,
+          stepUpToken: previousAccountGrant.stepUpToken,
+        } : {}),
       });
       setAccountNumber("");
-      setSelectedBankAccountId(String(created.id));
-      toast.success("Bank beneficiary verified");
+      setBankCode("");
+      resetPreviousAccount();
+      setAccountFormOpen(false);
+      toast.success(created.payout_status && created.payout_status !== "VERIFIED"
+        ? "New bank account submitted for security review"
+        : "Bank beneficiary verified");
       payoutAccounts.reload();
     } catch (err) {
+      resetPreviousAccount();
       setActionError(
         apiErrorMessage(err, "Could not verify the bank beneficiary"),
       );
@@ -179,12 +216,13 @@ export function WalletScreen({ navigation }: Props) {
       setActionError("Enter the amount you want to withdraw");
       return;
     }
-    const accounts = payoutAccounts.data ?? [];
+    const accounts = (payoutAccounts.data ?? []).filter(isPayoutEligible);
     const defaultAccount =
       accounts.find((a) => a.is_default) ?? accounts[0] ?? null;
-    const bankAccountId = Number(
-      selectedBankAccountId || defaultAccount?.id || 0,
+    const selectedAccount = accounts.find(
+      (account) => String(account.id) === selectedBankAccountId,
     );
+    const bankAccountId = Number(selectedAccount?.id ?? defaultAccount?.id ?? 0);
     if (!Number.isInteger(bankAccountId) || bankAccountId <= 0) {
       setActionError("Verify and select a payout bank account first");
       return;
@@ -203,6 +241,11 @@ export function WalletScreen({ navigation }: Props) {
       );
       setWithdrawOpen(false);
       setWithdrawAmount("");
+      setSelectedBankAccountId("");
+      setAccountFormOpen(false);
+      setAccountNumber("");
+      setBankCode("");
+      resetPreviousAccount();
       wallet.reload();
       transactions.reload();
     } catch (err) {
@@ -438,7 +481,13 @@ export function WalletScreen({ navigation }: Props) {
 
       <BottomSheet
         visible={withdrawOpen}
-        onClose={() => setWithdrawOpen(false)}
+        onClose={() => {
+          setWithdrawOpen(false);
+          setAccountFormOpen(false);
+          setAccountNumber("");
+          setBankCode("");
+          resetPreviousAccount();
+        }}
         title="Withdraw from wallet"
       >
         <View
@@ -467,29 +516,54 @@ export function WalletScreen({ navigation }: Props) {
               label: item.label,
             }))}
           />
-          {(payoutAccounts.data?.length ?? 0) > 0 ? (
-            <OptionChips
-              label="Verified bank beneficiary"
-              value={
-                selectedBankAccountId ||
-                String(
-                  (
-                    payoutAccounts.data?.find((a) => a.is_default) ??
-                    payoutAccounts.data?.[0]
-                  )?.id ?? "",
-                )
-              }
-              onChange={setSelectedBankAccountId}
-              options={(payoutAccounts.data ?? []).map((acct) => ({
-                value: String(acct.id),
-                label: `${acct.bank_name} · ${acct.masked_account_number}`,
-              }))}
-            />
-          ) : (
+          {payoutAccounts.data?.some(isPayoutEligible) ? (
+            <>
+              <OptionChips
+                label="Verified bank beneficiary"
+                value={
+                  selectedBankAccountId ||
+                  String(
+                    (
+                      payoutAccounts.data?.find((account) => account.is_default && isPayoutEligible(account)) ??
+                      payoutAccounts.data?.find(isPayoutEligible)
+                    )?.id ?? "",
+                  )
+                }
+                onChange={setSelectedBankAccountId}
+                  options={(payoutAccounts.data ?? []).filter(isPayoutEligible).map((acct) => ({
+                  value: String(acct.id),
+                  label: `${acct.bank_name} · ${acct.masked_account_number}`,
+                }))}
+              />
+              <Button
+                title="Add or change bank account"
+                variant="secondary"
+                onPress={() => {
+                  setAccountFormOpen(true);
+                  resetPreviousAccount();
+                }}
+                fullWidth
+              />
+            </>
+          ) : null}
+          {accountFormOpen || (payoutAccounts.data?.length ?? 0) === 0 ? (
             <View style={{ gap: spacing.sm }}>
+              {accountFormOpen && (payoutAccounts.data?.length ?? 0) > 0 ? (
+                <Button
+                  title="Cancel bank account change"
+                  variant="ghost"
+                  onPress={() => {
+                    setAccountFormOpen(false);
+                    setAccountNumber("");
+                    setBankCode("");
+                    resetPreviousAccount();
+                  }}
+                  fullWidth
+                />
+              ) : null}
               <Text style={styles.note}>
-                Add a verified bank beneficiary first. Payouts are sent only to
-                provider-verified bank accounts.
+                New destinations remain pending security review. Payouts use only
+                beneficiaries approved for payout.
               </Text>
               <Input
                 label="Bank code (e.g. 058)"
@@ -509,16 +583,27 @@ export function WalletScreen({ navigation }: Props) {
                 keyboardType="number-pad"
                 placeholder="0123456789"
                 icon="card-outline"
+                secureTextEntry
+                autoComplete="off"
+                autoCapitalize="none"
+              />
+              <PreviousPayoutAccountVerification
+                accountType="CUSTOMER"
+                onVerified={setPreviousAccountGrant}
+                onContextChange={setPreviousVerificationRequired}
+                resetKey={previousAccountResetKey}
+                disabled={busy}
               />
               <Button
-                title="Verify & save bank account"
+                title="Submit bank account for verification"
                 variant="secondary"
-                onPress={verifyBankBeneficiary}
+                onPress={() => void verifyBankBeneficiary()}
                 loading={busy}
+                disabled={previousVerificationRequired === null || (previousVerificationRequired === true && !previousAccountGrant)}
                 fullWidth
               />
             </View>
-          )}
+          ) : null}
           {actionError ? (
             <Text style={styles.errorText}>{actionError}</Text>
           ) : null}

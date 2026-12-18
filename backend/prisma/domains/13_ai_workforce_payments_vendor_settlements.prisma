@@ -637,7 +637,14 @@ model VendorSettlementAccount {
   settlement_currency String  @default("NGN") @map("settlement_currency")
   bank_country       String?  @map("bank_country")
   bank_name          String?
+  bank_code          String?  @map("bank_code")
+  // New writes also keep a keyed fingerprint and AES-GCM envelope. The legacy
+  // identifier remains only for compatibility with the existing payout rail;
+  // every API view masks it and verification uses the protected representation.
   bank_account_identifier String? @map("bank_account_identifier")
+  account_number_hash     String? @map("account_number_hash")
+  encrypted_account_number String? @map("encrypted_account_number")
+  masked_account_number   String? @map("masked_account_number")
   account_holder_name String? @map("account_holder_name")
   verification_status String  @default("PENDING") @map("verification_status") // PENDING|VERIFIED|REJECTED
   provider_connection String? @map("provider_connection")
@@ -647,6 +654,37 @@ model VendorSettlementAccount {
 
   @@index([tenant_id, verification_status])
   @@map("vendor_settlement_accounts")
+}
+
+// A vendor can have one current settlement destination (the existing
+// VendorSettlementAccount row) and one or more historical/pending destinations.
+// Pending rows are never read by the payout engine until an authorised reviewer
+// promotes them. This preserves in-flight payouts to the current destination.
+model VendorPayoutAccount {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  vendor_id                Int       @map("vendor_id")
+  bank_code                String?   @map("bank_code")
+  bank_name                String    @map("bank_name")
+  bank_country             String    @default("NG") @map("bank_country")
+  account_number_hash      String?   @map("account_number_hash")
+  encrypted_account_number String?   @map("encrypted_account_number")
+  masked_account_number    String?   @map("masked_account_number")
+  account_holder_name      String?   @map("account_holder_name")
+  verification_provider    String?   @map("verification_provider")
+  verification_status      String    @default("PENDING") @map("verification_status") // PENDING|VERIFIED|FAILED|REJECTED
+  payout_status            String    @default("PENDING_REVIEW") @map("payout_status") // PENDING_REVIEW|VERIFIED|RESTRICTED
+  recipient_code           String?   @map("recipient_code")
+  is_active                Boolean   @default(false) @map("is_active")
+  verified_at              DateTime? @map("verified_at")
+  payout_verified_at       DateTime? @map("payout_verified_at")
+  payout_verified_by       Int?      @map("payout_verified_by")
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  @@index([vendor_id, payout_status])
+  @@index([tenant_id])
+  @@map("vendor_payout_accounts")
 }
 
 model VendorSettlementRule {

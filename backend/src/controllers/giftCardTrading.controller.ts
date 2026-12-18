@@ -123,8 +123,16 @@ export async function addBankAccount(req: Request, res: Response, next: NextFunc
       bankName: z.string().trim().min(2).max(100),
       accountNumber: z.string().regex(/^\d{10}$/),
       makeDefault: z.boolean().optional(),
+      previousAccountNumber: z.string().min(1).max(128).optional(),
+      previousAccountVerificationToken: z.string().min(1).max(2048).optional(),
+      stepUpToken: z.string().min(1).max(2048).optional(),
     }).strict().parse(req.body);
-    successResponse(res, await withdrawals.addVerifiedBankAccount({ userId: userId(req), ...body }), 201);
+    successResponse(res, await withdrawals.addVerifiedBankAccount({
+      userId: userId(req),
+      ...body,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    }), 201);
   } catch (error) { next(error); }
 }
 
