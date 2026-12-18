@@ -117,13 +117,21 @@ describe('image search mode', () => {
     expect(form.get('useOcr')).toBe('false');
   });
 
-  it.each(['Use camera', 'Take a photo'])('%s starts the real camera stream with the rear-facing preference', async (entryPoint) => {
+  it('keeps the dedicated Take a photo action off Image Search while retaining upload and live camera', () => {
+    render(<ImageSearchMode capability={capability} onOpenResults={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /Take a photo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Use camera/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Choose a photo/)).toBeInTheDocument();
+  });
+
+  it('starts the real camera stream from Use camera with the rear-facing preference', async () => {
     const { stream, track } = mockCameraStream();
     const getUserMedia = vi.fn().mockResolvedValue(stream);
     installGetUserMedia(getUserMedia);
     render(<ImageSearchMode capability={capability} onOpenResults={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(entryPoint) }));
+    await userEvent.click(screen.getByRole('button', { name: /Use camera/ }));
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({
       audio: false,
@@ -268,7 +276,7 @@ describe('image search mode', () => {
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
     render(<ImageSearchMode capability={capability} onOpenResults={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /Take a photo/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Use camera/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/requires a secure HTTPS connection/);
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Open device camera or choose a photo' })).toBeInTheDocument();
@@ -312,7 +320,7 @@ describe('image search mode', () => {
     render(<ImageSearchMode capability={capability} onOpenResults={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: /Use camera/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Take a photo/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Use camera/ }));
     expect(getUserMedia).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 

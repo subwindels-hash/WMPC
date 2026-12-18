@@ -32,6 +32,22 @@ import { barcodeMatchToProduct, isServiceListing, type BarcodeDecodePayload, typ
  * offered as text to COPY and is never auto-opened; a WMPC listing link resolves
  * to that listing; anything else becomes a catalogue text search.
  */
+type PhotoCameraPhase = 'requesting' | 'ready' | 'error' | 'unsupported';
+
+function photoCameraErrorMessage(error: unknown): string {
+  const name = (error as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Camera access was denied. Allow camera access in your browser settings, or use the device photo picker instead.';
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return 'No usable camera was found on this device. Use the device photo picker or upload a barcode photo instead.';
+  }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return 'The camera is busy or could not start. Close another app using it, then try again or choose a photo.';
+  }
+  return 'WMPC could not start the live camera. Use the device photo picker or upload a barcode photo instead.';
+}
+
 export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 30, active = true }: {
   capability: SearchModeCapability | null;
   indexingDelaySeconds?: number;
@@ -49,10 +65,145 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
   const [lookup, setLookup] = useState<BarcodeLookupPayload | null>(null);
   const [decoded, setDecoded] = useState<BarcodeDecodePayload | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [photoCameraOpen, setPhotoCameraOpen] = useState(false);
+  const [photoCameraPhase, setPhotoCameraPhase] = useState<PhotoCameraPhase>('requesting');
+  const [photoCameraError, setPhotoCameraError] = useState<string | null>(null);
+  const [photoCameraCaptured, setPhotoCameraCaptured] = useState<File | null>(null);
+  const [photoCameraPreview, setPhotoCameraPreview] = useState<string | null>(null);
+  const [photoCameraStreamVersion, setPhotoCameraStreamVersion] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const photoCameraVideoRef = useRef<HTMLVideoElement>(null);
+  const photoCameraFallbackInputRef = useRef<HTMLInputElement>(null);
+  const photoCameraStreamRef = useRef<MediaStream | null>(null);
+  const photoCameraOpenRef = useRef(false);
+  const photoCameraRequestIdRef = useRef(0);
+  const photoCameraRequestPendingRef = useRef(false);
   const handleRef = useRef<ScannerHandle | null>(null);
   const scannerAttemptRef = useRef(0);
   const maxBytes = capability?.maxUploadBytes ?? 8 * 1024 * 1024;
+
+  useEffect(() => {
+    if (!photoCameraCaptured) {
+      setPhotoCameraPreview(null);
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(photoCameraCaptured);
+    setPhotoCameraPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [photoCameraCaptured]);
+
+  const releasePhotoCameraStream = useCallback(() => {
+    // Invalidate a pending permission prompt so a late stream cannot linger
+    // after the shopper closes the camera or leaves Barcode Search.
+    photoCameraRequestIdRef.current += 1;
+    photoCameraRequestPendingRef.current = false;
+    const stream = photoCameraStreamRef.current;
+    photoCameraStreamRef.current = null;
+    stream?.getTracks().forEach((track) => track.stop());
+    if (photoCameraVideoRef.current?.srcObject === stream) photoCameraVideoRef.current.srcObject = null;
+  }, []);
+
+  const closePhotoCamera = useCallback(() => {
+    photoCameraOpenRef.current = false;
+    releasePhotoCameraStream();
+    setPhotoCameraOpen(false);
+    setPhotoCameraCaptured(null);
+    setPhotoCameraError(null);
+  }, [releasePhotoCameraStream]);
+
+  const requestPhotoCamera = useCallback(() => {
+    if (!photoCameraOpenRef.current || photoCameraRequestPendingRef.current) return;
+    releasePhotoCameraStream();
+    setPhotoCameraError(null);
+    setPhotoCameraPhase('requesting');
+
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      setPhotoCameraPhase('unsupported');
+      setPhotoCameraError('Live camera access requires a secure HTTPS connection (localhost is supported). Use the device photo picker or upload a barcode photo instead.');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhotoCameraPhase('unsupported');
+      setPhotoCameraError('Live camera access is not supported in this browser or page context. Use the device photo picker or upload a barcode photo instead.');
+      return;
+    }
+
+    const requestId = ++photoCameraRequestIdRef.current;
+    photoCameraRequestPendingRef.current = true;
+    try {
+      // Request camera access directly in the click handler to preserve the
+      // browser's user-activation context, especially on mobile.
+      void navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      }).then((stream) => {
+        if (photoCameraRequestIdRef.current !== requestId || !photoCameraOpenRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        photoCameraRequestPendingRef.current = false;
+        photoCameraStreamRef.current = stream;
+        setPhotoCameraStreamVersion((version) => version + 1);
+      }).catch((openError: unknown) => {
+        if (photoCameraRequestIdRef.current !== requestId || !photoCameraOpenRef.current) return;
+        photoCameraRequestPendingRef.current = false;
+        setPhotoCameraPhase('error');
+        setPhotoCameraError(photoCameraErrorMessage(openError));
+      });
+    } catch (openError) {
+      if (photoCameraRequestIdRef.current !== requestId || !photoCameraOpenRef.current) return;
+      photoCameraRequestPendingRef.current = false;
+      setPhotoCameraPhase('error');
+      setPhotoCameraError(photoCameraErrorMessage(openError));
+    }
+  }, [releasePhotoCameraStream]);
+
+  const openPhotoCamera = useCallback(() => {
+    if (photoCameraOpenRef.current) return;
+    photoCameraOpenRef.current = true;
+    setPhotoCameraCaptured(null);
+    setPhotoCameraOpen(true);
+    requestPhotoCamera();
+  }, [requestPhotoCamera]);
+
+  useEffect(() => {
+    if (!photoCameraOpen || photoCameraCaptured) return undefined;
+    const video = photoCameraVideoRef.current;
+    const stream = photoCameraStreamRef.current;
+    if (!video || !stream) return undefined;
+
+    let live = true;
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    const failPreview = () => {
+      if (!live || photoCameraStreamRef.current !== stream) return;
+      releasePhotoCameraStream();
+      setPhotoCameraPhase('error');
+      setPhotoCameraError('Camera is connected, but the preview could not start. Try again or use the device photo picker.');
+    };
+    try {
+      void Promise.resolve(video.play()).then(() => {
+        if (live && photoCameraStreamRef.current === stream) setPhotoCameraPhase('ready');
+      }).catch(failPreview);
+    } catch {
+      failPreview();
+    }
+
+    return () => {
+      live = false;
+      if (video.srcObject === stream) video.srcObject = null;
+      if (photoCameraStreamRef.current === stream) releasePhotoCameraStream();
+    };
+  }, [photoCameraOpen, photoCameraCaptured, photoCameraStreamVersion, releasePhotoCameraStream]);
+
+  useEffect(() => {
+    if (!active && photoCameraOpen) closePhotoCamera();
+  }, [active, photoCameraOpen, closePhotoCamera]);
 
   useEffect(() => {
     let active = true;
@@ -75,7 +226,9 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
   useEffect(() => () => {
     scannerAttemptRef.current += 1;
     handleRef.current?.stop();
-  }, []);
+    photoCameraOpenRef.current = false;
+    releasePhotoCameraStream();
+  }, [releasePhotoCameraStream]);
 
   useEffect(() => {
     if (!active) stopScanning();
@@ -176,6 +329,48 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
     }
   }
 
+  function captureBarcodePhoto() {
+    const video = photoCameraVideoRef.current;
+    const stream = photoCameraStreamRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight || !stream) {
+      setPhotoCameraError('The camera preview is not ready yet. Wait a moment, or use the device photo picker.');
+      return;
+    }
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 1920 / video.videoWidth);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas is unavailable');
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (photoCameraStreamRef.current !== stream) return;
+        if (!blob) {
+          setPhotoCameraError('WMPC could not capture this frame. Try again or use the device photo picker.');
+          return;
+        }
+        if (blob.size > maxBytes) {
+          setPhotoCameraError(`This camera photo is ${formatBytes(blob.size)} — the limit is ${formatBytes(maxBytes)}. Retake it or choose a smaller photo.`);
+          return;
+        }
+        const captured = new File([blob], `wmpc-barcode-camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        releasePhotoCameraStream();
+        setPhotoCameraError(null);
+        setPhotoCameraCaptured(captured);
+      }, 'image/jpeg', 0.9);
+    } catch {
+      setPhotoCameraError('WMPC could not capture this frame. Try again or use the device photo picker.');
+    }
+  }
+
+  function handleDevicePhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = '';
+    closePhotoCamera();
+    if (selected) void decodePhoto(selected);
+  }
+
   function submitManual(event: React.FormEvent) {
     event.preventDefault();
     const check = checkManualEntry(manual);
@@ -220,7 +415,7 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
             <>
               <div className="flex flex-wrap items-center gap-2">
                 {!scanning
-                  ? <button type="button" onClick={startScanning} className={primaryButton}>📷 Start scanner</button>
+                  ? <button type="button" onClick={startScanning} disabled={busy !== null || photoCameraOpen} className={primaryButton}>📷 Start scanner</button>
                   : <button type="button" onClick={stopScanning} className={dangerButton}>■ Stop camera</button>}
                 {scanning && torchAvailable && (
                   <button type="button" onClick={toggleTorch} aria-pressed={torchOn} className={secondaryButton}>
@@ -254,10 +449,19 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
                 🖼️ Upload a photo
                 <input type="file" accept="image/*" className="sr-only" onChange={(event) => { void decodePhoto(event.target.files?.[0] ?? null); event.target.value = ''; }} disabled={busy !== null} />
               </label>
-              <label className={secondaryButton + ' inline-flex cursor-pointer items-center gap-2'}>
+              <button type="button" onClick={openPhotoCamera} disabled={busy !== null || scanning || photoCameraOpen} className={secondaryButton}>
                 📷 Take a photo
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => { void decodePhoto(event.target.files?.[0] ?? null); event.target.value = ''; }} disabled={busy !== null} />
-              </label>
+              </button>
+              <input
+                ref={photoCameraFallbackInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                aria-label="Take or choose a photo with your device"
+                onChange={handleDevicePhoto}
+                disabled={busy !== null}
+              />
             </div>
             <p className="text-[11px] text-slate-500">
               Decoded on the WMPC server ({decoded?.engine ?? 'zxing-wasm, in-process'}) — maximum {formatBytes(maxBytes)}. The photo is discarded after decoding.
@@ -284,6 +488,81 @@ export default function BarcodeSearchMode({ capability, indexingDelaySeconds = 3
           </form>
         </section>
       </div>
+
+      {photoCameraOpen && (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/70 p-3 sm:items-center">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="barcode-photo-camera-title"
+            className="max-h-[92dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="barcode-photo-camera-title" className="text-base font-extrabold text-slate-900">Take a barcode photo</h2>
+              <button type="button" onClick={closePhotoCamera} className={secondaryButton}>Close camera</button>
+            </div>
+            <p className="text-xs leading-5 text-slate-600">
+              Point the rear camera at a barcode or QR code. The captured photo is sent to WMPC&apos;s barcode decoder, then discarded.
+            </p>
+
+            {photoCameraCaptured ? (
+              <img
+                src={photoCameraPreview ?? ''}
+                alt="Captured barcode preview before decoding"
+                className="max-h-[55dvh] w-full rounded-xl border border-slate-200 bg-black object-contain"
+              />
+            ) : (
+              <video
+                ref={photoCameraVideoRef}
+                muted
+                playsInline
+                autoPlay
+                aria-label="Live camera preview for barcode photo"
+                className="max-h-[55dvh] min-h-48 w-full rounded-xl bg-black object-contain"
+              />
+            )}
+
+            {photoCameraPhase === 'requesting' && !photoCameraCaptured && (
+              <BusyRow label="Requesting camera access and starting the preview…" />
+            )}
+            {photoCameraPhase === 'ready' && !photoCameraCaptured && !photoCameraError && (
+              <p role="status" className="text-xs text-emerald-800">Camera ready. Capture a clear, well-lit image of the code.</p>
+            )}
+            {photoCameraError && <ModeError message={photoCameraError} />}
+
+            <div className="flex flex-wrap gap-2">
+              {photoCameraCaptured ? (
+                <>
+                  <button type="button" onClick={() => { setPhotoCameraCaptured(null); requestPhotoCamera(); }} className={secondaryButton}>
+                    Retake photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const captured = photoCameraCaptured;
+                      closePhotoCamera();
+                      if (captured) void decodePhoto(captured);
+                    }}
+                    className={primaryButton}
+                  >
+                    Use photo
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={captureBarcodePhoto} disabled={photoCameraPhase !== 'ready'} className={primaryButton}>
+                  Capture photo
+                </button>
+              )}
+              {(photoCameraPhase === 'error' || photoCameraPhase === 'unsupported') && (
+                <button type="button" onClick={() => photoCameraFallbackInputRef.current?.click()} className={secondaryButton}>
+                  Open device camera or choose a photo
+                </button>
+              )}
+              <button type="button" onClick={closePhotoCamera} className={secondaryButton}>Cancel</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {busy === 'decode' && <BusyRow label="Reading the barcode in your photo…" />}
       {busy === 'lookup' && <BusyRow label="Looking the code up in the WMPC catalogue…" />}
