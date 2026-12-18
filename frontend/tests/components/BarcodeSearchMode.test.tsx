@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), scannerSupport: vi.fn(), startScanner: vi.fn() }));
 
@@ -13,6 +13,28 @@ vi.mock('@/lib/barcodeScanner', async (importOriginal) => {
 import BarcodeSearchMode from '@/components/search/modes/BarcodeSearchMode';
 import type { ScannerHandle } from '@/lib/barcodeScanner';
 import type { BarcodeLookupPayload } from '@/components/search/searchModeTypes';
+
+const mediaDevicesDescriptor = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+const createObjectUrlDescriptor = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+const revokeObjectUrlDescriptor = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+const canvasGetContextDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
+const canvasToBlobDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'toBlob');
+const mediaPlayDescriptor = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'play');
+
+afterEach(() => {
+  if (mediaDevicesDescriptor) Object.defineProperty(navigator, 'mediaDevices', mediaDevicesDescriptor);
+  else Reflect.deleteProperty(navigator, 'mediaDevices');
+  if (createObjectUrlDescriptor) Object.defineProperty(URL, 'createObjectURL', createObjectUrlDescriptor);
+  else Reflect.deleteProperty(URL, 'createObjectURL');
+  if (revokeObjectUrlDescriptor) Object.defineProperty(URL, 'revokeObjectURL', revokeObjectUrlDescriptor);
+  else Reflect.deleteProperty(URL, 'revokeObjectURL');
+  if (canvasGetContextDescriptor) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', canvasGetContextDescriptor);
+  else Reflect.deleteProperty(HTMLCanvasElement.prototype, 'getContext');
+  if (canvasToBlobDescriptor) Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', canvasToBlobDescriptor);
+  else Reflect.deleteProperty(HTMLCanvasElement.prototype, 'toBlob');
+  if (mediaPlayDescriptor) Object.defineProperty(HTMLMediaElement.prototype, 'play', mediaPlayDescriptor);
+  else Reflect.deleteProperty(HTMLMediaElement.prototype, 'play');
+});
 
 const capability = {
   id: 'barcode' as const,
@@ -40,8 +62,38 @@ function lookup(overrides: Partial<BarcodeLookupPayload>): BarcodeLookupPayload 
   };
 }
 
+function mockCameraStream() {
+  const track = { stop: vi.fn() } as unknown as MediaStreamTrack;
+  const stream = {
+    getTracks: () => [track],
+    getVideoTracks: () => [track],
+  } as unknown as MediaStream;
+  return { stream, track };
+}
+
+function installGetUserMedia(getUserMedia?: ReturnType<typeof vi.fn>) {
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: getUserMedia ? { getUserMedia } : undefined,
+  });
+}
+
+function mockCanvasCapture() {
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value: vi.fn(() => ({ drawImage: vi.fn() })),
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', {
+    configurable: true,
+    value: vi.fn((callback: BlobCallback) => callback(new Blob(['captured-barcode-jpeg'], { type: 'image/jpeg' }))),
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:barcode-photo') });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   mocks.scannerSupport.mockReset().mockResolvedValue({ supported: true, formats: ['qr_code'], hasCamera: true });
   mocks.startScanner.mockReset();
   mocks.post.mockResolvedValue({ data: { data: lookup({}) } });
@@ -157,22 +209,68 @@ describe('barcode / QR result rendering', () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it('keeps Take a photo as an environment-camera barcode photo input', async () => {
-    render(<BarcodeSearchMode capability={capability} />);
-    const cameraPhotoInput = screen.getByLabelText(/Take a photo/) as HTMLInputElement;
-    const barcodePhoto = new File(['barcode image'], 'barcode.jpg', { type: 'image/jpeg' });
+  it('opens the rear camera from Take a photo and decodes the captured image through the existing API', async () => {
+    const { stream, track } = mockCameraStream();
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    installGetUserMedia(getUserMedia);
+    mockCanvasCapture();
     mocks.post.mockResolvedValueOnce({ data: { data: {
       codes: [], decoded: false, engine: 'zxing-wasm', lookup: null, retention: 'discarded',
     } } });
+    render(<BarcodeSearchMode capability={capability} />);
 
-    expect(cameraPhotoInput).toHaveAttribute('capture', 'environment');
-    await userEvent.upload(cameraPhotoInput, barcodePhoto);
+    await userEvent.click(screen.getByRole('button', { name: /Take a photo/ }));
+    expect(getUserMedia).toHaveBeenCalledOnce();
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({
+      audio: false,
+      video: expect.objectContaining({ facingMode: { ideal: 'environment' } }),
+    }));
+    expect(await screen.findByRole('dialog', { name: 'Take a barcode photo' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Capture photo' })).toBeEnabled());
 
-    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith(
+    const video = screen.getByLabelText('Live camera preview for barcode photo');
+    Object.defineProperty(video, 'videoWidth', { configurable: true, value: 640 });
+    Object.defineProperty(video, 'videoHeight', { configurable: true, value: 480 });
+    await userEvent.click(screen.getByRole('button', { name: 'Capture photo' }));
+    expect(await screen.findByRole('button', { name: 'Use photo' })).toBeInTheDocument();
+    expect(track.stop).toHaveBeenCalledOnce();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Use photo' }));
+    expect(await screen.findByText('Codes WMPC read from your photo')).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledExactlyOnceWith(
       '/search/barcode/decode',
-      expect.anything(),
+      expect.any(FormData),
       expect.objectContaining({ headers: expect.objectContaining({ 'Content-Type': 'multipart/form-data' }) }),
-    ));
+    );
+    const form = mocks.post.mock.calls[0][1] as FormData;
+    const captured = form.get('image') as File;
+    expect(captured).toBeInstanceOf(File);
+    expect(captured.type).toBe('image/jpeg');
+    expect(captured.name).toMatch(/^wmpc-barcode-camera-[0-9]+[.]jpg$/);
+  });
+
+  it('stops the photo camera when the shopper cancels', async () => {
+    const { stream, track } = mockCameraStream();
+    installGetUserMedia(vi.fn().mockResolvedValue(stream));
+    render(<BarcodeSearchMode capability={capability} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Take a photo/ }));
+    await screen.findByRole('button', { name: 'Capture photo' });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('offers the device camera picker if live camera permission is denied', async () => {
+    const denied = Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+    installGetUserMedia(vi.fn().mockRejectedValue(denied));
+    render(<BarcodeSearchMode capability={capability} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Take a photo/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Camera access was denied/);
+    expect(screen.getByRole('button', { name: 'Open device camera or choose a photo' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Take or choose a photo with your device')).toHaveAttribute('capture', 'environment');
   });
 
   it('uses the ZXing fallback engine for live EAN/QR scanning and looks up a decoded result', async () => {

@@ -402,9 +402,6 @@ export default function ImageSearchMode({ capability, onOpenResults, active = tr
             <button type="button" onClick={openCamera} disabled={busy} className={secondaryButton}>
               📷 Use camera
             </button>
-            <button type="button" onClick={openCamera} disabled={busy} className={secondaryButton}>
-              📷 Take a photo
-            </button>
             <input
               ref={cameraFallbackInputRef}
               type="file"
