@@ -327,12 +327,14 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
             <option value="VERIFIED">Verified</option>
             <option value="VERIFICATION_REQUIRED">Verification Required</option>
             <option value="PENDING_SECURITY_REVIEW">Pending Security Review</option>
+            <option value="PENDING_REVIEW">Pending Review</option>
             <option value="RESTRICTED">Payout Restricted</option>
           </select>
           <select className="rounded border px-3 py-2 text-sm" value={filters.caseStatus} onChange={(e) => setFilters({ ...filters, caseStatus: e.target.value })}>
             <option value="">All case statuses</option>
             <option value="VERIFICATION_REQUIRED">Verification Required</option>
             <option value="PENDING_SECURITY_REVIEW">Pending Security Review</option>
+            <option value="PENDING_REVIEW">Pending Review</option>
             <option value="ESCALATED">Escalated</option>
             <option value="APPROVED">Approved</option>
             <option value="REJECTED">Rejected</option>
@@ -408,7 +410,7 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
                     </td>
                     <td><Badge variant={badgeVariant(securityStatusTone(change.status))}>{securityStatusLabel(change.status)}</Badge></td>
                     <td>
-                      {canDecide && ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'].includes(change.status) ? (
+                      {canDecide && ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'].includes(change.status) ? (
                         <div className="flex gap-1">
                           <button className="rounded bg-green-700 px-2 py-1 text-xs text-white" onClick={() => setDecision({ kind: 'destination', id: change.changeUid, choice: 'APPROVE' })}>Approve</button>
                           <button className="rounded bg-red-700 px-2 py-1 text-xs text-white" onClick={() => setDecision({ kind: 'destination', id: change.changeUid, choice: 'REJECT' })}>Reject</button>

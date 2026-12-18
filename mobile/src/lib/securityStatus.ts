@@ -12,6 +12,7 @@
 export const SECURITY_STATUS_LABELS = {
   VERIFICATION_REQUIRED: 'Verification Required',
   PENDING_SECURITY_REVIEW: 'Pending Security Review',
+  PENDING_REVIEW: 'Pending Review',
   DESTINATION_UNVERIFIED: 'Destination Unverified',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
@@ -42,6 +43,7 @@ export const SECURITY_STATUS_TONES: Record<string, SecurityTone> = {
   ACTIVE: 'success',
   VERIFICATION_REQUIRED: 'warning',
   PENDING_SECURITY_REVIEW: 'warning',
+  PENDING_REVIEW: 'warning',
   PENDING_APPROVAL: 'warning',
   DESTINATION_UNVERIFIED: 'warning',
   UNVERIFIED: 'warning',
@@ -64,6 +66,8 @@ export const SECURITY_STATUS_DESCRIPTIONS: Record<string, string> = {
     'We need to confirm this payout destination belongs to you before any money can be sent to it.',
   PENDING_SECURITY_REVIEW:
     'A WMPC security reviewer is looking at this. Your funds are reserved and have not been released.',
+  PENDING_REVIEW:
+    'Your new payout destination is pending security review. It cannot receive payouts until explicitly approved.',
   DESTINATION_UNVERIFIED:
     'Payouts to this destination are blocked until it is verified. Your previous verified destination is unaffected.',
   APPROVED: 'This item has been reviewed and approved.',

@@ -100,10 +100,6 @@ export default function VendorSettlementEngine() {
     for (const c of ['FOOD', 'DIGITAL', 'PHYSICAL', 'SERVICE', 'GENERAL']) { await post('rules', { vendorCategory: c, settlementDelayDays: settlementDelayFor(c) }); }
     setMsg('Default rules seeded: PHYSICAL 5×24h, DIGITAL 2×24h, FOOD/SERVICE on verified completion (0 extra)'); setTimeout(() => window.location.reload(), 800);
   };
-  const addAccount = async () => {
-    const d = await post('accounts', { vendorId: parseInt(vendorId), legalBusinessName: 'Vendor One Ltd', bankName: 'GTBank', bankAccountIdentifier: '01XXXXXX34', accountHolderName: 'Vendor One', verificationStatus: 'VERIFIED' });
-    if (d) { setAccounts([d, ...accounts]); setMsg('Settlement bank account added (VERIFIED)'); }
-  };
   const createSettlement = async () => {
     const d = await post('settlements', { vendorId: parseInt(vendorId), vendorCategory: category, grossAmount: parseFloat(gross), wmpcFeePct: 5, processingFeePct: 1.5, affiliateCommissionPct: 2, taxPct: 7.5 });
     if (d) { setSettlements([d, ...settlements]); setMsg(`Settlement ${d.settlement_ref} created — net ₦${Number(d.net_amount).toLocaleString()}, due ${new Date(d.settlement_date).toLocaleDateString()} (${category} T+${settlementDelayFor(category)})`); }
@@ -168,8 +164,11 @@ export default function VendorSettlementEngine() {
             <div className="flex justify-between"><span>Success rate</span><b>{dashboard?.successRate ?? 0}%</b></div>
             <div className="text-gray-500">Next settlement: {dashboard?.nextSettlementDate ? new Date(dashboard.nextSettlementDate).toLocaleDateString() : '—'} (₦{Number(dashboard?.nextSettlementAmount ?? 0).toLocaleString()})</div>
           </div>
-          <button onClick={addAccount} className="mt-2 bg-black text-white px-2 rounded text-xs">+ Verified Bank Account</button>
-          <div className="text-xs text-gray-500 mt-1">Accounts: {accounts.length} — bank details tokenized, never exposed in admin screens.</div>
+          <a href="/vendor/onboarding#payment" className="mt-2 inline-block bg-black text-white px-2 rounded text-xs">Verify / change bank account</a>
+          <div className="text-xs text-gray-500 mt-1">Accounts: {accounts.length} — only masked bank details are returned. New destinations remain PENDING_REVIEW until an authorised reviewer approves them.</div>
+          <ul className="mt-2 space-y-1 text-xs">
+            {accounts.map((account) => <li key={account.id}>{account.bank_name ?? 'Bank'} · {account.masked_account_number ?? '••••'} · {account.verification_status}</li>)}
+          </ul>
         </div>
         <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Transfers: state machine + double-pay protection</h3>

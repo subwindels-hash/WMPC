@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import api from '@/lib/api';
+import PreviousPayoutAccountVerification, { type PreviousPayoutAccountGrant } from '@/components/payout/PreviousPayoutAccountVerification';
 
 interface Step { id: string; label: string; complete: boolean; href: string }
 interface OnboardingState {
@@ -22,7 +23,12 @@ interface OnboardingState {
 function VendorOnboarding() {
   const [state, setState] = useState<OnboardingState | null>(null);
   const [storeName, setStoreName] = useState('');
-  const [payment, setPayment] = useState({ legalBusinessName: '', bankName: '', bankAccountIdentifier: '', accountHolderName: '' });
+  const [payment, setPayment] = useState({ legalBusinessName: '', bankName: '', bankCode: '', bankAccountIdentifier: '', accountHolderName: '', gateway: 'PAYSTACK' as 'PAYSTACK' | 'FLUTTERWAVE' });
+  const [previousGrant, setPreviousGrant] = useState<PreviousPayoutAccountGrant | null>(null);
+  const [previousVerificationRequired, setPreviousVerificationRequired] = useState<boolean | null>(null);
+  const [previousGrantResetKey, setPreviousGrantResetKey] = useState(0);
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -36,6 +42,12 @@ function VendorOnboarding() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  function resetPreviousGrant() {
+    setPreviousGrant(null);
+    setPreviousVerificationRequired(null);
+    setPreviousGrantResetKey((key) => key + 1);
+  }
+
   async function saveStore(e: FormEvent) {
     e.preventDefault(); setBusy('store'); setError('');
     try {
@@ -46,12 +58,33 @@ function VendorOnboarding() {
   }
 
   async function savePayment(e: FormEvent) {
-    e.preventDefault(); setBusy('payment'); setError('');
+    e.preventDefault(); setError(''); setSuccess('');
+    if (previousVerificationRequired === null) {
+      setError('Previous payout account verification is still loading. Please try again.');
+      return;
+    }
+    if (previousVerificationRequired === true && !previousGrant?.token) {
+      setError('Verify your previous bank account before requesting a change');
+      return;
+    }
+    setBusy('payment');
+    const isChange = previousVerificationRequired === true;
     try {
-      const response = await api.put('/creator/onboarding/payment', payment);
+      const response = await api.put('/creator/onboarding/payment', {
+        ...payment,
+        ...(previousGrant?.token ? {
+          previousAccountVerificationToken: previousGrant.token,
+          stepUpToken: previousGrant.stepUpToken,
+        } : {}),
+      });
       setState(response.data.data);
-      setPayment({ legalBusinessName: '', bankName: '', bankAccountIdentifier: '', accountHolderName: '' });
-    } catch (err: any) { setError(err?.response?.data?.error?.message || 'Could not save settlement account'); }
+      setPayment({ legalBusinessName: '', bankName: '', bankCode: '', bankAccountIdentifier: '', accountHolderName: '', gateway: 'PAYSTACK' });
+      resetPreviousGrant();
+      setShowPaymentForm(false);
+      setSuccess(isChange
+        ? 'Your bank account change request has been submitted successfully. Your new payout account will become active after security review.'
+        : 'Settlement details submitted for verification. Full account identifiers are never returned here.');
+    } catch (err: any) { resetPreviousGrant(); setError(err?.response?.data?.error?.message || 'Could not save settlement account'); }
     finally { setBusy(null); }
   }
 
@@ -68,6 +101,7 @@ function VendorOnboarding() {
       </div>
 
       {error && <Alert variant="error" onClose={() => setError('')}>{error}</Alert>}
+      {success && <Alert variant="success" onClose={() => setSuccess('')}>{success}</Alert>}
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div><p className="text-sm font-semibold">Launch progress</p><p className="text-xs text-gray-500">Based on saved records—not self-reported checkboxes.</p></div>
@@ -86,13 +120,35 @@ function VendorOnboarding() {
       </Card></section>
 
       <section id="payment"><Card title="3. Settlement account">
-        {done('payment') ? <p className="text-sm text-emerald-700">✓ Settlement details submitted for verification. Full account identifiers are never returned here.</p> : <form onSubmit={savePayment} className="grid max-w-2xl gap-3 sm:grid-cols-2">
-          <Input id="legal-business-name" label="Legal business name" value={payment.legalBusinessName} onChange={(e) => setPayment({ ...payment, legalBusinessName: e.target.value })} required />
-          <Input id="account-holder-name" label="Account holder" value={payment.accountHolderName} onChange={(e) => setPayment({ ...payment, accountHolderName: e.target.value })} required />
-          <Input id="bank-name" label="Bank name" value={payment.bankName} onChange={(e) => setPayment({ ...payment, bankName: e.target.value })} required />
-          <Input id="account-identifier" label="Account number / provider token" value={payment.bankAccountIdentifier} onChange={(e) => setPayment({ ...payment, bankAccountIdentifier: e.target.value })} required minLength={6} />
-          <div className="sm:col-span-2"><Button type="submit" isLoading={busy === 'payment'}>Submit settlement details</Button></div>
-        </form>}
+        <div className="mb-4">
+          <PreviousPayoutAccountVerification
+            accountType="VENDOR"
+            onVerified={(grant) => setPreviousGrant(grant.token ? grant : null)}
+            onContextChange={setPreviousVerificationRequired}
+            disabled={busy === 'payment'}
+            resetKey={previousGrantResetKey}
+          />
+        </div>
+        {done('payment') && !showPaymentForm ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-emerald-700">✓ Settlement details submitted for verification. Full account identifiers are never returned here.</p>
+            <Button type="button" variant="secondary" onClick={() => { setShowPaymentForm(true); resetPreviousGrant(); }}>Change settlement account</Button>
+          </div>
+        ) : (
+          <form onSubmit={savePayment} className="grid max-w-2xl gap-3 sm:grid-cols-2">
+            <Input id="legal-business-name" label="Legal business name" value={payment.legalBusinessName} onChange={(e) => setPayment({ ...payment, legalBusinessName: e.target.value })} required />
+            <Input id="account-holder-name" label="Account holder" value={payment.accountHolderName} onChange={(e) => setPayment({ ...payment, accountHolderName: e.target.value })} required />
+            <Input id="bank-name" label="Bank name" value={payment.bankName} onChange={(e) => setPayment({ ...payment, bankName: e.target.value })} required />
+            <Input id="bank-code" label="Bank code" value={payment.bankCode} onChange={(e) => setPayment({ ...payment, bankCode: e.target.value })} required />
+            <label className="text-sm font-medium text-gray-700">Verification provider
+              <select className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2" value={payment.gateway} onChange={(e) => setPayment({ ...payment, gateway: e.target.value as 'PAYSTACK' | 'FLUTTERWAVE' })}>
+                <option value="PAYSTACK">Paystack</option><option value="FLUTTERWAVE">Flutterwave</option>
+              </select>
+            </label>
+            <Input id="account-identifier" type="password" autoComplete="off" inputMode="numeric" label="New 10-digit bank account number" value={payment.bankAccountIdentifier} onChange={(e) => setPayment({ ...payment, bankAccountIdentifier: e.target.value.replace(/\D/g, '').slice(0, 10) })} required minLength={10} maxLength={10} />
+            <div className="sm:col-span-2"><Button type="submit" isLoading={busy === 'payment'} disabled={previousVerificationRequired === null || (previousVerificationRequired === true && !previousGrant?.token)}>Submit settlement details for review</Button></div>
+          </form>
+        )}
       </Card></section>
 
       {state?.steps.some((step) => step.id === 'licensing') && (

@@ -133,11 +133,22 @@ const settlementAccountSchema = z.object({
   bankName: z.string().trim().min(2).max(120),
   bankAccountIdentifier: z.string().trim().min(6).max(64),
   accountHolderName: z.string().trim().min(2).max(200),
+  bankCode: z.string().trim().min(1).max(30).optional(),
+  gateway: z.enum(['PAYSTACK', 'FLUTTERWAVE']).optional(),
+  previousAccountNumber: z.string().min(1).max(128).optional(),
+  previousAccountVerificationToken: z.string().min(1).max(2048).optional(),
+  stepUpToken: z.string().min(1).max(2048).optional(),
+  ipAddress: z.string().max(128).optional(),
+  userAgent: z.string().max(1000).optional(),
 });
 export async function saveOnboardingPayment(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const data = settlementAccountSchema.parse(req.body);
+    const data = settlementAccountSchema.parse({
+      ...req.body,
+      ipAddress: req.ip ?? undefined,
+      userAgent: req.get('user-agent') ?? undefined,
+    });
     await onboarding.saveSettlementAccount(req.user.userId, data);
     successResponse(res, await onboarding.getOnboarding(req.user.userId));
   } catch (e) { next(e); }

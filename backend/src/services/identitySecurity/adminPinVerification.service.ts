@@ -76,7 +76,7 @@ async function isSensitiveTarget(userId: number): Promise<{ sensitive: boolean; 
     ),
     withFreshTenantContext(authIdentityContext(), (tx) =>
       tx.payoutDestinationChange.count({
-        where: { user_id: userId, status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'] } },
+        where: { user_id: userId, status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] } },
       }),
     ),
     withFreshTenantContext(authIdentityContext(), (tx) =>

@@ -106,6 +106,20 @@ export function maskBankAccountNumber(accountNumber: string): string {
 }
 
 /**
+ * A stored mask is data too: legacy rows can contain a raw identifier or an
+ * arbitrary placeholder in this column. Accept only a masked value with a
+ * short suffix, never a full account number or an all-placeholder string.
+ */
+export function isSafeBankAccountMask(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  return /^(?:[•*\- ]+)[A-Za-z0-9]{1,4}$/.test(value.trim());
+}
+
+export function safeBankAccountMask(value: unknown): string | null {
+  return isSafeBankAccountMask(value) ? value.trim() : null;
+}
+
+/**
  * Constant-time hex HMAC signature comparison.
  */
 export function verifyBase64SignatureConstantTime(expectedBase64: string, receivedBase64: string): boolean {
@@ -196,6 +210,20 @@ const REDACTED_KEYS = new Set([
   'encryptedcredentials',
   'encrypted_account_number',
   'encryptedaccountnumber',
+  'bank_account_identifier',
+  'bankaccountidentifier',
+  'bank_account_number',
+  'bankaccountnumber',
+  'previous_account_number',
+  'previousaccountnumber',
+  'new_account_number',
+  'newaccountnumber',
+  'account_number_hash',
+  'accountnumberhash',
+  'recipient_code',
+  'recipientcode',
+  'provider_connection',
+  'providerconnection',
   'account_number',
   'accountnumber',
   'apikey',

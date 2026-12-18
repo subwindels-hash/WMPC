@@ -20,6 +20,9 @@ import {
 import { Button } from "../../components/ui/Button";
 import { Input, TextArea, OptionChips } from "../../components/ui/Input";
 import { BottomSheet } from "../../components/ui/Sheet";
+import PreviousPayoutAccountVerification, {
+  type MobilePreviousPayoutAccountGrant,
+} from "../../components/payout/PreviousPayoutAccountVerification";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { StatTile } from "../../components/ui/Card";
@@ -35,7 +38,6 @@ import { useToast } from "../../components/feedback/Toast";
 import { apiErrorMessage } from "../../api/client";
 import {
   advanceKitchenOrder,
-  completeOnboarding,
   createCoupon,
   createFlashSale,
   createSettlementAccount,
@@ -51,6 +53,7 @@ import {
   listFlashSales,
   listSettlements,
   listSettlementAccounts,
+  listPendingSettlementAccounts,
   listVendorOrders,
   listVendorStreams,
   saveOnboardingPayment,
@@ -574,6 +577,7 @@ export function VendorAnalyticsScreen({ navigation }: AnalyticsProps) {
 
 export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
   const currency = useAppSelector((s) => s.prefs.currency);
+  const user = useAppSelector((s) => s.auth.user);
   const toast = useToast();
   const { sections, menuOpen, setMenuOpen } = useVendorChrome(
     navigation as never,
@@ -582,32 +586,92 @@ export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
   const dashboard = useAsync(getSettlementDashboard, []);
   const settlements = useAsync(listSettlements, []);
   const accounts = useAsync(listSettlementAccounts, []);
+  const pendingAccounts = useAsync(listPendingSettlementAccounts, []);
+  const activeAccounts = (accounts.data ?? []).filter(
+    (account) => account.is_active !== false,
+  );
+  const displayedAccounts = [
+    ...(pendingAccounts.data ?? []),
+    ...activeAccounts,
+  ];
   const [accountOpen, setAccountOpen] = useState(false);
   const [form, setForm] = useState({
+    legalBusinessName: "",
     bankName: "",
-    accountName: "",
-    accountNumber: "",
+    bankCode: "",
+    bankAccountIdentifier: "",
+    accountHolderName: "",
+    gateway: "PAYSTACK" as "PAYSTACK" | "FLUTTERWAVE",
   });
+  const [previousAccountGrant, setPreviousAccountGrant] =
+    useState<MobilePreviousPayoutAccountGrant | null>(null);
+  const [previousAccountResetKey, setPreviousAccountResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function resetPreviousAccount() {
+    setPreviousAccountGrant(null);
+    setPreviousAccountResetKey((key) => key + 1);
+  }
+
+  function closeAccountForm() {
+    setAccountOpen(false);
+    setForm({
+      legalBusinessName: "",
+      bankName: "",
+      bankCode: "",
+      bankAccountIdentifier: "",
+      accountHolderName: "",
+      gateway: "PAYSTACK",
+    });
+    resetPreviousAccount();
+  }
+
   async function addAccount() {
     setError(null);
+    if (!user?.id) {
+      setError("Sign in with a vendor account to manage settlement details");
+      return;
+    }
     if (
+      !form.legalBusinessName.trim() ||
       !form.bankName.trim() ||
-      !form.accountNumber.trim() ||
-      !form.accountName.trim()
+      !form.bankCode.trim() ||
+      !/^\d{10}$/.test(form.bankAccountIdentifier.trim()) ||
+      !form.accountHolderName.trim()
     ) {
-      setError("Bank name, account number and account holder are required");
+      setError("Enter the business, bank code, 10-digit account number and account holder");
+      return;
+    }
+    if ((pendingAccounts.data ?? []).length > 0) {
+      setError("Your latest settlement destination is pending security review. Wait for approval or rejection before adding another account.");
+      return;
+    }
+    if (activeAccounts.length > 0 && !previousAccountGrant) {
+      setError("Verify your previous bank account before requesting a change");
       return;
     }
     setBusy(true);
     try {
-      await createSettlementAccount({ ...form });
-      toast.success("Settlement account added");
-      setAccountOpen(false);
+      await createSettlementAccount({
+        ...form,
+        vendorId: user.id,
+        legalBusinessName: form.legalBusinessName.trim(),
+        bankName: form.bankName.trim(),
+        bankCode: form.bankCode.trim(),
+        bankAccountIdentifier: form.bankAccountIdentifier.trim(),
+        accountHolderName: form.accountHolderName.trim(),
+        ...(previousAccountGrant ? {
+          previousAccountVerificationToken: previousAccountGrant.token,
+          stepUpToken: previousAccountGrant.stepUpToken,
+        } : {}),
+      });
+      toast.success("Settlement destination submitted for security review");
+      closeAccountForm();
       accounts.reload();
+      pendingAccounts.reload();
     } catch (err) {
+      resetPreviousAccount();
       setError(apiErrorMessage(err, "Could not add the settlement account"));
     } finally {
       setBusy(false);
@@ -677,7 +741,7 @@ export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
           />
           {accounts.loading ? (
             <InlineSpinner />
-          ) : (accounts.data ?? []).length === 0 ? (
+          ) : displayedAccounts.length === 0 ? (
             <View style={{ padding: spacing.md }}>
               <Text style={styles.hint}>
                 No settlement account on file. Add one so payouts can be
@@ -685,14 +749,14 @@ export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
               </Text>
             </View>
           ) : (
-            accounts.data!.map((account, index) => (
+            displayedAccounts.map((account, index) => (
               <ListRow
                 key={String(account.id ?? index)}
                 icon="business-outline"
                 title={account.bank_name ?? "Bank account"}
-                subtitle={`${String(account.account_number ?? "••••")} · ${String(account.account_name ?? "")}`}
-                badge={account.status ? account.status : undefined}
-                last={index === accounts.data!.length - 1}
+                subtitle={`${String(account.masked_account_number ?? "••••")} · ${String(account.account_holder_name ?? "")}`}
+                badge={account.status ?? account.payout_status ?? account.verification_status}
+                last={index === displayedAccounts.length - 1}
               />
             ))
           )}
@@ -732,8 +796,8 @@ export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
 
       <BottomSheet
         visible={accountOpen}
-        onClose={() => setAccountOpen(false)}
-        title="Add settlement account"
+        onClose={closeAccountForm}
+        title="Add or change settlement account"
       >
         <View
           style={{
@@ -743,28 +807,61 @@ export function VendorSettlementsScreen({ navigation }: SettlementsProps) {
           }}
         >
           <Input
+            label="Legal business name"
+            value={form.legalBusinessName}
+            onChangeText={(value) => setForm({ ...form, legalBusinessName: value })}
+          />
+          <Input
             label="Bank name"
             value={form.bankName}
             onChangeText={(value) => setForm({ ...form, bankName: value })}
           />
           <Input
-            label="Account number"
-            value={form.accountNumber}
+            label="Bank code (e.g. 058)"
+            value={form.bankCode}
+            onChangeText={(value) => setForm({ ...form, bankCode: value.replace(/[^0-9A-Za-z]/g, "") })}
+            placeholder="058"
+          />
+          <OptionChips
+            label="Verification provider"
+            value={form.gateway}
+            onChange={(value) => setForm({ ...form, gateway: value })}
+            options={[
+              { value: "PAYSTACK", label: "Paystack" },
+              { value: "FLUTTERWAVE", label: "Flutterwave" },
+            ]}
+          />
+          <Input
+            label="New 10-digit account number"
+            value={form.bankAccountIdentifier}
             onChangeText={(value) =>
-              setForm({ ...form, accountNumber: value.replace(/[^0-9]/g, "") })
+              setForm({ ...form, bankAccountIdentifier: value.replace(/[^0-9]/g, "") })
             }
             keyboardType="number-pad"
+            secureTextEntry
+            autoComplete="off"
+            autoCapitalize="none"
           />
           <Input
             label="Account holder name"
-            value={form.accountName}
-            onChangeText={(value) => setForm({ ...form, accountName: value })}
+            value={form.accountHolderName}
+            onChangeText={(value) => setForm({ ...form, accountHolderName: value })}
+          />
+          <PreviousPayoutAccountVerification
+            accountType="VENDOR"
+            onVerified={setPreviousAccountGrant}
+            resetKey={previousAccountResetKey}
+            disabled={busy}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
-            title="Save account"
-            onPress={addAccount}
+            title="Submit destination for security review"
+            onPress={() => void addAccount()}
             loading={busy}
+            disabled={
+              (pendingAccounts.data ?? []).length > 0 ||
+              (activeAccounts.length > 0 && !previousAccountGrant)
+            }
             fullWidth
           />
         </View>
@@ -1391,50 +1488,85 @@ export function VendorOnboardingScreen({ navigation }: OnboardingProps) {
   const [form, setForm] = useState({
     legalBusinessName: "",
     bankName: "",
+    bankCode: "",
     bankAccountIdentifier: "",
     accountHolderName: "",
+    gateway: "PAYSTACK" as "PAYSTACK" | "FLUTTERWAVE",
   });
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [previousAccountGrant, setPreviousAccountGrant] =
+    useState<MobilePreviousPayoutAccountGrant | null>(null);
+  const [previousVerificationRequired, setPreviousVerificationRequired] = useState<boolean | null>(null);
+  const [previousAccountResetKey, setPreviousAccountResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const paymentConfigured = Boolean(
+    state.data?.steps?.find((step) => step.id === "payment")?.complete,
+  );
+
+  function resetPreviousAccount() {
+    setPreviousAccountGrant(null);
+    setPreviousVerificationRequired(null);
+    setPreviousAccountResetKey((key) => key + 1);
+  }
 
   async function save() {
     setError(null);
     if (
       !form.legalBusinessName.trim() ||
       !form.bankName.trim() ||
-      !form.bankAccountIdentifier.trim() ||
+      !form.bankCode.trim() ||
+      !/^\d{10}$/.test(form.bankAccountIdentifier.trim()) ||
       !form.accountHolderName.trim()
     ) {
-      setError("Complete all payout fields");
+      setError("Complete all payout fields, including the bank code and 10-digit account number");
+      return;
+    }
+    if (previousVerificationRequired === null) {
+      setError("Previous payout account verification is still loading. Please try again.");
+      return;
+    }
+    if (previousVerificationRequired === true && !previousAccountGrant) {
+      setError("Verify your previous bank account before requesting a change");
       return;
     }
     setBusy(true);
     try {
-      await saveOnboardingPayment(form);
-      toast.success("Payout details saved");
+      await saveOnboardingPayment({
+        ...form,
+        legalBusinessName: form.legalBusinessName.trim(),
+        bankName: form.bankName.trim(),
+        bankCode: form.bankCode.trim(),
+        bankAccountIdentifier: form.bankAccountIdentifier.trim(),
+        accountHolderName: form.accountHolderName.trim(),
+        ...(previousAccountGrant ? {
+          previousAccountVerificationToken: previousAccountGrant.token,
+          stepUpToken: previousAccountGrant.stepUpToken,
+        } : {}),
+      });
+      toast.success(previousVerificationRequired === true
+        ? "Bank account change submitted for security review"
+        : "Settlement details submitted for verification");
+      setForm({
+        legalBusinessName: "",
+        bankName: "",
+        bankCode: "",
+        bankAccountIdentifier: "",
+        accountHolderName: "",
+        gateway: "PAYSTACK",
+      });
+      resetPreviousAccount();
+      setShowPaymentForm(false);
       state.reload();
     } catch (err) {
+      resetPreviousAccount();
       setError(apiErrorMessage(err, "Could not save payout details"));
     } finally {
       setBusy(false);
     }
   }
 
-  const steps = [
-    {
-      label: "Store profile configured",
-      done: Boolean(state.data?.storeConfigured),
-    },
-    {
-      label: "Payout details configured",
-      done: Boolean(state.data?.paymentConfigured),
-    },
-    {
-      label: "First product published",
-      done: Boolean(state.data?.firstProduct),
-    },
-    { label: "Onboarding complete", done: Boolean(state.data?.completed) },
-  ];
+  const steps = state.data?.steps ?? [];
 
   return (
     <Screen edges={false}>
@@ -1468,16 +1600,16 @@ export function VendorOnboardingScreen({ navigation }: OnboardingProps) {
             />
             <View style={{ gap: spacing.sm }}>
               {steps.map((step) => (
-                <View key={step.label} style={styles.stepRow}>
+                <View key={step.id} style={styles.stepRow}>
                   <Ionicons
-                    name={step.done ? "checkmark-circle" : "ellipse-outline"}
+                    name={step.complete ? "checkmark-circle" : "ellipse-outline"}
                     size={18}
-                    color={step.done ? colors.success[600] : colors.text.faint}
+                    color={step.complete ? colors.success[600] : colors.text.faint}
                   />
                   <Text
                     style={[
                       styles.hint,
-                      step.done && {
+                      step.complete && {
                         color: colors.text.primary,
                         fontWeight: "600",
                       },
@@ -1495,61 +1627,96 @@ export function VendorOnboardingScreen({ navigation }: OnboardingProps) {
             title="Payout details"
             subtitle="Reviewed by WMPC before the first settlement"
           />
-          <View style={{ gap: spacing.md }}>
-            <Input
-              label="Legal business name"
-              value={form.legalBusinessName}
-              onChangeText={(value) =>
-                setForm({ ...form, legalBusinessName: value })
-              }
-            />
-            <Input
-              label="Bank name"
-              value={form.bankName}
-              onChangeText={(value) => setForm({ ...form, bankName: value })}
-            />
-            <Input
-              label="Account number"
-              value={form.bankAccountIdentifier}
-              onChangeText={(value) =>
-                setForm({
-                  ...form,
-                  bankAccountIdentifier: value.replace(/[^0-9]/g, ""),
-                })
-              }
-              keyboardType="number-pad"
-            />
-            <Input
-              label="Account holder"
-              value={form.accountHolderName}
-              onChangeText={(value) =>
-                setForm({ ...form, accountHolderName: value })
-              }
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Button
-              title="Save payout details"
-              onPress={save}
-              loading={busy}
-              fullWidth
-            />
-          </View>
+          {paymentConfigured && !showPaymentForm ? (
+            <View style={{ gap: spacing.md }}>
+              <Text style={styles.hint}>
+                Settlement details submitted for verification. Full account identifiers are never returned here.
+              </Text>
+              <Button
+                title="Change settlement account"
+                variant="secondary"
+                onPress={() => {
+                  setShowPaymentForm(true);
+                  resetPreviousAccount();
+                }}
+                fullWidth
+              />
+            </View>
+          ) : (
+            <View style={{ gap: spacing.md }}>
+              <Input
+                label="Legal business name"
+                value={form.legalBusinessName}
+                onChangeText={(value) => setForm({ ...form, legalBusinessName: value })}
+              />
+              <Input
+                label="Bank name"
+                value={form.bankName}
+                onChangeText={(value) => setForm({ ...form, bankName: value })}
+              />
+              <Input
+                label="Bank code (e.g. 058)"
+                value={form.bankCode}
+                onChangeText={(value) => setForm({ ...form, bankCode: value.replace(/[^0-9A-Za-z]/g, "") })}
+                placeholder="058"
+              />
+              <OptionChips
+                label="Verification provider"
+                value={form.gateway}
+                onChange={(value) => setForm({ ...form, gateway: value })}
+                options={[
+                  { value: "PAYSTACK", label: "Paystack" },
+                  { value: "FLUTTERWAVE", label: "Flutterwave" },
+                ]}
+              />
+              <Input
+                label="New 10-digit account number"
+                value={form.bankAccountIdentifier}
+                onChangeText={(value) =>
+                  setForm({ ...form, bankAccountIdentifier: value.replace(/[^0-9]/g, "") })
+                }
+                keyboardType="number-pad"
+                secureTextEntry
+                autoComplete="off"
+                autoCapitalize="none"
+              />
+              <Input
+                label="Account holder"
+                value={form.accountHolderName}
+                onChangeText={(value) => setForm({ ...form, accountHolderName: value })}
+              />
+              <PreviousPayoutAccountVerification
+                accountType="VENDOR"
+                onVerified={setPreviousAccountGrant}
+                onContextChange={setPreviousVerificationRequired}
+                resetKey={previousAccountResetKey}
+                disabled={busy}
+              />
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <Button
+                title="Submit settlement details for review"
+                onPress={() => void save()}
+                loading={busy}
+                disabled={previousVerificationRequired === null || (previousVerificationRequired === true && !previousAccountGrant)}
+                fullWidth
+              />
+              {paymentConfigured ? (
+                <Button
+                  title="Cancel account change"
+                  variant="ghost"
+                  onPress={() => {
+                    setShowPaymentForm(false);
+                    resetPreviousAccount();
+                  }}
+                  fullWidth
+                />
+              ) : null}
+            </View>
+          )}
         </Panel>
-        <Button
-          title="Complete onboarding"
-          variant="secondary"
-          onPress={async () => {
-            try {
-              await completeOnboarding();
-              toast.success("Onboarding completed");
-              state.reload();
-            } catch (err) {
-              toast.error(
-                apiErrorMessage(err, "Complete the required steps first"),
-              );
-            }
-          }}
-        />
+        <Text style={styles.hint}>
+          Onboarding completes automatically when the required profile, store, settlement and product steps are verified.
+        </Text>
       </ScrollView>
     </Screen>
   );

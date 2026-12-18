@@ -7,6 +7,8 @@ import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from '../src/middleware/databaseContext.middleware.js';
 import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { signAccessToken } from '../src/utils/token.js';
+import { signStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
+import { computeBankAccountHash, encryptSensitivePayload, maskBankAccountNumber } from '../src/services/giftCardTrading/securityCrypto.js';
 import { afterAllDb, beforeAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { ensureSettlementForPaidOrder, approvePayout } from '../src/services/vendorPayout.service.js';
@@ -204,6 +206,9 @@ async function cleanup() {
     if (state.ruleIds.length) await tx.commissionRule.deleteMany({ where: { id: { in: state.ruleIds } } });
     if (state.productIds.length) await tx.product.deleteMany({ where: { id: { in: state.productIds } } });
     if (state.userIds.length) {
+      await tx.payoutAccountChangeVerification.deleteMany({ where: { user_id: { in: state.userIds } } });
+      await tx.vendorPayoutAccount.deleteMany({ where: { vendor_id: { in: state.userIds } } });
+      await tx.customerBankAccount.deleteMany({ where: { user_id: { in: state.userIds } } });
       await tx.walletLedger.deleteMany({ where: { wallet: { user_id: { in: state.userIds } } } });
       await tx.wallet.deleteMany({ where: { user_id: { in: state.userIds } } });
       await tx.vendorSettlementAccount.deleteMany({ where: { vendor_id: { in: state.userIds } } });
@@ -322,6 +327,73 @@ describeDb('Session 38 — vendor payout HTTP API (auth + scoping + webhook)', (
     expect(replay.status).toBe(200);
     const second = await replay.json() as { data: { status: string } };
     expect(second.data.status).toBe('DUPLICATE');
+  });
+
+  it('scopes pending vendor accounts to the owner and tenant and returns only masks', async () => {
+    const previousNumber = '0123456789';
+    await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+      tx.vendorPayoutAccount.create({
+        data: {
+          tenant_id: tenantId,
+          vendor_id: vendorA.id,
+          bank_name: 'Pending HTTP Bank',
+          masked_account_number: '••••6789',
+          payout_status: 'PENDING_REVIEW',
+          verification_status: 'PENDING',
+        },
+      }),
+    );
+    const own = await call('GET', '/api/v1/vendor-settlements/accounts/pending', { token: vendorA.token });
+    expect(own.status).toBe(200);
+    expect(own.body.data).toHaveLength(1);
+    expect(own.body.data[0].masked_account_number).toBe('••••6789');
+    expect(JSON.stringify(own.body)).not.toContain(previousNumber);
+    expect(JSON.stringify(own.body)).not.toContain('encrypted_account_number');
+
+    const otherVendor = await call('GET', `/api/v1/vendor-settlements/accounts/pending?vendorId=${vendorB.id}`, { token: vendorA.token });
+    expect(otherVendor.status).toBe(403);
+    const otherTenant = await call('GET', `/api/v1/vendor-settlements/accounts/pending?tenantId=${tenantId + 999}`, { token: admin.token });
+    expect(otherTenant.status).toBe(403);
+  });
+
+  it('returns a usable previous-account grant without exposing the account number', async () => {
+    const previousNumber = '0123456789';
+    await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+      tx.customerBankAccount.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: customer.id,
+          bank_code: '001',
+          bank_name: 'Previous HTTP Bank',
+          account_number_hash: computeBankAccountHash('001', previousNumber),
+          encrypted_account_number: encryptSensitivePayload({ accountNumber: previousNumber }),
+          masked_account_number: maskBankAccountNumber(previousNumber),
+          account_name: 'HTTP Customer',
+          currency: 'NGN',
+          country: 'NG',
+          verification_provider: 'PAYSTACK',
+          verification_status: 'VERIFIED',
+          payout_status: 'VERIFIED',
+          is_default: true,
+        },
+      }),
+    );
+    const stepUpToken = signStepUpToken({
+      userId: customer.id,
+      purpose: 'PAYOUT_DESTINATION_CHANGE',
+      reauthenticatedAt: new Date().toISOString(),
+    });
+    const verified = await call('POST', '/api/v1/account-security/previous-payout-account/verify', {
+      token: customer.token,
+      body: { previousAccountNumber: previousNumber, stepUpToken },
+    });
+    expect(verified.status).toBe(200);
+    expect(verified.body.data.verificationToken).toEqual(expect.any(String));
+    expect(verified.body.data.verificationToken).not.toBe('[REDACTED]');
+    expect(verified.body.data.previousAccount.maskedAccountNumber).toContain('6789');
+    expect(JSON.stringify(verified.body)).not.toContain(previousNumber);
+    expect(JSON.stringify(verified.body)).not.toContain('encrypted_account_number');
+    expect(JSON.stringify(verified.body)).not.toContain('account_number_hash');
   });
 
   it('a vendor cannot move its own payout to APPROVED even through the service', async () => {

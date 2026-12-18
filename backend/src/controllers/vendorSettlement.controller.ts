@@ -39,7 +39,23 @@ export async function dashboard(req: Request, res: Response, next: NextFunction)
 export async function upsertAccount(req: Request, res: Response, next: NextFunction) {
   try {
     assertVendorOrSettlementAdmin(req);
-    const d = z.object({ vendorId: z.number(), tenantId: z.number().optional(), legalBusinessName: z.string(), settlementCurrency: z.string().optional(), bankCountry: z.string().optional(), bankName: z.string().optional(), bankAccountIdentifier: z.string().optional(), accountHolderName: z.string().optional(), providerConnection: z.string().optional(), verificationStatus: z.string().optional() }).parse(req.body);
+    const d = z.object({
+      vendorId: z.number(),
+      tenantId: z.number().optional(),
+      legalBusinessName: z.string(),
+      settlementCurrency: z.string().optional(),
+      bankCountry: z.string().optional(),
+      bankName: z.string().optional(),
+      bankCode: z.string().optional(),
+      bankAccountIdentifier: z.string().optional(),
+      accountHolderName: z.string().optional(),
+      providerConnection: z.string().optional(),
+      verificationStatus: z.string().optional(),
+      gateway: z.enum(['PAYSTACK', 'FLUTTERWAVE']).optional(),
+      previousAccountNumber: z.string().min(1).max(128).optional(),
+      previousAccountVerificationToken: z.string().min(1).max(2048).optional(),
+      stepUpToken: z.string().min(1).max(2048).optional(),
+    }).parse(req.body);
     if (req.user?.roleName === 'VENDOR') {
       if (d.vendorId !== req.user.userId) {
         throw createError(403, 'FORBIDDEN', 'Vendors can only manage their own settlement account');
@@ -49,9 +65,31 @@ export async function upsertAccount(req: Request, res: Response, next: NextFunct
       }
     }
     const tenantId = resolveScopedTenant(req, d.tenantId);
-    successResponse(res, await svc.upsertSettlementAccount({ ...d, tenantId }), 201);
+    successResponse(res, await svc.upsertSettlementAccount({
+      ...d,
+      tenantId,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    }), 201);
   } catch (e) { next(e); }
 }
+export async function listPendingAccounts(req: Request, res: Response, next: NextFunction) {
+  try {
+    assertVendorOrSettlementAdmin(req);
+    const requested = req.query.vendorId !== undefined ? Number(req.query.vendorId) : undefined;
+    const requestedTenant = req.query.tenantId !== undefined ? Number(req.query.tenantId) : undefined;
+    const tenantId = resolveScopedTenant(req, requestedTenant);
+    if (req.user?.roleName === 'VENDOR') {
+      if (requested !== undefined && requested !== req.user.userId) {
+        throw createError(403, 'FORBIDDEN', 'Vendors can only view their own pending payout accounts');
+      }
+    }
+    const vendorId = req.user?.roleName === 'VENDOR' ? req.user.userId : requested;
+    if (!vendorId) throw createError(400, 'VENDOR_ID_REQUIRED', 'A vendor ID is required for administrators');
+    successResponse(res, await svc.listPendingVendorPayoutAccounts(vendorId, tenantId));
+  } catch (e) { next(e); }
+}
+
 export async function listAccounts(req: Request, res: Response, next: NextFunction) {
   try {
     assertVendorOrSettlementAdmin(req);

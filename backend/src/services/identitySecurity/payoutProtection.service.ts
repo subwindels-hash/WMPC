@@ -23,20 +23,36 @@
 
 import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
-import { withTenantContext, withFreshTenantContext } from '../../config/database.js';
+import { withTenantContext, withFreshTenantContext, onPostCommit } from '../../config/database.js';
 import { authIdentityContext } from '../authContext.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { notify } from '../notification.service.js';
 import { recordSecurityAudit, assertAuditRecorded } from './securityAudit.service.js';
 import { assertStepUp } from './stepUp.service.js';
 import { randomOpaqueId, stripSecrets } from './crypto.js';
+import { PAYOUT_CHANGE_PENDING_MESSAGE } from './payoutAccountChange.service.js';
+import { resolveVendorAccountNumber, vendorAccountMask, vendorBankCode } from '../vendorAccount.service.js';
+import { computeBankAccountHash, safeBankAccountMask } from '../giftCardTrading/securityCrypto.js';
+import { redact, redactText } from '../../utils/redact.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+/**
+ * Run an effect only after the managed transaction that created its subject
+ * commits. Inside an outer transaction this queues the effect; otherwise the
+ * caller's own transaction has already committed and the effect runs directly.
+ */
+async function runAfterCommit(effect: () => Promise<unknown>): Promise<void> {
+  if (!onPostCommit(async () => { await effect(); })) {
+    await effect();
+  }
+}
 
 export const PAYOUT_STATUSES = [
   'UNVERIFIED',
   'VERIFICATION_REQUIRED',
   'PENDING_SECURITY_REVIEW',
+  'PENDING_REVIEW',
   'VERIFIED',
   'RESTRICTED',
 ] as const;
@@ -45,6 +61,7 @@ export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
 export const DESTINATION_CHANGE_STATUSES = [
   'VERIFICATION_REQUIRED',
   'PENDING_SECURITY_REVIEW',
+  'PENDING_REVIEW',
   'APPROVED',
   'REJECTED',
   'ESCALATED',
@@ -109,9 +126,9 @@ export async function raiseStaffAlert(input: {
             entity_type: input.entityType,
             entity_id: input.entityId ?? null,
             title: input.title,
-            description: input.description,
+            description: redactText(input.description),
             source: 'system',
-            metadata: (input.metadata ? stripSecrets(input.metadata) : undefined) as Prisma.InputJsonValue | undefined,
+            metadata: (input.metadata ? stripSecrets(redact(input.metadata)) : undefined) as Prisma.InputJsonValue | undefined,
           },
         }),
     );
@@ -250,6 +267,14 @@ export interface RecordDestinationInput {
   bankName: string;
   accountName: string | null;
   accountCountry: string;
+  /** Set by the secure add/change path after the single-use grant is consumed. */
+  previousAccountVerificationId?: number | null;
+  /** Secure API callers set this so a concurrent first registration cannot bypass change verification. */
+  requirePreviousAccountVerification?: boolean;
+  identityReauthenticatedAt?: Date | null;
+  pendingReview?: boolean;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }
 
 /**
@@ -257,43 +282,63 @@ export interface RecordDestinationInput {
  * account. Returns the account's new payout state and the open case (if any).
  */
 export async function recordDestinationChange(input: RecordDestinationInput) {
-  const user = await withFreshTenantContext(authIdentityContext(), (tx) =>
+  // Serialise destination workflow creation per owner. The lock is transaction
+  // scoped and is reused by the caller's outer destination transaction when
+  // this function is invoked from the secure add/change path.
+  return withTenantContext(authIdentityContext(), async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout-customer:${input.userId}`}))::text`;
+    return recordDestinationChangeInTransaction(input);
+  });
+}
+
+async function recordDestinationChangeInTransaction(input: RecordDestinationInput) {
+  const user = await withTenantContext(authIdentityContext(), (tx) =>
     tx.user.findUnique({
       where: { id: input.userId },
       select: { id: true, tenant_id: true, customer_id: true, username: true, first_name: true, last_name: true },
     }),
   );
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'Account not found');
+  const destination = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.customerBankAccount.findFirst({
+      where: { id: input.accountId, user_id: input.userId },
+      select: { id: true, masked_account_number: true },
+    }),
+  );
+  if (!destination) throw createError(404, 'DESTINATION_NOT_FOUND', 'Payout destination not found for this owner');
 
-  const previous = await withFreshTenantContext(authIdentityContext(), (tx) =>
+  const previous = await withTenantContext(authIdentityContext(), (tx) =>
     tx.customerBankAccount.findFirst({
       where: {
         user_id: input.userId,
         id: { not: input.accountId },
-        payout_status: 'VERIFIED',
       },
       orderBy: [{ is_default: 'desc' }, { created_at: 'desc' }],
-      select: { id: true, bank_name: true, masked_account_number: true, is_default: true },
+      select: { id: true, bank_name: true, masked_account_number: true, is_default: true, payout_status: true },
     }),
   );
 
-  // Re-submitting the same new account must NEVER create a second chance at
-  // the workflow: if an unresolved case exists for this account, reuse it.
-  const open = await withFreshTenantContext(authIdentityContext(), (tx) =>
+  // There is one open customer destination workflow per owner. Re-submitting
+  // the same destination reuses it; a different destination cannot race in a
+  // second review case or replace the pending one.
+  const open = await withTenantContext(authIdentityContext(), (tx) =>
     tx.payoutDestinationChange.findFirst({
       where: {
         user_id: input.userId,
-        account_id: input.accountId,
-        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'] },
+        account_type: 'CUSTOMER',
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
       },
       orderBy: { id: 'desc' },
     }),
   );
   if (open) {
+    if (open.account_id !== input.accountId) {
+      throw createError(409, 'PAYOUT_CHANGE_IN_PROGRESS', 'A different payout destination is already pending security review');
+    }
     return {
       change: open,
       changeUid: open.change_uid,
-      payoutStatus: open.status === 'PENDING_SECURITY_REVIEW' ? 'PENDING_SECURITY_REVIEW' : 'VERIFICATION_REQUIRED',
+      payoutStatus: ['PENDING_SECURITY_REVIEW', 'PENDING_REVIEW'].includes(open.status) ? open.status : 'VERIFICATION_REQUIRED',
       changeType: open.change_type,
       reused: true,
       requiresIdentityVerification: open.identity_reauthenticated_at == null,
@@ -304,6 +349,32 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
   }
 
   const changeType: 'FIRST_DESTINATION' | 'DESTINATION_CHANGE' = previous ? 'DESTINATION_CHANGE' : 'FIRST_DESTINATION';
+  if (changeType === 'DESTINATION_CHANGE' && input.requirePreviousAccountVerification) {
+    // Re-check the destination and consumed grant in the same locked
+    // transaction. A destination added concurrently must not turn this request
+    // into an unverified change merely because the initial context was empty.
+    const verificationId = input.previousAccountVerificationId;
+    if (!verificationId) {
+      throw createError(403, 'PREVIOUS_ACCOUNT_VERIFICATION_REQUIRED', 'Previous payout account verification is required');
+    }
+    const grant = await withTenantContext(authIdentityContext(), (tx) =>
+      tx.payoutAccountChangeVerification.findFirst({
+        where: {
+          id: verificationId,
+          user_id: input.userId,
+          account_type: 'CUSTOMER',
+          previous_account_id: previous!.id,
+          status: 'CONSUMED',
+          verified_at: { not: null },
+          consumed_at: { not: null },
+        },
+        select: { id: true },
+      }),
+    );
+    if (!grant) {
+      throw createError(403, 'PREVIOUS_ACCOUNT_VERIFICATION_REQUIRED', 'Previous payout account verification is required');
+    }
+  }
   const risk = await assessDestinationRisk({
     userId: input.userId,
     accountName: input.accountName,
@@ -314,17 +385,15 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
   // A first destination for an account with no prior payee is provider-verified
   // and released immediately unless the risk scan is HIGH. Every CHANGE starts
   // unverified and needs identity + ownership + a reviewer.
-  const autoApprove = changeType === 'FIRST_DESTINATION' && risk.level !== 'HIGH';
-  const status = autoApprove ? 'APPROVED' : 'VERIFICATION_REQUIRED';
+  const autoApprove = changeType === 'FIRST_DESTINATION' && risk.level !== 'HIGH' && !input.pendingReview;
+  const status = autoApprove ? 'APPROVED' : input.pendingReview ? 'PENDING_REVIEW' : 'VERIFICATION_REQUIRED';
   // Only the masked value ever leaves the destination service.
-  const newMasked = (await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.customerBankAccount.findUnique({ where: { id: input.accountId }, select: { masked_account_number: true } }),
-  ))?.masked_account_number ?? null;
+  const newMasked = safeBankAccountMask(destination.masked_account_number);
 
   const changeUid = randomOpaqueId('PDC');
   const caseRef = randomOpaqueId('CASE-PDC');
   const now = new Date();
-  const change = await withFreshTenantContext(authIdentityContext(), (tx) =>
+  const change = await withTenantContext(authIdentityContext(), (tx) =>
     tx.payoutDestinationChange.create({
       data: {
         change_uid: changeUid,
@@ -334,14 +403,16 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
         account_type: 'CUSTOMER',
         change_type: changeType,
         previous_account_id: previous?.id ?? null,
+        previous_account_verification_id: input.previousAccountVerificationId ?? null,
         previous_bank_name: previous?.bank_name ?? null,
-        previous_masked_account: previous?.masked_account_number ?? null,
+        previous_masked_account: safeBankAccountMask(previous?.masked_account_number),
         new_bank_code: input.bankCode,
         new_bank_name: input.bankName,
         new_masked_account: newMasked ?? 'unknown',
         new_account_name: input.accountName ?? null,
         status,
         provider_verification_status: 'VERIFIED',
+        identity_reauthenticated_at: input.identityReauthenticatedAt ?? (autoApprove ? now : null),
         ownership_verified_at: autoApprove ? now : null,
         ownership_evidence: autoApprove
           ? ({ method: 'provider_account_resolution', provider: input.gateway, resolvedAt: now.toISOString() } as Prisma.InputJsonValue)
@@ -357,10 +428,10 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
     }),
   );
 
-  const payoutStatus: PayoutStatus = autoApprove ? 'VERIFIED' : 'VERIFICATION_REQUIRED';
-  await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.customerBankAccount.update({
-      where: { id: input.accountId },
+  const payoutStatus: PayoutStatus = autoApprove ? 'VERIFIED' : status as PayoutStatus;
+  const destinationUpdate = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.customerBankAccount.updateMany({
+      where: { id: input.accountId, user_id: input.userId },
       data: {
         payout_status: payoutStatus,
         payout_restricted_reason: autoApprove ? null : 'Destination unverified — payouts to this account are restricted',
@@ -372,8 +443,11 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
       },
     }),
   );
+  if (destinationUpdate.count !== 1) {
+    throw createError(409, 'DESTINATION_OWNER_INVALID', 'The destination no longer belongs to this owner');
+  }
   if (autoApprove) {
-    await withFreshTenantContext(authIdentityContext(), (tx) =>
+    await withTenantContext(authIdentityContext(), (tx) =>
       tx.customerBankAccount.updateMany({
         where: { user_id: input.userId, id: { not: input.accountId } },
         data: { is_default: false },
@@ -381,7 +455,7 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
     );
   }
 
-  await recordSecurityAudit({
+  await runAfterCommit(() => recordSecurityAudit({
     actorType: 'USER',
     actorId: input.userId,
     actorRole: 'ACCOUNT_OWNER',
@@ -395,19 +469,22 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
     caseRef,
     approvalStatus: status,
     destinationChangeId: change.id,
+    ipAddress: input.ipAddress ?? null,
+    userAgent: input.userAgent ?? null,
     metadata: {
       changeType,
+      previousAccountVerificationId: input.previousAccountVerificationId ?? null,
       provider: input.gateway,
-      previousMasked: previous?.masked_account_number ?? null,
+      previousMasked: safeBankAccountMask(previous?.masked_account_number),
       newMasked: newMasked,
       riskLevel: risk.level,
       riskFlags: risk.flags,
       autoApproved: autoApprove,
     },
     tenantId: input.tenantId ?? user.tenant_id ?? null,
-  });
+  }));
 
-  if (changeType === 'DESTINATION_CHANGE') {
+  if (!autoApprove) {
     await createSecurityHold({
       userId: input.userId,
       tenantId: input.tenantId ?? user.tenant_id ?? null,
@@ -419,7 +496,7 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
       destinationChangeId: change.id,
       notifyOwner: false,
     });
-    await raiseStaffAlert({
+    await runAfterCommit(() => raiseStaffAlert({
       severity: risk.level === 'HIGH' ? 'CRITICAL' : 'HIGH',
       domain: 'IDENTITY',
       title: 'Payout destination changed — review required',
@@ -428,17 +505,17 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
       entityId: change.id,
       tenantId: input.tenantId ?? user.tenant_id ?? null,
       metadata: { caseRef, riskLevel: risk.level, riskFlags: risk.flags },
-    });
+    }));
   }
 
-  await notify(input.userId, {
+  await runAfterCommit(() => notify(input.userId, {
     type: 'SECURITY',
     title: changeType === 'DESTINATION_CHANGE'
       ? 'Payout destination change received'
       : 'Payout destination added',
-    body: changeType === 'DESTINATION_CHANGE'
-      ? `We received a request to pay you to ${newMasked}. Payouts to this account are restricted until your identity and ownership are verified and reviewed. Payouts to your previous destination are unaffected. If you did not request this, contact WMPC support immediately.`
-      : `A payout destination ending ${String(newMasked).slice(-4)} is now active on your WMPC account. If you did not add this account, contact WMPC support immediately.`,
+    body: autoApprove
+      ? `A payout destination ending ${String(newMasked).slice(-4)} is now active on your WMPC account. If you did not add this account, contact WMPC support immediately.`
+      : `${PAYOUT_CHANGE_PENDING_MESSAGE} Destination ${newMasked ?? 'unknown'} is held until security review.`,
     data: {
       kind: 'payout_destination_change',
       caseRef,
@@ -447,7 +524,7 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
       maskedAccount: newMasked,
     },
     channels: ['IN_APP', 'EMAIL'],
-  });
+  }));
 
   return {
     change,
@@ -457,9 +534,189 @@ export async function recordDestinationChange(input: RecordDestinationInput) {
     reused: false,
     requiresIdentityVerification: !autoApprove,
     requiresOwnershipVerification: !autoApprove,
-    requiresReviewer: changeType === 'DESTINATION_CHANGE',
+    requiresReviewer: !autoApprove,
     risk,
     caseRef,
+  };
+}
+
+/**
+ * Record a vendor destination change against a separate pending row. The
+ * active VendorSettlementAccount is deliberately not read for writing here:
+ * it remains the payout rail's current destination until decideDestinationChange
+ * explicitly promotes the pending row.
+ */
+export async function recordVendorDestinationChange(input: {
+  vendorId: number;
+  tenantId: number | null;
+  pendingAccountId: number;
+  gateway: string;
+  legalBusinessName: string;
+  previousAccountVerificationId?: number | null;
+  identityReauthenticatedAt?: Date | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}) {
+  const result = await withTenantContext(authIdentityContext(), async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout-vendor:${input.vendorId}`}))::text`;
+    const pending = await tx.vendorPayoutAccount.findUnique({ where: { id: input.pendingAccountId } });
+    if (!pending || pending.vendor_id !== input.vendorId || pending.payout_status !== 'PENDING_REVIEW') {
+      throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The pending vendor payout account is not eligible for review');
+    }
+    const active = await tx.vendorSettlementAccount.findUnique({ where: { vendor_id: input.vendorId } });
+    // A first registration may have a protected, inactive draft but no prior
+    // payable destination. Later changes must always prove ownership of the
+    // currently active destination; an inactive/rejected draft is not a bypass.
+    const firstDestination = !active
+      || (!active.is_active && active.verification_status !== 'VERIFIED');
+    if (!firstDestination && (!active?.is_active || active.verification_status !== 'VERIFIED')) {
+      throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The current vendor destination is not active and provider-verified');
+    }
+    const verificationId = input.previousAccountVerificationId;
+    const grant = firstDestination || !verificationId ? null : await tx.payoutAccountChangeVerification.findFirst({
+      where: {
+        id: verificationId,
+        user_id: input.vendorId,
+        account_type: 'VENDOR',
+        previous_account_id: active!.id,
+        status: 'CONSUMED',
+        verified_at: { not: null },
+      },
+      select: { id: true, verified_at: true },
+    });
+    if (!firstDestination && (!input.previousAccountVerificationId || !grant)) {
+      throw createError(403, 'PREVIOUS_ACCOUNT_VERIFICATION_REQUIRED', 'Previous vendor payout account verification is required');
+    }
+    if (!input.legalBusinessName.trim() || !pending.account_holder_name?.trim()) {
+      throw createError(400, 'BUSINESS_IDENTITY_REQUIRED', 'A legal business name and account holder name are required');
+    }
+    const profile = await tx.vendorProfile.findUnique({
+      where: { user_id: input.vendorId },
+      select: { business_name: true, is_verified: true },
+    });
+    if (!profile?.business_name.trim()) {
+      throw createError(409, 'VENDOR_KYC_INCOMPLETE', 'Complete the verified vendor business profile before changing settlement details');
+    }
+    const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (normalize(profile.business_name) !== normalize(input.legalBusinessName)) {
+      throw createError(400, 'BUSINESS_NAME_MISMATCH', 'The settlement legal business name must match the verified vendor business profile');
+    }
+    const open = await tx.payoutDestinationChange.findFirst({
+      where: {
+        user_id: input.vendorId,
+        account_type: 'VENDOR',
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+      },
+      orderBy: { id: 'desc' },
+    });
+    if (open) {
+      if (open.account_id !== pending.id) {
+        throw createError(409, 'VENDOR_REVIEW_IN_PROGRESS', 'A different vendor payout destination is already pending security review');
+      }
+      return { change: open, reused: true, firstDestination };
+    }
+
+    const now = new Date();
+    const changeUid = randomOpaqueId('PDC');
+    const caseRef = randomOpaqueId('CASE-PDC');
+    const change = await tx.payoutDestinationChange.create({
+      data: {
+        change_uid: changeUid,
+        tenant_id: input.tenantId ?? active?.tenant_id ?? null,
+        user_id: input.vendorId,
+        account_id: pending.id,
+        account_type: 'VENDOR',
+        change_type: firstDestination ? 'FIRST_DESTINATION' : 'DESTINATION_CHANGE',
+        previous_account_id: firstDestination ? null : active!.id,
+        previous_account_verification_id: firstDestination ? null : grant!.id,
+        previous_bank_name: firstDestination ? null : active!.bank_name,
+        previous_masked_account: firstDestination ? null : vendorAccountMask(active!),
+        new_bank_code: pending.bank_code ?? 'VENDOR',
+        new_bank_name: pending.bank_name,
+        new_masked_account: vendorAccountMask(pending) ?? 'unknown',
+        new_account_name: pending.account_holder_name,
+        status: 'PENDING_REVIEW',
+        provider_verification_status: pending.verification_status === 'VERIFIED' ? 'VERIFIED' : 'PENDING',
+        identity_reauthenticated_at: firstDestination
+          ? input.identityReauthenticatedAt ?? null
+          : input.identityReauthenticatedAt ?? grant!.verified_at,
+        ownership_verified_at: null,
+        risk_level: 'MEDIUM',
+        risk_flags: firstDestination ? ['VENDOR_FIRST_DESTINATION'] : ['VENDOR_DESTINATION_CHANGE'],
+        requires_second_approval: false,
+        requested_by: input.vendorId,
+        case_ref: caseRef,
+      },
+    });
+    await tx.vendorPayoutAccount.update({
+      where: { id: pending.id },
+      data: { payout_status: 'PENDING_REVIEW', is_active: false },
+    });
+    await tx.paymentHold.create({
+      data: {
+        hold_uid: randomOpaqueId('HOLD'),
+        tenant_id: change.tenant_id,
+        user_id: input.vendorId,
+        subject_type: 'DESTINATION',
+        subject_id: change.id,
+        reason_code: 'DESTINATION_CHANGE',
+        status: 'PENDING_SECURITY_REVIEW',
+        destination_change_id: change.id,
+        case_ref: randomOpaqueId('CASE-HOLD'),
+        risk_level: 'MEDIUM',
+        review_reason: 'Vendor payout destination change pending security review',
+        created_by: input.vendorId,
+      },
+    });
+    return { change, reused: false, firstDestination };
+  });
+
+  const change = result.change;
+  const firstDestination = result.firstDestination;
+  if (!result.reused) {
+    await runAfterCommit(async () => {
+      await recordSecurityAudit({
+        actorType: 'USER', actorId: input.vendorId, actorRole: 'VENDOR',
+        targetType: 'payout_destination_change', targetId: change.id,
+        action: firstDestination ? 'PAYOUT_DESTINATION_ADDED' : 'PAYOUT_DESTINATION_CHANGE_REQUESTED', outcome: 'COMPLETED',
+        reason: firstDestination ? 'Vendor registered their first settlement destination' : 'Vendor requested a new settlement destination', caseRef: change.case_ref,
+        approvalStatus: change.status, destinationChangeId: change.id,
+        ipAddress: input.ipAddress ?? null, userAgent: input.userAgent ?? null,
+        metadata: {
+          accountType: 'VENDOR', previousAccountVerificationId: input.previousAccountVerificationId,
+          previousMasked: change.previous_masked_account, newMasked: change.new_masked_account,
+        },
+        tenantId: change.tenant_id,
+      });
+      await raiseStaffAlert({
+        severity: 'HIGH', domain: 'PAYMENT', title: firstDestination ? 'Vendor first payout destination — review required' : 'Vendor payout destination change — review required',
+        description: firstDestination
+          ? `Vendor ${input.vendorId} registered a first settlement destination ending ${String(change.new_masked_account).slice(-4)}. It remains inactive pending reviewer approval.`
+          : `Vendor ${input.vendorId} requested a settlement destination ending ${String(change.new_masked_account).slice(-4)}. The active destination remains unchanged pending reviewer approval.`,
+        entityType: 'payout_destination_change', entityId: change.id, tenantId: change.tenant_id,
+        metadata: { caseRef: change.case_ref },
+      });
+      await notify(input.vendorId, {
+        type: 'SECURITY', title: firstDestination ? 'Vendor first payout destination received' : 'Vendor payout destination change received',
+        body: firstDestination
+          ? `${PAYOUT_CHANGE_PENDING_MESSAGE} The first destination remains inactive while this request is reviewed.`
+          : `${PAYOUT_CHANGE_PENDING_MESSAGE} The current settlement destination remains active while this request is reviewed.`,
+        data: { kind: 'payout_destination_change', caseRef: change.case_ref, status: change.status, maskedAccount: change.new_masked_account },
+        channels: ['IN_APP', 'EMAIL'],
+      });
+    });
+  }
+  return {
+    change,
+    changeUid: change.change_uid,
+    payoutStatus: 'PENDING_REVIEW',
+    changeType: firstDestination ? 'FIRST_DESTINATION' : 'DESTINATION_CHANGE',
+    reused: result.reused,
+    requiresIdentityVerification: change.identity_reauthenticated_at == null,
+    requiresOwnershipVerification: change.ownership_verified_at == null,
+    requiresReviewer: true,
+    risk: { level: 'MEDIUM' as const, flags: firstDestination ? ['VENDOR_FIRST_DESTINATION'] : ['VENDOR_DESTINATION_CHANGE'], requiresSecondApproval: false },
+    caseRef: change.case_ref,
   };
 }
 
@@ -478,20 +735,34 @@ export async function verifyChangeIdentity(input: {
   if (!change || change.user_id !== input.userId) {
     throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
   }
-  if (!['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW'].includes(change.status)) {
+  if (!['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW'].includes(change.status)) {
     throw createError(409, 'DESTINATION_CHANGE_CLOSED', `This destination change is already ${change.status.toLowerCase()}`);
   }
   const user = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.user.findUnique({ where: { id: input.userId }, select: { customer_id: true, username: true, tenant_id: true } }),
   );
   const now = new Date();
-  const nextStatus = change.ownership_verified_at ? 'PENDING_SECURITY_REVIEW' : 'VERIFICATION_REQUIRED';
-  const updated = await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.payoutDestinationChange.update({
-      where: { id: change.id },
+  const nextStatus = change.status === 'PENDING_REVIEW'
+    ? 'PENDING_REVIEW'
+    : change.ownership_verified_at ? 'PENDING_SECURITY_REVIEW' : 'VERIFICATION_REQUIRED';
+  const updated = await withFreshTenantContext(authIdentityContext(), async (tx) => {
+    // Optimistic concurrency: do not overwrite a decision or another
+    // verification that changed the case after it was read above.
+    const result = await tx.payoutDestinationChange.updateMany({
+      where: {
+        id: change.id,
+        user_id: input.userId,
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW'] },
+        identity_reauthenticated_at: change.identity_reauthenticated_at,
+        ownership_verified_at: change.ownership_verified_at,
+      },
       data: { identity_reauthenticated_at: now, status: nextStatus },
-    }),
-  );
+    });
+    if (result.count !== 1) {
+      throw createError(409, 'DESTINATION_CHANGE_CONFLICT', 'The destination change changed while identity was being verified');
+    }
+    return tx.payoutDestinationChange.findUniqueOrThrow({ where: { id: change.id } });
+  });
   await recordSecurityAudit({
     actorType: 'USER',
     actorId: input.userId,
@@ -527,29 +798,52 @@ export async function verifyChangeOwnership(input: {
     tx.payoutDestinationChange.findUnique({ where: { change_uid: input.changeUid } }),
   );
   if (!change) throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
-  if (!['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'].includes(change.status)) {
+  if (input.actorRole === 'ACCOUNT_OWNER') {
+    if (!input.actorId || change.user_id !== input.actorId) {
+      throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
+    }
+  } else {
+    if (!input.actorId || !STAFF_APPROVER_ROLES.includes(input.actorRole)) {
+      throw createError(403, 'FORBIDDEN', 'Ownership evidence requires the account owner or an authorised reviewer');
+    }
+    if (change.user_id === input.actorId) {
+      throw createError(403, 'SELF_REVIEW_FORBIDDEN', 'The account owner cannot verify ownership as a reviewer');
+    }
+  }
+  if (!['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'].includes(change.status)) {
     throw createError(409, 'DESTINATION_CHANGE_CLOSED', `This destination change is already ${change.status.toLowerCase()}`);
   }
   const now = new Date();
-  const nextStatus = change.identity_reauthenticated_at ? 'PENDING_SECURITY_REVIEW' : 'VERIFICATION_REQUIRED';
-  const updated = await withFreshTenantContext(authIdentityContext(), (tx) =>
-    tx.payoutDestinationChange.update({
-      where: { id: change.id },
+  const nextStatus = change.status === 'PENDING_REVIEW'
+    ? 'PENDING_REVIEW'
+    : change.identity_reauthenticated_at ? 'PENDING_SECURITY_REVIEW' : 'VERIFICATION_REQUIRED';
+  const updated = await withFreshTenantContext(authIdentityContext(), async (tx) => {
+    const result = await tx.payoutDestinationChange.updateMany({
+      where: {
+        id: change.id,
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+        identity_reauthenticated_at: change.identity_reauthenticated_at,
+        ownership_verified_at: change.ownership_verified_at,
+      },
       data: {
         ownership_verified_at: now,
-        ownership_evidence: stripSecrets({
+        ownership_evidence: stripSecrets(redact({
           method: input.method,
           reference: input.reference ?? null,
           notes: input.notes ?? null,
           verifiedBy: input.actorId,
           verifiedAt: now.toISOString(),
-        }) as Prisma.InputJsonValue,
+        })) as Prisma.InputJsonValue,
         status: nextStatus,
       },
-    }),
-  );
+    });
+    if (result.count !== 1) {
+      throw createError(409, 'DESTINATION_CHANGE_CONFLICT', 'The destination change changed while ownership evidence was being recorded');
+    }
+    return tx.payoutDestinationChange.findUniqueOrThrow({ where: { id: change.id } });
+  });
   await recordSecurityAudit({
-    actorType: input.actorId ? 'STAFF' : 'SYSTEM',
+    actorType: input.actorRole === 'ACCOUNT_OWNER' ? 'USER' : 'STAFF',
     actorId: input.actorId,
     actorRole: input.actorRole,
     targetType: 'payout_destination_change',
@@ -590,6 +884,8 @@ function destinationChangeView(row: {
   second_approved_at: Date | null;
   created_at: Date;
 }) {
+  const previousMask = safeBankAccountMask(row.previous_masked_account);
+  const newMask = safeBankAccountMask(row.new_masked_account) ?? 'unknown';
   return {
     changeUid: row.change_uid,
     userId: row.user_id,
@@ -600,10 +896,10 @@ function destinationChangeView(row: {
     requiresSecondApproval: row.requires_second_approval,
     identityReauthenticatedAt: row.identity_reauthenticated_at,
     ownershipVerifiedAt: row.ownership_verified_at,
-    previousDestination: row.previous_masked_account
-      ? { bankName: row.previous_bank_name, maskedAccount: row.previous_masked_account }
+    previousDestination: previousMask
+      ? { bankName: row.previous_bank_name, maskedAccount: previousMask }
       : null,
-    newDestination: { bankName: row.new_bank_name, maskedAccount: row.new_masked_account, accountName: row.new_account_name },
+    newDestination: { bankName: row.new_bank_name, maskedAccount: newMask, accountName: row.new_account_name },
     caseRef: row.case_ref,
     providerVerificationStatus: row.provider_verification_status,
     decisionReason: row.decision_reason,
@@ -615,11 +911,13 @@ function destinationChangeView(row: {
   };
 }
 
-export async function getDestinationChange(changeUid: string) {
+export async function getDestinationChange(changeUid: string, userId?: number) {
   const row = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.payoutDestinationChange.findUnique({ where: { change_uid: changeUid } }),
   );
-  if (!row) throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
+  if (!row || (userId !== undefined && row.user_id !== userId)) {
+    throw createError(404, 'DESTINATION_CHANGE_NOT_FOUND', 'Destination change case not found');
+  }
   return destinationChangeView(row);
 }
 
@@ -655,10 +953,14 @@ export async function decideDestinationChange(input: {
   if (!STAFF_APPROVER_ROLES.includes(input.actorRole)) {
     throw createError(403, 'FORBIDDEN', 'This action requires an authorised security reviewer');
   }
-  const reason = String(input.reason ?? '').trim();
-  if (reason.length < 10) {
+  const submittedReason = String(input.reason ?? '').trim();
+  if (submittedReason.length < 10) {
     throw createError(400, 'REASON_REQUIRED', 'A documented reason (at least 10 characters) is required');
   }
+  // The reason is copied into several operational records. Redact it once at
+  // the boundary so a bank number typed into a reviewer note cannot leak into
+  // a hold, withdrawal, alert, notification, or review response later.
+  const reason = redactText(submittedReason);
   const change = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.payoutDestinationChange.findUnique({ where: { change_uid: input.changeUid } }),
   );
@@ -669,9 +971,13 @@ export async function decideDestinationChange(input: {
 
   const now = new Date();
   if (input.decision === 'ESCALATE') {
-    const updated = await withFreshTenantContext(authIdentityContext(), (tx) =>
-      tx.payoutDestinationChange.update({
-        where: { id: change.id },
+    const updated = await withFreshTenantContext(authIdentityContext(), async (tx) => {
+      const result = await tx.payoutDestinationChange.updateMany({
+        where: {
+          id: change.id,
+          status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+          reviewed_at: change.reviewed_at,
+        },
         data: {
           status: 'ESCALATED',
           requires_second_approval: true,
@@ -679,8 +985,12 @@ export async function decideDestinationChange(input: {
           reviewed_at: now,
           decision_reason: reason,
         },
-      }),
-    );
+      });
+      if (result.count !== 1) {
+        throw createError(409, 'DESTINATION_CHANGE_CONFLICT', 'The destination change was decided by another reviewer');
+      }
+      return tx.payoutDestinationChange.findUniqueOrThrow({ where: { id: change.id } });
+    });
     await recordSecurityAudit({
       actorType: 'STAFF',
       actorId: input.actorId,
@@ -710,8 +1020,12 @@ export async function decideDestinationChange(input: {
 
   if (input.decision === 'REJECT') {
     const updated = await withFreshTenantContext(authIdentityContext(), async (tx) => {
-      const row = await tx.payoutDestinationChange.update({
-        where: { id: change.id },
+      const claimed = await tx.payoutDestinationChange.updateMany({
+        where: {
+          id: change.id,
+          status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+          reviewed_at: change.reviewed_at,
+        },
         data: {
           status: 'REJECTED',
           reviewed_by: input.actorId,
@@ -719,9 +1033,41 @@ export async function decideDestinationChange(input: {
           decision_reason: reason,
         },
       });
-      if (change.account_id) {
-        await tx.customerBankAccount.update({
-          where: { id: change.account_id },
+      if (claimed.count !== 1) {
+        throw createError(409, 'DESTINATION_CHANGE_CONFLICT', 'The destination change was decided by another reviewer');
+      }
+      const row = await tx.payoutDestinationChange.findUniqueOrThrow({ where: { id: change.id } });
+      if (change.account_id && change.account_type === 'VENDOR') {
+        if (!change.user_id) {
+          throw createError(409, 'DESTINATION_OWNER_INVALID', 'The vendor destination review case has no owner');
+        }
+        const rejected = await tx.vendorPayoutAccount.updateMany({
+          where: { id: change.account_id, vendor_id: change.user_id },
+          data: {
+            payout_status: 'RESTRICTED',
+            verification_status: 'REJECTED',
+            payout_verified_at: null,
+            is_active: false,
+          },
+        });
+        if (rejected.count !== 1) {
+          throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The vendor destination does not belong to this review case');
+        }
+        if (change.change_type === 'FIRST_DESTINATION') {
+          // The legacy row is only an inactive draft for a first registration.
+          // Mark it rejected so a corrected first registration can reuse it;
+          // never mark an active destination rejected by a later-change case.
+          await tx.vendorSettlementAccount.updateMany({
+            where: { vendor_id: change.user_id, is_active: false },
+            data: { verification_status: 'REJECTED' },
+          });
+        }
+      } else if (change.account_id) {
+        if (!change.user_id) {
+          throw createError(409, 'DESTINATION_OWNER_INVALID', 'The destination review case has no owner');
+        }
+        const rejected = await tx.customerBankAccount.updateMany({
+          where: { id: change.account_id, user_id: change.user_id },
           data: {
             payout_status: 'RESTRICTED',
             payout_restricted_reason: `Payout destination rejected by security review: ${reason}`,
@@ -729,7 +1075,31 @@ export async function decideDestinationChange(input: {
             is_default: false,
           },
         });
+        if (rejected.count !== 1) {
+          throw createError(409, 'DESTINATION_OWNER_INVALID', 'The customer destination does not belong to this review case');
+        }
       }
+      // Close the review artifacts with the same decision. Leaving a hold or
+      // withdrawal review pending after rejection would make the queue state
+      // contradict the destination decision.
+      await tx.paymentHold.updateMany({
+        where: { destination_change_id: change.id, status: { in: ['PENDING_SECURITY_REVIEW', 'ESCALATED'] } },
+        data: {
+          status: 'REJECTED',
+          decided_by: input.actorId,
+          decided_at: now,
+          release_reason: `Destination change rejected: ${reason}`,
+        },
+      });
+      await tx.walletWithdrawal.updateMany({
+        where: { destination_change_id: change.id, review_status: 'PENDING' },
+        data: {
+          review_status: 'REJECTED',
+          reviewed_by: input.actorId,
+          reviewed_at: now,
+          review_reason: `Destination change rejected: ${reason}`,
+        },
+      });
       return row;
     });
     assertAuditRecorded(
@@ -768,7 +1138,7 @@ export async function decideDestinationChange(input: {
   if (change.status === 'APPROVED') {
     return destinationChangeView(change);
   }
-  if (!['PENDING_SECURITY_REVIEW', 'ESCALATED'].includes(change.status)) {
+  if (!['PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'].includes(change.status)) {
     throw createError(409, 'DESTINATION_CHANGE_NOT_READY', 'Identity and ownership verification must be completed before this destination can be approved');
   }
   if (!change.identity_reauthenticated_at || !change.ownership_verified_at) {
@@ -786,8 +1156,30 @@ export async function decideDestinationChange(input: {
     }
   }
   const updated = await withFreshTenantContext(authIdentityContext(), async (tx) => {
-    const row = await tx.payoutDestinationChange.update({
-      where: { id: change.id },
+    if (change.requires_second_approval) {
+      // Re-read the approver inside the decision transaction so a role/status
+      // change cannot make a stale pre-check authorize a payout release.
+      const secondApprover = await tx.user.findUnique({
+        where: { id: input.secondApproverId! },
+        select: { account_status: true, role: { select: { name: true } } },
+      });
+      if (
+        !secondApprover
+        || secondApprover.account_status !== 'ACTIVE'
+        || !STAFF_APPROVER_ROLES.includes(secondApprover.role.name)
+      ) {
+        throw createError(403, 'SECOND_APPROVER_NOT_AUTHORISED', 'The second approver must be an active authorised security reviewer');
+      }
+    }
+    const claimed = await tx.payoutDestinationChange.updateMany({
+      where: {
+        id: change.id,
+        status: { in: ['PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+        reviewed_at: change.reviewed_at,
+        identity_reauthenticated_at: change.identity_reauthenticated_at,
+        ownership_verified_at: change.ownership_verified_at,
+        requires_second_approval: change.requires_second_approval,
+      },
       data: {
         status: 'APPROVED',
         reviewed_by: input.actorId,
@@ -797,13 +1189,78 @@ export async function decideDestinationChange(input: {
         second_approved_at: input.secondApproverId ? now : null,
       },
     });
-    if (change.account_id) {
-      await tx.customerBankAccount.updateMany({
-        where: { user_id: change.user_id ?? undefined },
-        data: { is_default: false },
+    if (claimed.count !== 1) {
+      throw createError(409, 'DESTINATION_CHANGE_CONFLICT', 'The destination change was decided or updated by another request');
+    }
+    const row = await tx.payoutDestinationChange.findUniqueOrThrow({ where: { id: change.id } });
+    if (change.account_id && change.account_type === 'VENDOR') {
+      const pending = await tx.vendorPayoutAccount.findUnique({ where: { id: change.account_id } });
+      const pendingNumber = pending ? resolveVendorAccountNumber(pending) : null;
+      const pendingFingerprint = pendingNumber && pending
+        ? computeBankAccountHash(vendorBankCode(null, pending.bank_code), pendingNumber)
+        : null;
+      if (
+        !pending
+        || pending.vendor_id !== change.user_id
+        || pending.payout_status !== 'PENDING_REVIEW'
+        || pending.is_active
+        || pending.verification_status !== 'VERIFIED'
+        || !['PAYSTACK', 'FLUTTERWAVE'].includes(pending.verification_provider ?? '')
+        || !pending.verified_at
+        || !pending.encrypted_account_number
+        || !pendingNumber
+        || !pendingFingerprint
+        || pending.account_number_hash !== pendingFingerprint
+        || !pending.account_holder_name?.trim()
+      ) {
+        throw createError(409, 'VENDOR_PENDING_ACCOUNT_INVALID', 'The approved vendor destination is incomplete, inconsistent, or not provider-verified and pending review');
+      }
+      const active = await tx.vendorSettlementAccount.findUnique({ where: { vendor_id: pending.vendor_id } });
+      const activeData = {
+        legal_business_name: active?.legal_business_name ?? pending.account_holder_name,
+        bank_country: pending.bank_country,
+        bank_name: pending.bank_name,
+        bank_code: pending.bank_code,
+        // Keep the approved destination encrypted. The payout rail decrypts it
+        // only inside the provider boundary; no plaintext copy is written here.
+        bank_account_identifier: null,
+        account_number_hash: pending.account_number_hash,
+        encrypted_account_number: pending.encrypted_account_number,
+        masked_account_number: pending.masked_account_number,
+        account_holder_name: pending.account_holder_name,
+        verification_status: 'VERIFIED',
+        is_active: true,
+      };
+      if (active) {
+        await tx.vendorSettlementAccount.update({ where: { id: active.id }, data: activeData });
+      } else {
+        await tx.vendorSettlementAccount.create({
+          data: {
+            vendor_id: pending.vendor_id,
+            tenant_id: change.tenant_id,
+            settlement_currency: 'NGN',
+            provider_connection: null,
+            ...activeData,
+          },
+        });
+      }
+      await tx.vendorPayoutAccount.update({
+        where: { id: pending.id },
+        data: {
+          payout_status: 'VERIFIED',
+          verification_status: 'VERIFIED',
+          payout_verified_at: now,
+          payout_verified_by: input.actorId,
+          verified_at: pending.verified_at ?? now,
+          is_active: false,
+        },
       });
-      await tx.customerBankAccount.update({
-        where: { id: change.account_id },
+    } else if (change.account_id) {
+      if (!change.user_id) {
+        throw createError(409, 'DESTINATION_OWNER_INVALID', 'The destination review case has no owner');
+      }
+      const approvedDestination = await tx.customerBankAccount.updateMany({
+        where: { id: change.account_id, user_id: change.user_id },
         data: {
           payout_status: 'VERIFIED',
           payout_restricted_reason: null,
@@ -811,6 +1268,13 @@ export async function decideDestinationChange(input: {
           payout_verified_by: input.actorId,
           is_default: true,
         },
+      });
+      if (approvedDestination.count !== 1) {
+        throw createError(409, 'DESTINATION_OWNER_INVALID', 'The customer destination does not belong to this review case');
+      }
+      await tx.customerBankAccount.updateMany({
+        where: { user_id: change.user_id, id: { not: change.account_id } },
+        data: { is_default: false },
       });
     }
     // Release every hold that was waiting for exactly this condition.
@@ -884,7 +1348,8 @@ export async function createSecurityHold(input: {
 }) {
   const holdUid = randomOpaqueId('HOLD');
   const caseRef = input.caseRef ?? randomOpaqueId('CASE-HOLD');
-  const row = await withFreshTenantContext(authIdentityContext(), async (tx) => {
+  const reviewReason = redactText(input.reviewReason);
+  const row = await withTenantContext(authIdentityContext(), async (tx) => {
     const hold = await tx.paymentHold.create({
       data: {
         hold_uid: holdUid,
@@ -899,7 +1364,7 @@ export async function createSecurityHold(input: {
         destination_change_id: input.destinationChangeId ?? null,
         case_ref: caseRef,
         risk_level: input.riskLevel ?? 'MEDIUM',
-        review_reason: input.reviewReason,
+        review_reason: reviewReason,
         created_by: input.createdBy ?? null,
       },
     });
@@ -908,7 +1373,7 @@ export async function createSecurityHold(input: {
         where: { id: input.subjectId },
         data: {
           review_status: 'PENDING',
-          review_reason: input.reviewReason,
+          review_reason: reviewReason,
           security_hold_uid: holdUid,
         },
       });
@@ -916,23 +1381,24 @@ export async function createSecurityHold(input: {
     return hold;
   });
 
-  await recordSecurityAudit({
+  await runAfterCommit(() => recordSecurityAudit({
     actorType: input.createdBy ? 'STAFF' : 'SYSTEM',
     actorId: input.createdBy ?? null,
     targetType: input.subjectType.toLowerCase(),
     targetId: input.subjectId,
     action: 'SECURITY_HOLD_CREATED',
     outcome: 'BLOCKED',
-    reason: input.reviewReason,
+    reason: reviewReason,
     caseRef,
     approvalStatus: 'PENDING_SECURITY_REVIEW',
     destinationChangeId: input.destinationChangeId ?? null,
     transactionRef: input.withdrawalUid ?? null,
     metadata: { reasonCode: input.reasonCode, riskLevel: input.riskLevel ?? 'MEDIUM' },
     tenantId: input.tenantId,
-  });
-  if (input.notifyOwner !== false && input.userId) {
-    await notify(input.userId, {
+  }));
+  const ownerUserId = input.userId;
+  if (input.notifyOwner !== false && ownerUserId) {
+    await runAfterCommit(() => notify(ownerUserId, {
       type: 'SECURITY',
       title: 'Payment pending security review',
       body:
@@ -940,7 +1406,7 @@ export async function createSecurityHold(input: {
         'You will be notified when the review is complete.',
       data: { kind: 'payment_hold', caseRef },
       channels: ['IN_APP', 'EMAIL'],
-    });
+    }));
   }
   return { ...row, caseRef, holdUid };
 }
@@ -1082,6 +1548,7 @@ export async function triggerSecurityProtection(input: {
   actorRole?: string;
   ipAddress?: string | null;
 }) {
+  const description = redactText(input.description);
   const pending = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.walletWithdrawal.findMany({
       where: { user_id: input.userId, status: 'PENDING' },
@@ -1100,7 +1567,7 @@ export async function triggerSecurityProtection(input: {
       amountMinor: BigInt(Math.round(Number(row.total_debit_ngn) * 100)),
       reasonCode: input.reasonCode,
       riskLevel: input.riskLevel ?? 'HIGH',
-      reviewReason: input.description,
+      reviewReason: description,
       createdBy: input.actorId ?? null,
     });
     holds.push(created.holdUid);
@@ -1113,7 +1580,7 @@ export async function triggerSecurityProtection(input: {
     targetId: input.userId,
     action: 'SECURITY_PROTECTION_TRIGGERED',
     outcome: 'BLOCKED',
-    reason: input.description,
+    reason: description,
     ipAddress: input.ipAddress ?? null,
     metadata: { reasonCode: input.reasonCode, holdsCreated: holds.length },
     tenantId: input.tenantId ?? null,
@@ -1122,7 +1589,7 @@ export async function triggerSecurityProtection(input: {
     severity: input.riskLevel === 'LOW' ? 'MEDIUM' : 'HIGH',
     domain: input.reasonCode === 'SUSPICIOUS_LOGIN' ? 'AUTHENTICATION' : 'IDENTITY',
     title: 'Security protection triggered',
-    description: `${input.description} (${holds.length} payout hold(s) created)`,
+    description: `${description} (${holds.length} payout hold(s) created)`,
     entityType: 'user',
     entityId: input.userId,
     tenantId: input.tenantId ?? null,
@@ -1176,7 +1643,7 @@ export async function evaluateDestinationEligibility(input: {
       where: {
         user_id: input.userId,
         account_id: account.id,
-        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'ESCALATED'] },
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
       },
       select: { id: true, status: true },
     }),
@@ -1191,7 +1658,7 @@ export async function evaluateDestinationEligibility(input: {
     eligible: reasons.length === 0,
     payoutStatus: account.payout_status,
     changeId: unresolvedChange?.id ?? null,
-    maskedAccount: account.masked_account_number,
+    maskedAccount: safeBankAccountMask(account.masked_account_number),
     reasons,
   };
 }
@@ -1216,14 +1683,41 @@ export async function assertVendorDestinationEligible(vendorId: number) {
   const account = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.vendorSettlementAccount.findUnique({
       where: { vendor_id: vendorId },
-      select: { id: true, verification_status: true, bank_name: true, bank_account_identifier: true, is_active: true },
+      select: {
+        id: true,
+        verification_status: true,
+        bank_name: true,
+        bank_account_identifier: true,
+        encrypted_account_number: true,
+        account_number_hash: true,
+        account_holder_name: true,
+        masked_account_number: true,
+        is_active: true,
+      },
     }),
   );
   if (!account) {
     throw createError(423, 'VENDOR_DESTINATION_MISSING', 'A vendor settlement account is required before any payout');
   }
-  if (!account.is_active || account.verification_status !== 'VERIFIED') {
+  if (!account.is_active || account.verification_status !== 'VERIFIED' || !resolveVendorAccountNumber(account) || !account.account_holder_name) {
     throw createError(423, 'VENDOR_DESTINATION_UNVERIFIED', 'The vendor settlement account is not verified for payouts');
   }
-  return { eligible: true, accountId: account.id };
+  const inPlaceChange = await withFreshTenantContext(authIdentityContext(), (tx) =>
+    tx.payoutDestinationChange.findFirst({
+      where: {
+        user_id: vendorId,
+        account_type: 'VENDOR',
+        account_id: account.id,
+        status: { in: ['VERIFICATION_REQUIRED', 'PENDING_SECURITY_REVIEW', 'PENDING_REVIEW', 'ESCALATED'] },
+      },
+      select: { id: true, status: true },
+    }),
+  );
+  if (inPlaceChange) {
+    throw createError(423, 'VENDOR_DESTINATION_UNVERIFIED', 'The active vendor destination has an unresolved change and cannot be paid');
+  }
+  // A separate VendorPayoutAccount pending case is intentionally not a hold on
+  // this active destination. It cannot be used by the payout engine until the
+  // reviewer promotes it through the decision endpoint.
+  return { eligible: true, accountId: account.id, maskedAccount: vendorAccountMask(account) };
 }

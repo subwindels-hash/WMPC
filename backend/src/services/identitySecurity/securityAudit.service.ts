@@ -22,6 +22,7 @@ import { withFreshTenantContext } from '../../config/database.js';
 import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { randomOpaqueId, sha256Hex, stripSecrets } from './crypto.js';
+import { redact, redactText } from '../../utils/redact.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -149,7 +150,10 @@ export async function recordSecurityAudit(
   const tenantId = input.tenantId ?? null;
   const occurredAt = new Date();
   const eventUid = `SEA-${randomOpaqueId('X').replace('X-', '')}`;
-  const metadata = input.metadata ? stripSecrets(input.metadata) : null;
+  const metadata = input.metadata
+    ? stripSecrets(redact(input.metadata)) as Record<string, unknown>
+    : null;
+  const reason = input.reason ? redactText(input.reason) : null;
   try {
     return await withFreshTenantContext(auditContext(tenantId, input.actorId ?? null), async (tx) => {
       // Serialise chain extension: without this, two concurrent appends could
@@ -192,7 +196,7 @@ export async function recordSecurityAudit(
           target_username: input.targetUsername ?? null,
           action: input.action,
           outcome: input.outcome ?? null,
-          reason: input.reason ?? null,
+          reason,
           case_ref: input.caseRef ?? null,
           approval_status: input.approvalStatus ?? null,
           request_ref: input.requestRef ?? null,
@@ -207,6 +211,8 @@ export async function recordSecurityAudit(
       });
       return {
         ...input,
+        reason,
+        metadata,
         tenantId,
         eventUid,
         occurredAt,

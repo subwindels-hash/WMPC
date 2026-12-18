@@ -119,6 +119,8 @@ export interface PayoutBankAccount {
   masked_account_number: string;
   account_name: string;
   verification_status: string;
+  payout_status?: string;
+  payout_restricted_reason?: string | null;
   is_default: boolean;
 }
 
@@ -155,6 +157,8 @@ export async function addPayoutBankAccount(input: {
   bankName?: string;
   accountNumber: string;
   makeDefault?: boolean;
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
 }): Promise<PayoutBankAccount> {
   return postData<PayoutBankAccount>(
     "/gift-card-trading/payouts/bank-accounts",
@@ -724,6 +728,46 @@ export async function issueStepUp(
   return postData<{ token: string; expiresIn: number }>(
     "/account-security/step-up",
     { password, purpose, totpCode },
+  );
+}
+
+export type PayoutAccountType = "CUSTOMER" | "VENDOR";
+
+export interface PreviousPayoutAccountView {
+  bankName: string;
+  maskedAccountNumber: string;
+  accountName: string | null;
+}
+
+export interface PreviousPayoutAccountContext {
+  accountType: PayoutAccountType;
+  previousAccount: PreviousPayoutAccountView | null;
+  requiresPreviousVerification: boolean;
+  message: string;
+}
+
+export interface PreviousPayoutAccountVerificationResult {
+  verificationToken: string;
+  previousAccount: PreviousPayoutAccountView;
+}
+
+export async function getPreviousPayoutAccountContext(
+  accountType: PayoutAccountType,
+): Promise<PreviousPayoutAccountContext> {
+  return getData<PreviousPayoutAccountContext>(
+    "/account-security/previous-payout-account",
+    { params: { accountType } },
+  );
+}
+
+export async function verifyPreviousPayoutAccount(input: {
+  accountType: PayoutAccountType;
+  previousAccountNumber: string;
+  stepUpToken: string;
+}): Promise<PreviousPayoutAccountVerificationResult> {
+  return postData<PreviousPayoutAccountVerificationResult>(
+    "/account-security/previous-payout-account/verify",
+    input,
   );
 }
 

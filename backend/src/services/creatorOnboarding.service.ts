@@ -1,5 +1,7 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { upsertSettlementAccount } from './vendorSettlement.service.js';
+import { resolveVendorAccountNumber } from './vendorAccount.service.js';
 
 // Golden path: a vendor is ready to trade only when these facts exist in the
 // source-of-truth records. Clients cannot mark checklist items complete.
@@ -74,7 +76,11 @@ export async function getOnboarding(vendorId: number) {
     const signals: OnboardingSignals = {
       profile: !!profile.business_name.trim() && !!profile.what_are_you_selling.trim(),
       store: hasConfiguredStore(store?.settings),
-      payment: !!payment?.bank_name?.trim() && !!payment.bank_account_identifier?.trim() && !!payment.account_holder_name?.trim(),
+      // A pending destination is configured for review, not payout-eligible.
+      // Accept protected or legacy storage without ever exposing the raw value.
+      payment: !!payment?.bank_name?.trim()
+        && Boolean(resolveVendorAccountNumber(payment))
+        && !!payment.account_holder_name?.trim(),
       product: productCount > 0,
       licensing: licensingReady,
     };
@@ -126,14 +132,19 @@ export async function saveSettlementAccount(vendorId: number, input: {
   bankName: string;
   bankAccountIdentifier: string;
   accountHolderName: string;
+  bankCode?: string;
+  gateway?: 'PAYSTACK' | 'FLUTTERWAVE';
+  previousAccountNumber?: string;
+  previousAccountVerificationToken?: string;
+  stepUpToken?: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }) {
-  return withTenantContext(getServiceContext('creatorOnboarding.service'), async (dbtx) => {
-    const profile = await dbtx.vendorProfile.findUnique({ where: { user_id: vendorId }, select: { id: true } });
-    if (!profile) throw createError(403, 'NOT_VENDOR', 'Vendor profile required');
-    return dbtx.vendorSettlementAccount.upsert({
-      where: { vendor_id: vendorId },
-      update: { legal_business_name: input.legalBusinessName, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, verification_status: 'PENDING' },
-      create: withTenantId({ vendor_id: vendorId, legal_business_name: input.legalBusinessName, bank_name: input.bankName, bank_account_identifier: input.bankAccountIdentifier, account_holder_name: input.accountHolderName, verification_status: 'PENDING' }),
-    });
+  // Do not leave a second raw upsert in onboarding: all bank-detail writes use
+  // the same previous-account verification and pending-review workflow.
+  return upsertSettlementAccount({
+    vendorId,
+    ...input,
+    verificationStatus: 'PENDING',
   });
 }
