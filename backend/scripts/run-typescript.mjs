@@ -3,6 +3,12 @@
  * Run the installed TypeScript compiler without changing project/check options.
  * The generated Prisma types need >3 GiB; V8's default young generation and a
  * fixed 4 GiB old heap can exhaust a 4 GiB container before collection runs.
+ *
+ * V8 size optimization defaults on for heaps up to 3072 MiB and off above that
+ * threshold. WMPC_TSC_OPTIMIZE_FOR_SIZE=true|false explicitly overrides the
+ * automatic choice. Measured cold project checks were about 35% slower with
+ * that flag while saving only about 1% peak RSS, so larger-heap runs favor
+ * wall-clock time. The heap bound and all TypeScript check options stay intact.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,11 +71,19 @@ export function runTypeScript(args, {
   spawn = spawnSync,
 } = {}) {
   const heap = compilerHeapMiB({ totalMemory, constrainedMemory, override: env.WMPC_TSC_HEAP_MB, swapMiB });
-  console.log(`[typescript] ${heap} MiB old-space budget; unchanged project checks`);
+  const sizeOptimizationOverride = env.WMPC_TSC_OPTIMIZE_FOR_SIZE;
+  const sizeOptimization = sizeOptimizationOverride === undefined
+    ? (heap <= 3072 ? 'true' : 'false')
+    : sizeOptimizationOverride;
+  if (sizeOptimization !== 'true' && sizeOptimization !== 'false') {
+    throw new Error('WMPC_TSC_OPTIMIZE_FOR_SIZE must be either true or false');
+  }
+  const optimizationSource = sizeOptimizationOverride === undefined ? 'auto' : 'override';
+  console.log(`[typescript] ${heap} MiB old-space budget; unchanged project checks; size optimization ${sizeOptimization} (${optimizationSource})`);
+  const v8Args = [`--max-old-space-size=${heap}`, '--max-semi-space-size=4'];
+  if (sizeOptimization === 'true') v8Args.push('--optimize-for-size');
   const result = spawn(process.execPath, [
-    `--max-old-space-size=${heap}`,
-    '--max-semi-space-size=4',
-    '--optimize-for-size',
+    ...v8Args,
     path.join(backendRoot, 'node_modules/typescript/bin/tsc'),
     ...args,
   ], { cwd: backendRoot, env, stdio: 'inherit' });

@@ -64,9 +64,57 @@ describe('bounded-memory TypeScript runner', () => {
     const env = { WMPC_TSC_HEAP_MB: '3328' };
     expect(runTypeScript(['--noEmit', '--extendedDiagnostics'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
     expect(spawn).toHaveBeenCalledWith(process.execPath, [
-      '--max-old-space-size=3328', '--max-semi-space-size=4', '--optimize-for-size',
+      '--max-old-space-size=3328', '--max-semi-space-size=4',
       expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit', '--extendedDiagnostics',
     ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+  });
+
+  it('honors an explicit size-optimization override above the automatic threshold', () => {
+    const spawn = vi.fn(() => ({ status: 0 }));
+    const env = { WMPC_TSC_HEAP_MB: '3328', WMPC_TSC_OPTIMIZE_FOR_SIZE: 'true' };
+    expect(runTypeScript(['--noEmit'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
+    expect(spawn).toHaveBeenCalledWith(process.execPath, [
+      '--max-old-space-size=3328', '--max-semi-space-size=4', '--optimize-for-size',
+      expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit',
+    ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+  });
+
+  it('automatically retains size optimization for a constrained 2 GiB heap', () => {
+    const spawn = vi.fn(() => ({ status: 0 }));
+    const env = { WMPC_TSC_HEAP_MB: '2048' };
+    expect(runTypeScript(['--noEmit'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
+    expect(spawn).toHaveBeenCalledWith(process.execPath, [
+      '--max-old-space-size=2048', '--max-semi-space-size=4', '--optimize-for-size',
+      expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit',
+    ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+  });
+
+  it('keeps size optimization at the measured 3072 MiB payment-tier boundary', () => {
+    const spawn = vi.fn(() => ({ status: 0 }));
+    const env = { WMPC_TSC_HEAP_MB: '3072' };
+    expect(runTypeScript(['--noEmit'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
+    expect(spawn).toHaveBeenCalledWith(process.execPath, [
+      '--max-old-space-size=3072', '--max-semi-space-size=4', '--optimize-for-size',
+      expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit',
+    ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+  });
+
+  it('honors an explicit faster-layout override even at 2 GiB', () => {
+    const spawn = vi.fn(() => ({ status: 0 }));
+    const env = { WMPC_TSC_HEAP_MB: '2048', WMPC_TSC_OPTIMIZE_FOR_SIZE: 'false' };
+    expect(runTypeScript(['--noEmit'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
+    expect(spawn).toHaveBeenCalledWith(process.execPath, [
+      '--max-old-space-size=2048', '--max-semi-space-size=4',
+      expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit',
+    ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+  });
+
+  it.each(['yes', '', null])('rejects ambiguous size-optimization settings (%s) instead of silently changing compiler behavior', value => {
+    expect(() => runTypeScript([], {
+      totalMemory: 4096 * MiB,
+      env: { WMPC_TSC_OPTIMIZE_FOR_SIZE: value },
+      spawn: vi.fn(),
+    })).toThrow('WMPC_TSC_OPTIMIZE_FOR_SIZE');
   });
 
   it('keeps compiler failures and signals nonzero', () => {

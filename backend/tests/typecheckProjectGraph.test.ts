@@ -10,8 +10,10 @@ import {
   collectGlobalSupportClosure,
   collectLocalDependencyGraph,
   collectLocalJsonDependencies,
+  expandedHeapMiBForFiles,
   groupComponents,
   planTypecheckProjects,
+  safeHeapEnvironment,
   selectDependencyClosure,
   parseTypecheckArguments,
   stronglyConnectedComponents,
@@ -181,6 +183,55 @@ describe('dependency-aware TypeScript project graph', () => {
       expect(containingGroups).toHaveLength(1);
       expect(containingGroups[0].flatMap((id) => components[id])).toEqual([file]);
     }
+  });
+
+  it('assigns measured heap tiers to Prisma-heavy projects without raising unrelated project limits', () => {
+    const root = path.resolve('/tmp/typecheck-heap-tiers');
+    const file = (name: string) => path.join(root, 'src', name);
+    expect(expandedHeapMiBForFiles([
+      file('services/order.service.ts'),
+      file('services/paymentExecution.service.ts'),
+      file('services/other.service.ts'),
+    ], path.join(root, 'src'))).toBe(3072);
+    expect(expandedHeapMiBForFiles([
+      file('services/vendorSettlement.service.ts'),
+      file('services/other.service.ts'),
+    ], path.join(root, 'src'))).toBe(2560);
+    expect(expandedHeapMiBForFiles([file('services/other.service.ts')], path.join(root, 'src'))).toBe(0);
+  });
+
+  it('never silently lowers a measured heavy-project heap on a smaller host', () => {
+    const GiB = 1024 ** 3;
+    expect(() => safeHeapEnvironment({
+      expandedHeapMiB: 3072,
+      env: {},
+      totalMemory: 4 * GiB,
+      constrainedMemory: 3 * GiB,
+    })).toThrow(/3072 MiB[\s\S]*lower heap without an explicit operator override/);
+    expect(safeHeapEnvironment({
+      expandedHeapMiB: 3072,
+      env: {},
+      totalMemory: 4 * GiB,
+      constrainedMemory: 3.5 * GiB,
+    }).WMPC_TSC_HEAP_MB).toBe('3072');
+    expect(safeHeapEnvironment({
+      expandedHeapMiB: 3072,
+      env: { WMPC_TSC_HEAP_MB: '4096' },
+      totalMemory: 4 * GiB,
+      constrainedMemory: 3 * GiB,
+    }).WMPC_TSC_HEAP_MB).toBe('4096');
+    expect(safeHeapEnvironment({
+      expandedHeapMiB: 0,
+      env: {},
+      totalMemory: 4 * GiB,
+      constrainedMemory: 3 * GiB,
+    }).WMPC_TSC_HEAP_MB).toBe('2048');
+    expect(safeHeapEnvironment({
+      expandedHeapMiB: 3072,
+      env: { WMPC_TSC_HEAP_MB: '' },
+      totalMemory: 4 * GiB,
+      constrainedMemory: 3.5 * GiB,
+    }).WMPC_TSC_HEAP_MB).toBe('');
   });
 
   it('keeps cyclic modules together and orders projects before their dependencies', () => {

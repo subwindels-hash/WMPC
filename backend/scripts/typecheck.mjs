@@ -31,10 +31,21 @@ const srcRoot = path.join(backendRoot, 'src');
 const runTypescriptPath = path.join(backendRoot, 'scripts/run-typescript.mjs');
 const MiB = 1024 ** 2;
 const GiB = 1024 ** 3;
-const expandedHeapEntrypoints = new Set([
-  'services/vendorSettlement.service.ts',
-  'services/order.service.ts',
+// Measured compiler-heap tiers for Prisma-heavy dependency projects. The
+// payment execution SCC also contains order/invoice/auction services and OOMed
+// at 2048/2560 MiB; it passed at 3072 MiB with V8 size optimization enabled.
+const expandedHeapEntrypoints = new Map([
+  ['services/vendorSettlement.service.ts', 2560],
+  ['services/order.service.ts', 2560],
+  ['services/paymentExecution.service.ts', 3072],
 ]);
+
+export function expandedHeapMiBForFiles(projectSourceFiles, sourceRoot = srcRoot) {
+  return projectSourceFiles.reduce((highestTier, file) => {
+    const relative = path.relative(sourceRoot, file).split(path.sep).join('/');
+    return Math.max(highestTier, expandedHeapEntrypoints.get(relative) ?? 0);
+  }, 0);
+}
 
 function canonical(file) {
   return path.resolve(file);
@@ -558,18 +569,32 @@ function readProjectInputs() {
   return { readConfig: read.config, compilerOptions: parsed.options, sourceFiles, globalDeclarations };
 }
 
-function safeHeapEnvironment({ expandedHeap = false } = {}) {
-  const env = { ...process.env };
-  if (!env.WMPC_TSC_HEAP_MB) {
-    const total = os.totalmem();
-    const constrained = process.constrainedMemory?.() ?? 0;
-    const limit = constrained > 0 ? Math.min(total, constrained) : total;
+export function safeHeapEnvironment({
+  expandedHeapMiB = 0,
+  env: baseEnvironment = process.env,
+  totalMemory = os.totalmem(),
+  constrainedMemory = process.constrainedMemory?.() ?? 0,
+} = {}) {
+  const env = { ...baseEnvironment };
+  if (env.WMPC_TSC_HEAP_MB === undefined) {
+    const limit = constrainedMemory > 0 ? Math.min(totalMemory, constrainedMemory) : totalMemory;
     // Most project Programs stay at 2 GiB to leave native-memory headroom in
-    // the 4 GiB runner. The isolated vendor-settlement Program and checkout/
-    // payment SCC were measured beyond that limit; allow 2.5 GiB when the
-    // runner has that capacity.
+    // the 4 GiB runner. Measured vendor/order tiers need 2.5 GiB and the
+    // checkout/payment SCC needs 3 GiB; use those tiers only when the runner
+    // has the previously established 3.5 GiB capacity headroom. Never silently
+    // downgrade a measured heavy project to the generic 2048 MiB fallback.
+    // An explicit operator heap override remains available for other environments.
     if (limit > 0 && limit <= 4 * GiB) {
-      env.WMPC_TSC_HEAP_MB = expandedHeap && limit >= 3.5 * GiB ? '2560' : '2048';
+      if (expandedHeapMiB > 0 && limit < 3.5 * GiB) {
+        throw new Error(
+          `[typecheck] This project requires its measured ${expandedHeapMiB} MiB compiler heap, `
+          + `but the detected memory limit is ${Math.floor(limit / MiB)} MiB. `
+          + 'Automatic heavy-project tiers require at least 3584 MiB of detected memory capacity; '
+          + 'set WMPC_TSC_HEAP_MB explicitly for an intentional override; '
+          + 'refusing to substitute a lower heap without an explicit operator override.',
+        );
+      }
+      env.WMPC_TSC_HEAP_MB = String(expandedHeapMiB > 0 ? expandedHeapMiB : 2048);
     }
   }
   return env;
@@ -657,13 +682,11 @@ export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxS
     for (let projectId = generated.projectPaths.length - 1; projectId >= 0; projectId -= 1) {
       const projectSourceFiles = plan.groups[projectId].flatMap((componentId) => plan.components[componentId]);
       const assignedSourceFiles = projectSourceFiles.length;
-      const expandedHeap = projectSourceFiles.some((file) =>
-        expandedHeapEntrypoints.has(path.relative(srcRoot, file).split(path.sep).join('/')),
-      );
+      const expandedHeapMiB = expandedHeapMiBForFiles(projectSourceFiles);
       const status = runTsc(
         ['--project', generated.projectPaths[projectId], '--pretty', 'false'],
         `project ${generated.projectPaths.length - projectId}/${generated.projectPaths.length} — ${assignedSourceFiles} assigned source file(s)`,
-        { expandedHeap },
+        { expandedHeapMiB },
       );
       if (status !== 0) {
         console.error(
