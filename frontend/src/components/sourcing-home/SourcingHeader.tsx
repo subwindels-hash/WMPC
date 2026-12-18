@@ -82,8 +82,8 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
       const parsed = parseNaturalLanguage(transcript);
       if (parsed.maxPrice) params.set('maxPrice', parsed.maxPrice);
       if (parsed.minPrice) params.set('minPrice', parsed.minPrice);
+      params.set('mode', 'voice');
       params.set('voice', '1');
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
       router.push(`/search?${params.toString()}`);
     };
     recognition.onerror = () => setListening(false);

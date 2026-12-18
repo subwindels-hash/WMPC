@@ -185,10 +185,10 @@ describe('Ask WMPC AI on the search page', () => {
     expect(screen.getByRole('button', { name: 'Search all WMPC' })).toBeInTheDocument();
   });
 
-  it('passes a voice deep-link query into the editable transcript without searching it', async () => {
+  it('prefills a voice deep-link query for review without auto-searching when intent is absent', async () => {
     renderSearch('mode=voice&q=laptop%20repair');
 
-    expect(await screen.findByLabelText('Transcript — check it, then search')).toHaveValue('laptop repair');
+    expect(await screen.findByLabelText('Transcript — edit it and search again')).toHaveValue('laptop repair');
     expect(screen.getByRole('tab', { name: /Voice/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Voice results appear above after you confirm the transcript.')).toBeInTheDocument();
     expect(apiGet).not.toHaveBeenCalledWith('/search/unified', expect.objectContaining({ params: expect.objectContaining({ q: 'laptop repair' }) }));

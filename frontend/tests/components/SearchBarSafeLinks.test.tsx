@@ -56,7 +56,7 @@ describe('navbar search dynamic destinations', () => {
     expect(screen.getByRole('link', { name: /Kano Textiles/ })).toHaveAttribute('href', '/stores/14');
   });
 
-  it('opens Voice mode with the recognized phrase ready for review instead of promising hidden results', async () => {
+  it('opens Voice mode with the recognized phrase and auto-search intent', async () => {
     mocks.hasBrowserSpeechRecognition.mockReturnValue(true);
     mocks.transcribeWithBrowser.mockResolvedValue({ text: 'laptop repair', language: 'en-NG', source: 'web-speech' });
     render(<SearchBar />);
@@ -66,8 +66,8 @@ describe('navbar search dynamic destinations', () => {
       await Promise.resolve();
     });
 
-    expect(mocks.push).toHaveBeenCalledWith('/search?q=laptop%20repair&mode=voice');
-    expect(screen.getByRole('status')).toHaveTextContent(/review and edit the transcript before searching/);
+    expect(mocks.push).toHaveBeenCalledWith('/search?q=laptop%20repair&mode=voice&voice=1');
+    expect(screen.getByRole('status')).toHaveTextContent(/search this transcript automatically/);
   });
 
   it('does not advertise a recording fallback when server transcription is unavailable', async () => {

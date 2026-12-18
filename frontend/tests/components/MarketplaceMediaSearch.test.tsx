@@ -53,7 +53,7 @@ describe('shared voice and image search', () => {
     });
     expect(SpeechStub.latest.lang).toBe(navigator.language);
     expect(onTranscript).toHaveBeenCalledExactlyOnceWith('bags & shoes');
-    expect(push).toHaveBeenCalledExactlyOnceWith('/search?q=bags%20%26%20shoes&voice=1');
+    expect(push).toHaveBeenCalledExactlyOnceWith('/search?q=bags%20%26%20shoes&mode=voice&voice=1');
   });
 
   it('recovers from a denied microphone permission and offers text input', async () => {

@@ -308,7 +308,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
 /* §8 — Voice search                                                    */
 /* ------------------------------------------------------------------ */
 
-export function useVoiceSearch() {
+export function useVoiceSearch(categoryId = '') {
   const router = useRouter();
   const [listening, setListening] = useState(false);
   const [supported, setSupported] = useState(true);
@@ -336,16 +336,17 @@ export function useVoiceSearch() {
       params.set('q', (parsed.q ?? transcript).trim());
       if (parsed.maxPrice) params.set('maxPrice', parsed.maxPrice);
       if (parsed.minPrice) params.set('minPrice', parsed.minPrice);
+      if (categoryId) params.set('categoryId', categoryId);
+      params.set('mode', 'voice');
       params.set('voice', '1');
       params.set('season', 'christmas');
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
       router.push(`/search?${params.toString()}`);
     };
     recognition.onerror = () => setListening(false);
     recognition.onend = () => setListening(false);
     recognition.start();
     setListening(true);
-  }, [router]);
+  }, [categoryId, router]);
 
   return { listening, supported, start };
 }
@@ -375,7 +376,7 @@ export function ChristmasSearch({ categories, compact = false }: { categories: H
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [imageOpen, setImageOpen] = useState(false);
-  const { listening, start } = useVoiceSearch();
+  const { listening, start } = useVoiceSearch(category);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();

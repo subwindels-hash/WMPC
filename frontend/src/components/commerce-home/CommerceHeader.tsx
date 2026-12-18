@@ -104,8 +104,8 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
       const parsed = parseNaturalLanguage(transcript);
       if (parsed.maxPrice) params.set('maxPrice', parsed.maxPrice);
       if (parsed.minPrice) params.set('minPrice', parsed.minPrice);
+      params.set('mode', 'voice');
       params.set('voice', '1');
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
       go(params);
     };
     recognition.onerror = () => setListening(false);
@@ -205,8 +205,9 @@ export function CommerceSearch({ categories, compact = false }: { categories: Ho
       const parsed = parseNaturalLanguage(transcript);
       if (parsed.maxPrice) params.set('maxPrice', parsed.maxPrice);
       if (parsed.minPrice) params.set('minPrice', parsed.minPrice);
+      if (category) params.set('categoryId', category);
+      params.set('mode', 'voice');
       params.set('voice', '1');
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
       router.push(`/search?${params.toString()}`);
     };
     recognition.onerror = () => setListening(false);

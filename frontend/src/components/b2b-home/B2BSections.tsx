@@ -10,6 +10,7 @@ import api from '@/lib/api';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { InspirationCard, RfqDraft } from './types';
 import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
+import { transcribeWithBrowser } from '@/lib/voiceSearch';
 
 /* ---------------------------------- RFQ ---------------------------------- */
 
@@ -192,22 +193,41 @@ export function ShopWithPhoto() {
 export function VoiceShopping() {
   const router = useRouter();
   const [listening, setListening] = useState(false);
-  function voice() {
-    const win = window as any;
-    const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
-    const recognition = new Recognition();
-    recognition.lang = navigator.language || 'en-US';
-    recognition.onresult = (event: any) => {
-      const transcript: string = event.results[0][0].transcript;
+  const [voiceError, setVoiceError] = useState('');
+  const voiceAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => { voiceAbortRef.current?.abort(); }, []);
+
+  async function voice() {
+    setVoiceError('');
+    if (voiceAbortRef.current) {
+      voiceAbortRef.current.abort();
+      voiceAbortRef.current = null;
       setListening(false);
-      api.post('/search/voice', { webSpeechText: transcript }).catch(() => undefined);
-      router.push(`/search?q=${encodeURIComponent(transcript)}&voice=1`);
-    };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
-    recognition.start();
+      return;
+    }
+
+    const controller = new AbortController();
+    voiceAbortRef.current = controller;
     setListening(true);
+    try {
+      const result = await transcribeWithBrowser({ language: navigator.language || 'en-US', signal: controller.signal });
+      if (controller.signal.aborted || voiceAbortRef.current !== controller) return;
+      const transcript = result.text.trim();
+      if (!transcript) {
+        setVoiceError('No speech detected. Please try again or type your search.');
+        return;
+      }
+      router.push(`/search?q=${encodeURIComponent(transcript)}&mode=voice&voice=1`);
+    } catch (error) {
+      if (controller.signal.aborted || voiceAbortRef.current !== controller) return;
+      setVoiceError((error as { message?: string }).message || 'Voice search could not start. Please type your search instead.');
+    } finally {
+      if (voiceAbortRef.current === controller) {
+        voiceAbortRef.current = null;
+        setListening(false);
+      }
+    }
   }
   return (
     <section aria-label="Just ask WMPC" className="rounded-2xl border border-[#A8B0BA] wmpc-metallic-silver p-4 shadow-sm sm:p-5">
@@ -220,10 +240,11 @@ export function VoiceShopping() {
             <p className="mt-1 text-xs text-slate-700">“Find me a black leather office chair under {formatPrice(150000, 'NGN')}.”</p>
           </div>
         </div>
-        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'border border-[#8E95A0] bg-[#232F3E] text-white hover:-translate-y-0.5 hover:bg-[#37475A]'}`}>
-          {listening ? 'Listening…' : 'Try Voice Search'}
+        <button type="button" onClick={voice} aria-pressed={listening} aria-label={listening ? 'Stop voice search' : 'Try voice search'} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'border border-[#8E95A0] bg-[#232F3E] text-white hover:-translate-y-0.5 hover:bg-[#37475A]'}`}>
+          {listening ? 'Stop listening' : 'Try Voice Search'}
         </button>
       </div>
+      {voiceError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-xs leading-5 text-rose-700">{voiceError}</p>}
     </section>
   );
 }

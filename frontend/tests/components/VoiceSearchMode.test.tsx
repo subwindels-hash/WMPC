@@ -72,38 +72,116 @@ describe('voice search recording fallback', () => {
   it('prefills a voice query for review without searching it automatically', async () => {
     render(<VoiceSearchMode capability={capability} initialQuery="laptop repair" onOpenResults={vi.fn()} />);
 
-    expect(await screen.findByLabelText('Transcript — check it, then search')).toHaveValue('laptop repair');
+    expect(await screen.findByLabelText('Transcript — edit it and search again')).toHaveValue('laptop repair');
     expect(screen.queryByText(/published results for/)).not.toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it('transcribes a recording fallback for review, then searches only after confirmation', async () => {
+  it('automatically searches a server-transcribed recording and lets the shopper correct it', async () => {
     mocks.post
-      .mockResolvedValueOnce({ data: { data: { transcript: { text: 'laptop repair', provider: 'server' }, transcriptionOnly: true } } })
-      .mockResolvedValueOnce({ data: { data: { transcript: { text: 'laptop repair', provider: 'web-speech' }, results, items: [] } } });
+      .mockResolvedValueOnce({ data: { data: { transcript: { text: 'laptop repair', provider: 'server' }, results, items: [] } } })
+      .mockResolvedValueOnce({ data: { data: { transcript: { text: 'phone repair', provider: 'web-speech' }, results: { ...results, query: 'phone repair' }, items: [] } } });
     render(<VoiceSearchMode capability={capability} onOpenResults={vi.fn()} />);
 
     await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
     expect(await screen.findByRole('button', { name: 'Record audio instead' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Record audio instead' }));
-    const transcript = await screen.findByLabelText('Transcript — check it, then search');
+    const transcript = await screen.findByLabelText('Transcript — edit it and search again');
     expect(transcript).toHaveValue('laptop repair');
-    expect(screen.queryByText(/0 published results for “laptop repair”/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/0 published results for “laptop repair”/)).toBeInTheDocument();
     expect(mocks.recordAudio).toHaveBeenCalledOnce();
     expect(mocks.post).toHaveBeenNthCalledWith(1, '/search/voice', expect.objectContaining({
       audioBase64: 'YXVkaW8=',
       audioMimeType: 'audio/webm',
       language: 'en-US',
-      transcribeOnly: true,
-    }));
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Search “laptop repair”' }));
-    expect(await screen.findByText(/0 published results for “laptop repair”/)).toBeInTheDocument();
+    await userEvent.clear(transcript);
+    await userEvent.type(transcript, 'phone repair');
+    await userEvent.click(screen.getByRole('button', { name: 'Search “phone repair”' }));
+    expect(await screen.findByRole('button', { name: /Refine with filters/ })).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledTimes(2);
     expect(mocks.post).toHaveBeenNthCalledWith(2, '/search/voice', expect.objectContaining({
+      webSpeechText: 'phone repair',
+      language: 'en-US',
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  it('automatically searches one browser transcript with the selected language', async () => {
+    mocks.transcribeWithBrowser.mockResolvedValueOnce({ text: 'woven basket', language: 'ha-NG', source: 'web-speech' });
+    mocks.post.mockResolvedValueOnce({
+      data: { data: { transcript: { text: 'woven basket', provider: 'web-speech' }, results: { ...results, query: 'woven basket' }, items: [] } },
+    });
+    render(<VoiceSearchMode capability={{ ...capability, languages: ['en-US', 'ha-NG'] }} onOpenResults={vi.fn()} />);
+
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'ha-NG');
+    await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
+
+    expect(await screen.findByRole('button', { name: /Refine with filters/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Transcript — edit it and search again')).toHaveValue('woven basket');
+    expect(mocks.post).toHaveBeenCalledOnce();
+    expect(mocks.post).toHaveBeenCalledWith('/search/voice', expect.objectContaining({
+      webSpeechText: 'woven basket',
+      language: 'ha-NG',
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  it('does not search an empty speech result', async () => {
+    mocks.transcribeWithBrowser.mockResolvedValueOnce({ text: '   ', language: 'en-US', source: 'web-speech' });
+    render(<VoiceSearchMode capability={capability} onOpenResults={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/did not catch that/);
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it('explains microphone denial and allows the shopper to retry or type', async () => {
+    mocks.transcribeWithBrowser.mockRejectedValueOnce(Object.assign(new Error('blocked'), { code: 'permission-denied' }));
+    render(<VoiceSearchMode capability={capability} onOpenResults={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Microphone access was denied/);
+    expect(screen.getByRole('button', { name: /Try speech recognition again/ })).toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it('automatically searches a recognized transcript once and preserves valid URL filters', async () => {
+    render(<VoiceSearchMode capability={capability} initialQuery="laptop repair" initialFilters={{ minPrice: 5000, maxPrice: 150000 }} autoSearchInitial onOpenResults={vi.fn()} />);
+
+    expect(await screen.findByRole('button', { name: /Refine with filters/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Transcript — edit it and search again')).toHaveValue('laptop repair');
+    expect(mocks.post).toHaveBeenCalledOnce();
+    expect(mocks.post).toHaveBeenCalledWith('/search/voice', expect.objectContaining({
       webSpeechText: 'laptop repair',
       language: 'en-US',
-    }));
+      minPrice: 5000,
+      maxPrice: 150000,
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  it('aborts listening when the shopper stops or leaves the voice panel', async () => {
+    let signal!: AbortSignal;
+    mocks.transcribeWithBrowser.mockImplementationOnce((options: { signal: AbortSignal }) => {
+      signal = options.signal;
+      return new Promise(() => undefined);
+    });
+    const { rerender } = render(<VoiceSearchMode capability={capability} onOpenResults={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
+    expect(screen.getByText(/Listening/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Stop listening/ }));
+    expect(signal.aborted).toBe(true);
+
+    mocks.transcribeWithBrowser.mockImplementationOnce((options: { signal: AbortSignal }) => {
+      signal = options.signal;
+      return new Promise(() => undefined);
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Start voice search/ }));
+    rerender(<VoiceSearchMode capability={capability} onOpenResults={vi.fn()} active={false} />);
+    expect(signal.aborted).toBe(true);
   });
 
   it('does not claim a MediaRecorder fallback when server transcription is not configured', async () => {
@@ -113,5 +191,15 @@ describe('voice search recording fallback', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/needs a connection/);
     expect(screen.queryByRole('button', { name: 'Record audio instead' })).not.toBeInTheDocument();
     expect(mocks.recordAudio).not.toHaveBeenCalled();
+  });
+
+  it('does not describe an unavailable microphone path as server-transcribed recording', () => {
+    mocks.hasBrowserSpeechRecognition.mockReturnValue(false);
+    mocks.hasMediaRecorder.mockReturnValue(true);
+    render(<VoiceSearchMode capability={{ ...capability, serverTranscriptionAvailable: false }} onOpenResults={vi.fn()} />);
+
+    expect(screen.getByText(/No microphone transcription engine is available/)).toBeInTheDocument();
+    expect(screen.queryByText(/Recorded here and transcribed by the configured WMPC speech provider/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start voice search/ })).toBeDisabled();
   });
 });
