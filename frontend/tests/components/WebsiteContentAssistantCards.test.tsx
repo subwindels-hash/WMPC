@@ -93,8 +93,23 @@ describe('Website Content Discovery Cards in GlobalAiAgentChat & PlatformAssista
               description: 'Never show internal API endpoints to customers.',
               url: '/api/v1/admin/internal-debug',
             },
+            {
+              title: 'External Content Should Be Filtered',
+              contentType: 'link',
+              description: 'Untrusted external destination.',
+              url: 'https://attacker.example/phish',
+            },
+            {
+              title: 'Protocol-Relative Content Should Be Filtered',
+              contentType: 'link',
+              description: 'Untrusted protocol-relative destination.',
+              url: '//attacker.example/phish',
+            },
           ],
-          actions: [{ label: 'Open Choosing High-Endurance Laptops', url: '/blog/choosing-high-endurance-laptops' }],
+          actions: [
+            { label: 'Open Choosing High-Endurance Laptops', url: '/blog/choosing-high-endurance-laptops' },
+            { label: 'Unsafe External Action', url: 'https://attacker.example/phish' },
+          ],
         },
       },
     });
@@ -122,8 +137,12 @@ describe('Website Content Discovery Cards in GlobalAiAgentChat & PlatformAssista
     const walletLink = screen.getByRole('link', { name: /Wallet & Payout Security/i });
     expect(walletLink).toHaveAttribute('href', '/login');
 
-    // Internal /api/ URLs are strictly suppressed on the client surface too
+    // Unsafe assistant destinations never become rendered links, whether they
+    // target internal APIs or an external/protocol-relative origin.
     expect(screen.queryByText('Internal API Endpoint Should Be Filtered')).not.toBeInTheDocument();
+    expect(screen.queryByText('External Content Should Be Filtered')).not.toBeInTheDocument();
+    expect(screen.queryByText('Protocol-Relative Content Should Be Filtered')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Unsafe External Action' })).not.toBeInTheDocument();
 
     expect(await analyze(container)).toEqual([]);
   });
@@ -210,12 +229,19 @@ describe('Website Content Discovery Cards in GlobalAiAgentChat & PlatformAssista
         data: {
           items: [
             { title: 'Unsafe Internal Endpoint', contentType: 'link', description: 'Hidden', url: '/api/v1/admin/config' },
+            { title: 'External Destination', contentType: 'link', description: 'Hidden', url: 'https://attacker.example/phish' },
+            { title: 'Protocol-Relative Destination', contentType: 'link', description: 'Hidden', url: '//attacker.example/phish' },
             {
               title: 'Refund & Return Policy',
               contentType: 'page',
               description: 'How buyer escrow and return windows work.',
               url: '/returns',
               navigationPath: 'Footer → Customer Care → Returns & Refunds',
+              subcategories: [
+                { title: 'Shop categories', url: '/categories/shop' },
+                { title: 'Unsafe external subcategory', url: 'https://attacker.example/categories' },
+                { title: 'Unsafe API subcategory', url: '/api/v1/categories' },
+              ],
             },
           ],
         },
@@ -223,6 +249,7 @@ describe('Website Content Discovery Cards in GlobalAiAgentChat & PlatformAssista
     ]);
     expect(extracted).toHaveLength(1);
     expect(extracted[0].url).toBe('/returns');
+    expect(extracted[0].subcategories).toEqual([{ title: 'Shop categories', url: '/categories/shop' }]);
 
     mocks.get.mockImplementation((url: string) => {
       if (url === '/ai-agent/runtime/health') {

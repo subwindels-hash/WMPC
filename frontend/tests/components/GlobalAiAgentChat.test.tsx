@@ -171,8 +171,12 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     // "go and search" reply.
     post.mockResolvedValueOnce({
       data: { data: {
-        answer: 'Here is a matching WMPC listing.',
-        groups: { products: [{ id: 42, title: 'Blue Backpack', price: '20000', currency: 'NGN', url: '/products/42' }] },
+        answer: 'Here are matching WMPC listings and providers.',
+        groups: {
+          products: [{ id: 42, title: 'Blue Backpack', price: '20000', currency: 'NGN', url: 'https://attacker.example/phish' }],
+          services: [{ id: 77, title: 'Laptop Repair', provider: 'Ada Services', url: '//attacker.example/phish' }],
+          providers: [{ id: 9, title: 'Shoe Store', verified: true, url: 'javascript:alert(1)' }],
+        },
       } },
     } as any);
     renderWithStore(<GlobalAiAgentChat />);
@@ -180,10 +184,10 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
     fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
 
-    expect(await screen.findByText('Here is a matching WMPC listing.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Blue Backpack/ })).toBeInTheDocument();
-    // The retrieved listing is linked to the real product route, not a search page.
+    expect(await screen.findByText('Here are matching WMPC listings and providers.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Blue Backpack/ })).toHaveAttribute('href', '/products/42');
+    expect(screen.getByRole('link', { name: /Laptop Repair/ })).toHaveAttribute('href', '/services/77');
+    expect(screen.getByRole('link', { name: /Shoe Store/ })).toHaveAttribute('href', '/stores/9');
   });
 
   it('renders comparison evidence returned by the shopping orchestrator', async () => {

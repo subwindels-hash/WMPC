@@ -26,6 +26,7 @@ import { sanitizeProductHtml } from '../utils/productHtml.js';
 import { notify } from './notification.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { dispatchProductAlerts } from './wishlist.service.js';
+import { scheduleVisualIndex } from './imageSearch.service.js';
 
 type Tx = Parameters<Parameters<typeof withTenantContext>[1]>[0];
 
@@ -699,6 +700,9 @@ export async function syncProductImagesJson(tx: Tx, productId: number) {
     where: { id: productId },
     data: { images: { images, videos } as Prisma.InputJsonValue },
   });
+  // The product image JSON drives storefront order and the visual-search cover;
+  // re-index (or remove the old hash) after this media mutation commits.
+  scheduleVisualIndex(productId, images);
   return { images, videos };
 }
 

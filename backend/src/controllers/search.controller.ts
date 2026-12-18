@@ -12,6 +12,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
 import { localizePricedItems, markPerVisitor } from '../localization/displayPayload.js';
+import { imageReferenceSchema } from '../utils/imageReference.js';
 
 const searchSchema = z.object({
   currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
@@ -84,7 +85,10 @@ export async function search(req: Request, res: Response, next: NextFunction) {
     }).catch(() => null);
     {
       const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
-      const localized = await localizePricedItems(req, enriched as never);
+      // `country` and `currency` are listing filters on this route. They must
+      // not be reinterpreted as visitor market-selection overrides while prices
+      // are localized (e.g. `country=Nigeria` is a valid search filter).
+      const localized = await localizePricedItems(req, enriched as never, { ignoreQueryOverrides: true });
       const meta = { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) };
       if (localized.perVisitor) {
         markPerVisitor(res);
@@ -143,11 +147,13 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
     ]);
     // Convert every product group in one batch so all unified results share a
     // single rate snapshot, including food and professional-service listings.
+    // Unified-search `country` and `currency` are catalogue filters; visitor
+    // currency still comes from the explicit market selector/cookies or geo.
     const localized = await localizePricedItems(req, [
       ...enrichedProducts,
       ...enrichedFood,
       ...enrichedServices,
-    ] as never);
+    ] as never, { ignoreQueryOverrides: true });
     const products = localized.items.slice(0, enrichedProducts.length);
     const food = localized.items.slice(enrichedProducts.length, enrichedProducts.length + enrichedFood.length);
     const services = localized.items.slice(enrichedProducts.length + enrichedFood.length);
@@ -238,30 +244,36 @@ export async function trending(req: Request, res: Response, next: NextFunction) 
 //    set with `success: true` while claiming the mode worked.
 // ============================================================
 
-/** In-memory multer: search uploads are processed and discarded, never stored. */
+/** In-memory image uploads are processed and discarded, never stored. */
 const searchUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: Math.max(env.SEARCH_IMAGE_MAX_BYTES, env.SEARCH_VOICE_MAX_AUDIO_BYTES),
+    // Voice audio is base64 in JSON, not uploaded through this middleware.
+    // Keep multipart image requests at the image-specific ceiling.
+    fileSize: env.SEARCH_IMAGE_MAX_BYTES,
     files: 1,
     fields: 12,
   },
   fileFilter: (_req, file, cb) => {
-    // Cheap pre-filter for honest error messages; prepareSearchImage /
-    // prepareSearchAudio do the authoritative magic-byte validation.
-    if (/^(image|audio)\//.test(file.mimetype)) cb(null, true);
-    else cb(createError(415, 'UNSUPPORTED_UPLOAD', 'Only image or audio uploads are supported by search.'));
+    // Cheap pre-filter for honest error messages; prepareSearchImage does the
+    // authoritative magic-byte validation after this MIME hint.
+    if (/^image\//.test(file.mimetype)) cb(null, true);
+    else cb(createError(415, 'UNSUPPORTED_UPLOAD', 'Only image uploads are supported by search.'));
   },
 });
 
 /** Translate multer's own failures into the standard WMPC error envelope. */
-function uploadHandler(field: 'image' | 'audio') {
+function uploadHandler(field: 'image') {
   return (req: Request, res: Response, next: NextFunction) => {
     searchUpload.single(field)(req, res, (error: unknown) => {
       if (!error) return next();
       if (error instanceof multer.MulterError) {
         if (error.code === 'LIMIT_FILE_SIZE') {
-          return next(createError(413, 'UPLOAD_TOO_LARGE', `That file is larger than the ${Math.round(Math.max(env.SEARCH_IMAGE_MAX_BYTES, env.SEARCH_VOICE_MAX_AUDIO_BYTES) / (1024 * 1024))} MB search upload limit.`));
+          const imageLimit = env.SEARCH_IMAGE_MAX_BYTES;
+          const imageLimitLabel = imageLimit >= 1_048_576
+            ? `${(imageLimit / 1_048_576).toFixed(imageLimit % 1_048_576 === 0 ? 0 : 1)} MB`
+            : `${Math.round(imageLimit / 1024)} KB`;
+          return next(createError(413, 'UPLOAD_TOO_LARGE', `That photo is larger than the ${imageLimitLabel} image search limit.`));
         }
         return next(createError(400, 'UPLOAD_FAILED', error.message));
       }
@@ -282,6 +294,8 @@ const voiceSchema = z.object({
   language: z.string().max(10).optional(),
   /** Transcript produced by the browser's speech recognition (Web Speech API). */
   webSpeechText: z.string().max(500).optional(),
+  /** Transcribe a server-recorded clip only; wait for shopper review before search. */
+  transcribeOnly: z.boolean().optional(),
   /** Reuse the shared catalogue filters so voice obeys the same rules. */
   categoryId: z.coerce.number().int().optional(),
   minPrice: z.coerce.number().optional(),
@@ -321,6 +335,17 @@ export async function voiceSearch(req: Request, res: Response, next: NextFunctio
     if (!text) {
       // Never pretend a silent/failed transcription produced results.
       throw createError(422, 'EMPTY_TRANSCRIPT', 'WMPC could not hear a search in that recording. Tap the microphone and speak your query.');
+    }
+
+    if (data.transcribeOnly) {
+      // The server-recorded-audio fallback is a transcription step, not a
+      // search. The shopper reviews and edits this text before the next request.
+      successResponse(res, { transcript, transcriptionOnly: true }, 200, {
+        mode: 'voice',
+        stage: 'transcription',
+        durationMs: Date.now() - startedAt,
+      });
+      return;
     }
 
     const result = await searchService.searchUnified({
@@ -398,17 +423,32 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
       declaredMimetype: req.file.mimetype,
     });
 
-    const [{ searchByImage }, ocrModule] = await Promise.all([
+    const [{ searchByImage }, ocrModule, imageRecognitionModule] = await Promise.all([
       import('../services/imageSearch.service.js'),
       options.useOcr === false ? Promise.resolve(null) : import('../services/searchOcr.service.js'),
+      import('../services/aiInference.service.js'),
     ]);
-    const visual = await searchByImage(prepared.buffer, {
-      limit: options.limit ?? 12,
-      ...(options.maxDistance ? { maxDistance: options.maxDistance } : {}),
-    });
+    const [visual, recognition, ocr] = await Promise.all([
+      searchByImage(prepared.buffer, {
+        limit: options.limit ?? 12,
+        ...(options.maxDistance ? { maxDistance: options.maxDistance } : {}),
+      }),
+      imageRecognitionModule.recognizeImageForSearch(prepared.buffer),
+      ocrModule?.ocrEnabled() ? ocrModule.extractImageText(prepared.buffer, `image/${prepared.type}`) : Promise.resolve(null),
+    ]);
+
+    // A private local vision model turns visible objects/attributes into a
+    // same-site text query. Hash and OCR search remain available as fallbacks.
+    const contentResult = recognition
+      ? await searchService.searchProducts({ q: recognition.query, limit: Math.min(8, options.limit ?? 8) }).catch(() => null)
+      : null;
+    const contentMatches = ((contentResult?.items ?? []) as unknown as Array<Record<string, unknown>>).map((product) => ({
+      product,
+      similarity: 0,
+      matchedOn: 'image-content',
+    }));
 
     // Optional OCR: text inside the photo becomes real catalogue search terms.
-    const ocr = ocrModule?.ocrEnabled() ? await ocrModule.extractImageText(prepared.buffer, `image/${prepared.type}`) : null;
     let ocrMatches: Array<{ product: unknown; similarity: number; matchedOn: string }> = [];
     if (ocr?.terms?.length) {
       const textResult = await searchService.searchProducts({ q: ocr.terms.join(' '), limit: Math.min(8, options.limit ?? 8) }).catch(() => null);
@@ -420,16 +460,25 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
     }
 
     const indexed = await imageSearchService.visualIndexStats().catch(() => ({ indexedProducts: 0, activeProducts: 0 }));
-    const matches = [
+    const candidates = [
+      ...contentMatches,
       ...visual.matches.map((match: { product: unknown; similarity: number }) => ({ ...match, matchedOn: 'visual-hash' })),
-      ...ocrMatches.filter((entry) => !visual.matches.some((match: { product: { id?: number } }) => match.product?.id === (entry.product as { id?: number }).id)),
+      ...ocrMatches,
     ];
+    const seenProductIds = new Set<number>();
+    const matches = candidates.filter((entry) => {
+      const id = Number((entry.product as { id?: unknown })?.id);
+      if (!Number.isSafeInteger(id) || id <= 0) return true;
+      if (seenProductIds.has(id)) return false;
+      seenProductIds.add(id);
+      return true;
+    }).slice(0, options.limit ?? 12);
 
     await analyticsService.trackEvent({
       userId: req.user?.userId ?? null,
       eventType: 'SEARCH',
-      // No image bytes, no EXIF and no OCR payload in analytics — counts only.
-      metadata: { q: '', mode: 'image', matches: matches.length, ocrTerms: ocr?.terms?.length ?? 0, indexedProducts: indexed.indexedProducts },
+      // Store only counts and capability usage, never image bytes/captions.
+      metadata: { q: '', mode: 'image', matches: matches.length, ocrTerms: ocr?.terms?.length ?? 0, contentRecognition: Boolean(recognition), indexedProducts: indexed.indexedProducts },
       ipAddress: req.ip,
     }).catch(() => null);
 
@@ -441,23 +490,26 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
       durationMs: Date.now() - startedAt,
       resultIds: matches.map((match) => Number((match.product as { id?: unknown })?.id)).filter((id) => Number.isSafeInteger(id) && id > 0),
       searchType: 'IMAGE',
-      filters: { mode: 'image', ocr: Boolean(ocr) },
+      filters: { mode: 'image', ocr: Boolean(ocr), contentRecognition: Boolean(recognition) },
     }).catch(() => null);
 
     successResponse(res, {
       queryHash: visual.queryHash,
       matches,
+      recognition: recognition ? { query: recognition.query, model: recognition.model } : null,
       ocr: ocr ? { text: ocr.text, terms: ocr.terms, provider: 'configured' } : null,
       ocrAvailable: ocrModule?.ocrEnabled() ?? false,
       image: { type: prepared.type, width: prepared.width, height: prepared.height, metadataStripped: prepared.metadataStripped },
       index: indexed,
       // Honest status instead of a silently empty grid.
-      notice: indexed.indexedProducts === 0
-        ? 'Image search is live but no product images are indexed yet, so there is nothing to match against. An administrator can run POST /search/image/reindex.'
-        : matches.length === 0
-          ? 'No published product looks similar enough to this photo. Try a clearer, closer shot or use text search.'
-          : undefined,
-      retention: 'Your photo was decoded in memory, stripped of EXIF/GPS metadata and discarded after matching. WMPC does not store uploaded search images.',
+      notice: matches.length === 0
+        ? indexed.indexedProducts === 0
+          ? 'No listing matched this photo. No product images are indexed yet; publish products with images or run POST /search/image/reindex. Configure a private vision model to search catalog text by visible contents.'
+          : recognition
+            ? 'WMPC recognized the visible contents but found no published listing matching them. Try a clearer photo or describe the item in text.'
+            : 'No published listing looks similar enough to this photo. Try a clearer, closer shot or configure a private vision model to search by visible contents.'
+        : undefined,
+      retention: 'Your photo was decoded in memory and stripped of EXIF/GPS metadata. If enabled, content recognition uses only WMPC’s private local vision model; the photo is never stored or sent to a third-party AI provider.',
     }, 200, {
       mode: 'image',
       durationMs: Date.now() - startedAt,
@@ -471,7 +523,7 @@ export async function imageSearch(req: Request, res: Response, next: NextFunctio
 /** Index one product's cover image into the visual index (vendor/admin). */
 export async function indexProductImage(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = z.object({ productId: z.number().int(), imageUrl: z.string().url() }).parse(req.body);
+    const data = z.object({ productId: z.number().int(), imageUrl: imageReferenceSchema }).parse(req.body);
     const result = await imageSearchService.indexProductImage(data.productId, data.imageUrl);
     successResponse(res, result, 201);
   } catch (error) {

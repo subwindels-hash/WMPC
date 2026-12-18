@@ -62,6 +62,20 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
+Image search always includes perceptual visual matching. To also recognize
+what is pictured (object, category, color and style) and search listing text,
+configure the API to use a private Ollama vision model:
+
+```bash
+ollama pull qwen2.5vl:3b
+# Set on the backend API process:
+WMPC_AI_VISION_MODEL=qwen2.5vl:3b
+```
+
+The uploaded photo stays inside WMPC's private runtime and is not sent to a
+third-party AI provider. `GET /api/v1/search/capabilities` reports whether the
+vision model is installed and available.
+
 Tenant context. 877 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.

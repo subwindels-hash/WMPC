@@ -511,6 +511,7 @@ const commissionSlice = createSlice({
 // ---- Search ----
 
 interface SearchState {
+  query: string;
   suggestions: SearchSuggestion[];
   tags: Array<{ type: string; label: string }>;
   vendors: SearchSuggestion[];
@@ -518,7 +519,7 @@ interface SearchState {
   requestId: string | null;
 }
 
-const initialSearchState: SearchState = { suggestions: [], tags: [], vendors: [], loading: false, requestId: null };
+const initialSearchState: SearchState = { query: '', suggestions: [], tags: [], vendors: [], loading: false, requestId: null };
 
 export const fetchAutocomplete = createAsyncThunk('search/autocomplete', async (q: string, { rejectWithValue, signal }) => {
   try {
@@ -540,6 +541,10 @@ const searchSlice = createSlice({
     builder
       .addCase(fetchAutocomplete.pending, (state, action) => {
         state.loading = true;
+        state.query = action.meta.arg;
+        state.suggestions = [];
+        state.tags = [];
+        state.vendors = [];
         // Track the newest request so a slow older response can never
         // overwrite suggestions for a newer query (stale-response guard).
         state.requestId = action.meta.requestId;

@@ -507,6 +507,16 @@ async function productIdsByIdentifier(codes: string[]): Promise<{ ids: number[];
     });
     if (variations.length) return { ids: variations.map((row) => row.product_id), matchedBy: 'sku' as const };
 
+    // Products also have a first-class SKU field. Older catalogue items and
+    // vendors who do not use variations store their identifier here; omitting
+    // it made those perfectly valid SKUs look like unknown barcodes.
+    const products = await dbtx.product.findMany({
+      where: { sku: { in: codes } },
+      select: { id: true },
+      take: 20,
+    });
+    if (products.length) return { ids: products.map((row) => row.id), matchedBy: 'sku' as const };
+
     const serials = await dbtx.productSerialNumber.findMany({
       where: { serial: { in: codes } },
       select: { product_id: true },

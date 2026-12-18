@@ -53,6 +53,37 @@ export function normalizeImageReference(value: unknown): string | null {
   return normalizeAbsolute(raw);
 }
 
+export interface ImageReferenceBaseUrls {
+  /** Public origin that serves the API's uploaded media (`/uploads/...`). */
+  publicBaseUrl: string;
+  /** Storefront origin that serves app assets (`/images/...`). */
+  frontendBaseUrl: string;
+}
+
+/**
+ * Resolve a stored image reference to an absolute URL for server-side fetching.
+ * Platform uploads and static artwork are relative in the catalogue, so a
+ * direct `fetch('/uploads/...')` fails in Node. Absolute HTTP(S) references
+ * remain unchanged; unsafe/malformed paths are rejected by the shared
+ * normaliser before they can be fetched.
+ */
+export function resolveImageReference(value: unknown, bases: ImageReferenceBaseUrls): string | null {
+  const normalized = normalizeImageReference(value);
+  if (!normalized) return null;
+  if (normalized.startsWith('http://') || normalized.startsWith('https://')) return normalized;
+
+  const base = normalized.startsWith('/uploads/') ? bases.publicBaseUrl : bases.frontendBaseUrl;
+  try {
+    const baseUrl = new URL(base);
+    if ((baseUrl.protocol !== 'https:' && baseUrl.protocol !== 'http:') || !baseUrl.hostname || baseUrl.username || baseUrl.password) {
+      return null;
+    }
+    return new URL(normalized, baseUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
 function normalizePlatformPath(path: string): string | null {
   const collapsed = path.replace(/\/{2,}/g, '/');
   let decoded: string;

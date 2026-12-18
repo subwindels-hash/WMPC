@@ -157,7 +157,7 @@ export default function MarketplaceMediaSearch({
         setError('Your browser could not save image results. Enable site storage or use text search.');
         return;
       }
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       if (mounted.current && !controller.signal.aborted) setError('Image search failed. Please try another photo or use text search.');
     } finally {

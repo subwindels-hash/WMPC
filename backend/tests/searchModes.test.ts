@@ -20,6 +20,7 @@ const {
   barcodeLookupMock,
   extractImageTextMock,
   ocrEnabledMock,
+  recognizeImageMock,
   trackEventMock,
   recordMeasurementMock,
 } = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ const {
   barcodeLookupMock: vi.fn(),
   extractImageTextMock: vi.fn(),
   ocrEnabledMock: vi.fn(),
+  recognizeImageMock: vi.fn(),
   trackEventMock: vi.fn(),
   recordMeasurementMock: vi.fn(),
 }));
@@ -60,6 +62,9 @@ vi.mock('../src/services/searchOcr.service.js', () => ({
   ocrEnabled: ocrEnabledMock,
   extractImageText: extractImageTextMock,
 }));
+vi.mock('../src/services/aiInference.service.js', () => ({
+  recognizeImageForSearch: recognizeImageMock,
+}));
 vi.mock('../src/services/analytics.service.js', () => ({ trackEvent: trackEventMock }));
 vi.mock('../src/services/searchMeasurement.service.js', () => ({ recordSearchMeasurement: recordMeasurementMock }));
 
@@ -88,6 +93,7 @@ beforeEach(() => {
   searchProductsMock.mockResolvedValue({ items: [], meta: { pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } } });
   visualIndexStatsMock.mockResolvedValue({ indexedProducts: 25, activeProducts: 40 });
   ocrEnabledMock.mockReturnValue(false);
+  recognizeImageMock.mockResolvedValue(null);
 });
 
 describe('POST /search/voice — mode 2', () => {
@@ -116,6 +122,25 @@ describe('POST /search/voice — mode 2', () => {
     // Analytics must know which mode produced the query.
     expect(recordMeasurementMock).toHaveBeenCalledWith(expect.objectContaining({ searchType: 'VOICE' }));
     expect(trackEventMock).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'SEARCH', metadata: expect.objectContaining({ mode: 'voice' }) }));
+  });
+
+  it('can transcribe a server-recorded clip without searching before shopper review', async () => {
+    transcribeMock.mockResolvedValue({ text: 'laptop repair', provider: 'server', language: 'en-NG' });
+    const req = { body: { audioBase64: webmAudio().toString('base64'), audioMimeType: 'audio/webm', language: 'en-NG', transcribeOnly: true }, ip: '127.0.0.1' } as unknown as Request;
+    const res = mockResponse();
+    const next = vi.fn() as unknown as NextFunction;
+
+    await voiceSearch(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(searchUnifiedMock).not.toHaveBeenCalled();
+    expect(trackEventMock).not.toHaveBeenCalled();
+    expect(recordMeasurementMock).not.toHaveBeenCalled();
+    expect(res.body.data).toMatchObject({
+      transcript: { text: 'laptop repair', provider: 'server', language: 'en-NG' },
+      transcriptionOnly: true,
+    });
+    expect(res.body.meta).toMatchObject({ mode: 'voice', stage: 'transcription' });
   });
 
   it('never claims success when the transcript came back empty', async () => {
@@ -187,8 +212,40 @@ describe('POST /search/image — mode 3', () => {
     expect(data.matches[0]).toMatchObject({ similarity: 88, matchedOn: 'visual-hash' });
     expect(data.index.indexedProducts).toBe(25);
     expect(data.notice).toBeUndefined();
-    expect(data.retention).toMatch(/does not store/i);
+    expect(data.retention).toMatch(/never stored/i);
     expect(recordMeasurementMock).toHaveBeenCalledWith(expect.objectContaining({ searchType: 'IMAGE' }));
+  });
+
+  it('searches by recognized visible contents and merges grounded text results with hash matches', async () => {
+    searchByImageMock.mockResolvedValue({
+      queryHash: 'abcd1234abcd1234',
+      matches: [
+        { product: { id: 11, name: 'Black leather boots' }, similarity: 70 },
+        { product: { id: 22, name: 'Black work shoes' }, similarity: 68 },
+      ],
+    });
+    recognizeImageMock.mockResolvedValue({ query: 'black leather boots ankle high', model: 'qwen2.5vl:3b' });
+    searchProductsMock.mockResolvedValue({
+      items: [
+        { id: 11, name: 'Black leather boots' },
+        { id: 33, name: 'Ankle boots in leather' },
+      ],
+      meta: { pagination: { page: 1, limit: 8, total: 2, totalPages: 1 } },
+    });
+    const res = mockResponse();
+
+    await imageSearch({ file: { buffer: await photo(), mimetype: 'image/jpeg' }, body: {}, ip: '127.0.0.1' } as unknown as Request, res, vi.fn() as unknown as NextFunction);
+
+    expect(searchProductsMock).toHaveBeenCalledWith({ q: 'black leather boots ankle high', limit: 8 });
+    const data = res.body.data as {
+      recognition: { query: string; model: string };
+      matches: Array<{ product: { id: number }; matchedOn: string }>;
+    };
+    expect(data.recognition).toEqual({ query: 'black leather boots ankle high', model: 'qwen2.5vl:3b' });
+    expect(data.matches.map((match) => match.product.id)).toEqual([11, 33, 22]);
+    expect(data.matches[0].matchedOn).toBe('image-content');
+    expect(data.matches[2].matchedOn).toBe('visual-hash');
+    expect(JSON.stringify(trackEventMock.mock.calls)).not.toContain('black leather boots');
   });
 
   it('says plainly when the visual index is empty instead of showing a fake empty grid', async () => {

@@ -101,7 +101,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
       const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
       const matches = response.data?.data?.matches ?? [];
       sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
-      router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1');
+      router.push(matches.length ? `/products?image=1&match=${matches[0].product.id}` : '/products?image=1');
     } catch {
       window.alert('Image search failed. Please try another image.');
     } finally {

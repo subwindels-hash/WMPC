@@ -59,6 +59,7 @@ describe('fetchAutocomplete race handling', () => {
     const state = store.getState() as State;
     expect(state.search.suggestions).toHaveLength(1);
     expect(state.search.suggestions[0]).toMatchObject({ label: 'wireless-new' });
+    expect(state.search.query).toBe('wireless');
     expect(state.search.loading).toBe(false);
   });
 

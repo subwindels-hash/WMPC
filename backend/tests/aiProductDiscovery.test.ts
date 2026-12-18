@@ -21,6 +21,7 @@ import {
 } from '../src/services/aiRecommendation.service.js';
 import { createProduct } from '../src/services/product.service.js';
 import { addMedia } from '../src/services/productMedia.service.js';
+import { deleteMedia } from '../src/services/vendorProduct.service.js';
 import { createTypedProduct } from '../src/services/productTypeEngine.service.js';
 
 const prisma = tenantPrisma();
@@ -119,8 +120,8 @@ async function seedFixtures() {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
     const run = async (sql: string) =>
       ((tx as unknown as { $queryRawUnsafe: (s: string) => Promise<Array<Record<string, unknown>>> }).$queryRawUnsafe.bind(tx)(sql) as unknown);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
     const vendorRole = ((await run(`SELECT id FROM roles WHERE name = 'VENDOR' LIMIT 1`)) as Array<{ id: number }>)[0]?.id ?? 9002;
     const customerRole = ((await run(`SELECT id FROM roles WHERE name = 'CUSTOMER' LIMIT 1`)) as Array<{ id: number }>)[0]?.id ?? 9001;
     // Vendors + customer across two tenants (cross-tenant mall assertions).
@@ -343,8 +344,8 @@ itDb('createProduct auto-indexes the cover image post-commit (best-effort hook)'
   expect(row?.tenant_id).toBe(1);
 });
 
-itDb('addMedia primary image auto-indexes the visual index post-commit', async () => {
-  await addMedia(VENDOR_T1, PROD_B, { url: `${baseUrl}/b.png`, type: 'image', isPrimary: true });
+itDb('primary media indexing follows the cover and clears stale hashes after removal or unsafe references', async () => {
+  const media = await addMedia(VENDOR_T1, PROD_B, { url: `${baseUrl}/b.png`, type: 'image', isPrimary: true });
   const indexed = await waitFor(async () => {
     const row = await prisma.productVisualIndex.findUnique({ where: { product_id: PROD_B } });
     return Boolean(row);
@@ -352,6 +353,30 @@ itDb('addMedia primary image auto-indexes the visual index post-commit', async (
   expect(indexed).toBe(true);
   const row = await prisma.productVisualIndex.findUnique({ where: { product_id: PROD_B } });
   expect(row?.tenant_id).toBe(1);
+
+  await deleteMedia(VENDOR_T1, media.id);
+  const removed = await waitFor(async () =>
+    (await prisma.productVisualIndex.findUnique({ where: { product_id: PROD_B } })) === null,
+  );
+  expect(removed).toBe(true);
+
+  const replacement = await addMedia(VENDOR_T1, PROD_B, { url: `${baseUrl}/b.png`, type: 'image', isPrimary: true });
+  const replacementIndexed = await waitFor(async () =>
+    Boolean(await prisma.productVisualIndex.findUnique({ where: { product_id: PROD_B } })),
+  );
+  expect(replacementIndexed).toBe(true);
+  await withTenantContext(TEST_TENANT_CONTEXT, async (tx) => {
+    await tx.productMedia.delete({ where: { id: replacement.id } });
+    await tx.product.update({
+      where: { id: PROD_B },
+      data: { images: { images: ['javascript:alert(1)'], videos: [] } },
+    });
+    scheduleVisualIndex(PROD_B, ['javascript:alert(1)']);
+  });
+  const invalidReferenceCleared = await waitFor(async () =>
+    (await prisma.productVisualIndex.findUnique({ where: { product_id: PROD_B } })) === null,
+  );
+  expect(invalidReferenceCleared).toBe(true);
 });
 
 itDb('createTypedProduct with a cover image auto-indexes (typed-create path)', async () => {

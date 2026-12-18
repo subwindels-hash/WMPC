@@ -4,6 +4,10 @@ import { withTenantId, withTenantContext, onPostCommit } from '../config/databas
 import type { RequestContext } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
+import { env } from '../config/env.js';
+import { normalizeImageReference, resolveImageReference } from '../utils/imageReference.js';
+import { prepareSearchImage } from '../utils/searchUploads.js';
+import { fetchImageBufferSafely } from '../utils/safeImageFetch.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -31,7 +35,86 @@ export function imageSearchPlatformContext(): RequestContext {
 }
 
 const HASH_BITS = 64;
-const MAX_HAMMING_DISTANCE = 12; // 0 = identical, 12 = fairly tolerant
+// The old cutoff (12 bits) was too strict for the “find a similar product”
+// use case: small framing, lighting, or background differences can flip more
+// than 12 bits even when the subject is the same. Keep ranking by distance,
+// but accept moderate differences so nearby visual matches are not discarded.
+export const DEFAULT_MAX_HAMMING_DISTANCE = 20;
+
+/** Resolve catalogue image references before fetching them from Node. */
+export function resolveProductImageUrl(imageUrl: unknown): string | null {
+  return resolveImageReference(imageUrl, {
+    publicBaseUrl: env.PUBLIC_BASE_URL,
+    frontendBaseUrl: env.FRONTEND_URL,
+  });
+}
+
+type ProductImageIndexSource = {
+  images: unknown;
+  media?: Array<{ url: string }>;
+};
+
+function currentProductCoverReferences(product: ProductImageIndexSource | null | undefined): string[] {
+  if (!product) return [];
+  const images = (product.images as { images?: unknown[] } | null)?.images;
+  const candidates = [...(product.media ?? []).map((media) => media.url), images?.[0]];
+  return [...new Set(candidates.map(normalizeImageReference).filter((value): value is string => Boolean(value)))];
+}
+
+function productHasCoverReference(product: ProductImageIndexSource | null | undefined, imageReference: unknown): boolean {
+  const normalized = normalizeImageReference(imageReference);
+  return Boolean(normalized && currentProductCoverReferences(product).includes(normalized));
+}
+
+async function clearVisualIndexIfStillCurrent(productId: number, expectedCover?: unknown): Promise<void> {
+  await withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
+    const product = await dbtx.product.findUnique({
+      where: { id: productId },
+      select: {
+        images: true,
+        media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+      },
+    });
+    const coverReferences = currentProductCoverReferences(product);
+    if (expectedCover === undefined) {
+      if (coverReferences.length > 0) return;
+    } else if (coverReferences.length > 0 && !productHasCoverReference(product, expectedCover)) {
+      // A different valid cover may already have been indexed by a newer hook.
+      return;
+    }
+    await dbtx.productVisualIndex.deleteMany({ where: { product_id: productId } });
+  });
+}
+
+async function fetchAndPrepareProductImage(imageReference: unknown): Promise<Buffer> {
+  const fetchUrl = resolveProductImageUrl(imageReference);
+  if (!fetchUrl) throw createError(400, 'INVALID_IMAGE_URL', 'Use an uploaded image, a platform image or an absolute HTTP(S) image URL');
+
+  const normalized = normalizeImageReference(imageReference);
+  const isPlatformPath = Boolean(normalized?.startsWith('/'));
+  let downloaded: Buffer;
+  try {
+    downloaded = await fetchImageBufferSafely(fetchUrl, {
+      maxBytes: env.SEARCH_IMAGE_MAX_BYTES,
+      timeoutMs: 10_000,
+      // Real-DB integration tests use an ephemeral loopback image fixture;
+      // production always requires a public remote origin or a configured
+      // first-party relative path.
+      allowPrivateInitialUrl: process.env.NODE_ENV === 'test',
+      // First-party relative uploads/static assets do not need redirects. This
+      // permits local development origins without trusting a caller-supplied
+      // absolute localhost URL.
+      maxRedirects: isPlatformPath ? 0 : 3,
+      ...(isPlatformPath ? { trustedInitialOrigin: new URL(fetchUrl).origin } : {}),
+    });
+  } catch {
+    throw createError(502, 'IMAGE_FETCH_FAILED', 'The product image could not be fetched safely');
+  }
+
+  // Reuse the exact container, byte, dimension and metadata protections used
+  // by shopper uploads before the image reaches sharp's perceptual hasher.
+  return (await prepareSearchImage(downloaded, { maxBytes: env.SEARCH_IMAGE_MAX_BYTES })).buffer;
+}
 
 export async function averageHash(buffer: Buffer): Promise<string> {
   const size = 8; // 8x8 = 64 bits
@@ -63,6 +146,20 @@ export function hammingDistance(aHex: string, bHex: string): number {
   return count;
 }
 
+/** Score a catalog hash and reject only differences beyond the search tolerance. */
+export function scoreVisualHash(
+  queryHash: string,
+  indexedHash: string,
+  maxDistance = DEFAULT_MAX_HAMMING_DISTANCE,
+): { distance: number; similarity: number } | null {
+  const distance = hammingDistance(queryHash, indexedHash);
+  if (distance > maxDistance) return null;
+  return {
+    distance,
+    similarity: Math.max(0, Math.round((1 - distance / HASH_BITS) * 100)),
+  };
+}
+
 // ---- Index a product's cover image ----
 
 export async function indexProductImage(productId: number, imageUrl: string) {
@@ -78,14 +175,23 @@ export async function indexProductImage(productId: number, imageUrl: string) {
   const product = await withTenantContext(imageSearchPlatformContext(), async (dbtx) =>
     dbtx.product.findUnique({
       where: { id: productId },
-      select: { id: true, vendor_id: true, tenant_id: true },
+      select: {
+        id: true,
+        vendor_id: true,
+        tenant_id: true,
+        images: true,
+        media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+      },
     }));
   if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+  if (!productHasCoverReference(product, imageUrl)) {
+    throw createError(409, 'IMAGE_REFERENCE_STALE', 'Only the current primary product image can be indexed');
+  }
 
-  // Network + sharp CPU work stays OUTSIDE any transaction window.
-  const res = await fetch(imageUrl);
-  if (!res.ok) throw createError(502, 'IMAGE_FETCH_FAILED', 'Could not download the product image');
-  const buffer = Buffer.from(await res.arrayBuffer());
+  // Network + sharp CPU work stays OUTSIDE any transaction window. Remote
+  // hosts are resolved/checked on every hop, redirects are validated manually,
+  // downloads are bounded, and decoded bytes are re-encoded before hashing.
+  const buffer = await fetchAndPrepareProductImage(imageUrl);
   const hash = await averageHash(buffer);
 
   // Module 36: the visual-index row inherits the PRODUCT's tenant (never the
@@ -103,11 +209,23 @@ export async function indexProductImage(productId: number, imageUrl: string) {
         requestId: undefined,
       }
     : imageSearchPlatformContext();
-  return withTenantContext(writeContext, async (dbtx) => dbtx.productVisualIndex.upsert({
-    where: { product_id: productId },
-    update: { hash },
-    create: { product_id: productId, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
-  }));}
+  return withTenantContext(writeContext, async (dbtx) => {
+    const currentProduct = await dbtx.product.findUnique({
+      where: { id: productId },
+      select: {
+        images: true,
+        media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+      },
+    });
+    if (!productHasCoverReference(currentProduct, imageUrl)) {
+      throw createError(409, 'IMAGE_REFERENCE_STALE', 'The product image changed before it could be indexed');
+    }
+    return dbtx.productVisualIndex.upsert({
+      where: { product_id: productId },
+      update: { hash },
+      create: { product_id: productId, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
+    });
+  });}
 
 /**
  * Module 36 — post-commit cover-image indexing hook (same best-effort,
@@ -118,10 +236,17 @@ export async function indexProductImage(productId: number, imageUrl: string) {
  */
 export function scheduleVisualIndex(productId: number, images: string[] | undefined | null): void {
   const cover = Array.isArray(images) ? images[0] : undefined;
-  if (!cover) return;
   try {
     onPostCommit(() => {
-      void indexProductImage(productId, cover).catch(() => null);
+      if (!cover) {
+        // Clearing a product's final cover must also clear its old perceptual
+        // hash. Re-check after commit so a concurrent replacement is not
+        // deleted by a delayed removal callback.
+        void clearVisualIndexIfStillCurrent(productId).catch(() => null);
+        return;
+      }
+      void indexProductImage(productId, cover)
+        .catch(() => clearVisualIndexIfStillCurrent(productId, cover).catch(() => null));
     });
   } catch {
     /* post-commit hook unavailable (e.g. no ambient tx) — best-effort */
@@ -132,7 +257,7 @@ export function scheduleVisualIndex(productId: number, images: string[] | undefi
 
 export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number; maxDistance?: number } = {}) {
   const limit = opts.limit ?? 12;
-  const maxDistance = opts.maxDistance ?? MAX_HAMMING_DISTANCE;
+  const maxDistance = opts.maxDistance ?? DEFAULT_MAX_HAMMING_DISTANCE;
 
   // Hash is CPU/sharp — stay OUTSIDE the tenant tx (same hoist as
   // payment-provider I/O). The visual-index scan is the FORCE-sensitive read.
@@ -149,23 +274,24 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
   return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
   const indexed = await prisma.productVisualIndex.findMany({
-    where: { product: { status: 'ACTIVE' } },
+    // Match the public text/barcode visibility contract; an ACTIVE product
+    // owned by a suspended/disabled vendor is not a searchable listing.
+    where: { product: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } },
     include: { product: { include: { category: { select: { id: true, name: true } }, vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } } } } },
     take: 500,
   });
 
   const scored = indexed
-    .map((row) => ({
-      product: row.product,
-      distance: hammingDistance(queryHash, row.hash),
-    }))
-    .filter((r) => r.distance <= maxDistance)
+    .flatMap((row) => {
+      const score = scoreVisualHash(queryHash, row.hash, maxDistance);
+      return score ? [{ product: row.product, ...score }] : [];
+    })
     .sort((a, b) => a.distance - b.distance)
     .slice(0, limit);
 
   return {
     queryHash,
-    matches: scored.map((r) => ({ product: r.product, similarity: Math.max(0, Math.round((1 - r.distance / HASH_BITS) * 100)) })),
+    matches: scored.map(({ product, similarity }) => ({ product, similarity })),
   };
   });
 }
@@ -173,41 +299,62 @@ export async function searchByImage(imageBuffer: Buffer, opts: { limit?: number;
 // ---- Reindex all products (background job hook) ----
 
 export async function reindexAllProductImages() {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // transaction. Module 36: the FULL-MALL reindex is a platform (SUPER_ADMIN)
-  // operation — the previous `getServiceContext` with a NULL platform role
-  // returned ZERO products under FORCE RLS. Index rows still inherit each
-  // product's OWN tenant_id so tenant isolation is preserved.
-  return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
-  const prisma = dbtx;
+  // Module 8/phase 4 (FORCE-RLS adoption): read and write through the explicit
+  // platform context. Index rows inherit each product's OWN tenant_id so
+  // tenant isolation is preserved.
+  const products = await withTenantContext(imageSearchPlatformContext(), (dbtx) =>
+    dbtx.product.findMany({
+      where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } },
+      select: {
+        id: true,
+        images: true,
+        tenant_id: true,
+        media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+      },
+    }),
+  );
 
-  const products = await prisma.product.findMany({
-    where: { status: 'ACTIVE' },
-    select: { id: true, images: true, tenant_id: true },
-  });
-
-  let indexed = 0;
+  // Keep network and sharp work outside database transactions. Each image
+  // fetch is SSRF-checked, time/size bounded and decoded through the same
+  // container/pixel checks as interactive search uploads.
+  const hashes: Array<{ productId: number; tenantId: number | null; coverReference: string; hash: string }> = [];
   for (const product of products) {
-    const images = (product.images as { images?: string[] } | null)?.images;
-    const cover = images?.[0];
-    if (!cover) continue;
+    const images = (product.images as { images?: unknown[] } | null)?.images;
+    const cover = images?.[0] ?? product.media?.[0]?.url;
+    if (typeof cover !== 'string' || !cover.trim()) continue;
     try {
-      const res = await fetch(cover);
-      if (!res.ok) continue;
-      const buffer = Buffer.from(await res.arrayBuffer());
-      const hash = await averageHash(buffer);
-      await prisma.productVisualIndex.upsert({
-        where: { product_id: product.id },
-        update: { hash },
-        create: { product_id: product.id, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
-      });
-      indexed += 1;
+      const buffer = await fetchAndPrepareProductImage(cover);
+      hashes.push({ productId: product.id, tenantId: product.tenant_id, coverReference: cover, hash: await averageHash(buffer) });
     } catch {
-      // skip unindexable images
+      // Skip unindexable images; one bad cover must not stop the full sweep.
     }
   }
-  return { indexed };
-  });}
+
+  await withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
+    for (const entry of hashes) {
+      const currentProduct = await dbtx.product.findUnique({
+        where: { id: entry.productId },
+        select: {
+          images: true,
+          media: { where: { type: 'image', is_primary: true }, select: { url: true } },
+        },
+      });
+      if (!productHasCoverReference(currentProduct, entry.coverReference)) continue;
+      await dbtx.productVisualIndex.upsert({
+        where: { product_id: entry.productId },
+        update: { hash: entry.hash },
+        create: {
+          product_id: entry.productId,
+          hash: entry.hash,
+          hash_bits: HASH_BITS,
+          tenant_id: entry.tenantId,
+        },
+      });
+    }
+  });
+
+  return { indexed: hashes.length };
+}
 
 /**
  * Unified search — visual index coverage probe.
@@ -220,7 +367,7 @@ export async function reindexAllProductImages() {
 export async function visualIndexStats(): Promise<{ indexedProducts: number; activeProducts: number }> {
   return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
     const [indexedProducts, activeProducts] = await Promise.all([
-      dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE' } } }),
+      dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } } }),
       dbtx.product.count({ where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } }),
     ]);
     return { indexedProducts, activeProducts };

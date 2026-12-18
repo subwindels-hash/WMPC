@@ -66,6 +66,17 @@ describe('integrated server-filtered catalog', () => {
     expect(await screen.findByText('No products match these filters')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
+  it('renders saved visual matches on the public product catalog route without running a text search', async () => {
+    mocks.query = 'image=1';
+    sessionStorage.setItem('wmpc:imageMatches', JSON.stringify([{ product: { id: 101, name: 'Visual match result' }, similarity: 92 }]));
+
+    render(<ProductCatalog />);
+
+    expect(await screen.findByText('Visual match result')).toBeInTheDocument();
+    expect(screen.getByText('Visual matches')).toBeInTheDocument();
+    expect(mocks.get).not.toHaveBeenCalledWith('/search', expect.anything());
+  });
+
   it('does not inject unscoped visual matches into a supplier store', async () => {
     mocks.pathname = '/stores/7'; mocks.query = 'image=1';
     sessionStorage.setItem('wmpc:imageMatches', JSON.stringify([{ product: { id: 100, name: 'Other supplier record' } }]));
@@ -292,5 +303,23 @@ describe('integrated server-filtered catalog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText('Abuja Tech Hub')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Abuja Tech Hub/i })).toHaveAttribute('href', '/stores/11');
+  });
+
+  it('falls back to the vendor ID when an AI-provided store URL is external', async () => {
+    mocks.post.mockResolvedValue({
+      data: { data: { matches: [], vendors: [{
+        vendor_id: 12,
+        name: 'Kano Electronics',
+        is_verified: false,
+        vendor_type: 'GENERAL',
+        product_count: 2,
+        store_url: 'https://evil.example/collect',
+        reason: 'Matches the query.',
+      }] } },
+    });
+    render(<AiSearchAssistant />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'AI product search query' }), { target: { value: 'electronics' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByRole('link', { name: /Kano Electronics/i })).toHaveAttribute('href', '/stores/12');
   });
 });

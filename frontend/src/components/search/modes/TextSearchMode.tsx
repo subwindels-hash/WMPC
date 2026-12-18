@@ -5,6 +5,7 @@ import Link from 'next/link';
 import api, { getAccessToken } from '@/lib/api';
 import type { SearchModeCapability } from '@/lib/searchCapabilities';
 import { ModeNotice, ModeStatusBanner, PrivacyNote, fieldClass, primaryButton, secondaryButton } from '@/components/search/SearchModeUi';
+import { safeStorePath } from '@/lib/safeInternalPath';
 
 /**
  * Mode 1 — Text search.
@@ -85,6 +86,7 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
 }) {
   const [term, setTerm] = useState(query);
   const [suggestions, setSuggestions] = useState<Autocomplete | null>(null);
+  const [suggestionsFor, setSuggestionsFor] = useState('');
   const [trending, setTrending] = useState<Trending>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -121,17 +123,23 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
   }, [query]);
 
   useEffect(() => {
+    let active = true;
     const value = term.trim();
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (value.length < 2) { setSuggestions(null); setSuggesting(false); return; }
+    if (value.length < 2) { setSuggestions(null); setSuggestionsFor(''); setSuggesting(false); return () => { active = false; }; }
+    // Never keep a previous query's links visible while this term is pending.
+    setSuggestions(null);
     setSuggesting(true);
     debounceRef.current = setTimeout(() => {
       void api.get('/search/autocomplete', { params: { q: value } })
-        .then((response) => setSuggestions(toAutocomplete(response.data?.data)))
-        .catch(() => setSuggestions(null))
-        .finally(() => setSuggesting(false));
+        .then((response) => { if (active) { setSuggestions(toAutocomplete(response.data?.data)); setSuggestionsFor(value); } })
+        .catch(() => { if (active) { setSuggestions(null); setSuggestionsFor(value); } })
+        .finally(() => { if (active) setSuggesting(false); });
     }, 220);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    return () => {
+      active = false;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [term]);
 
   useEffect(() => {
@@ -160,7 +168,8 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
     onSearch(value);
   }
 
-  const hasSuggestions = Boolean(suggestions && (suggestions.suggestions.length || suggestions.tags.length || suggestions.vendors.length));
+  const currentSuggestions = suggestionsFor === term.trim() ? suggestions : null;
+  const hasSuggestions = Boolean(currentSuggestions && (currentSuggestions.suggestions.length || currentSuggestions.tags.length || currentSuggestions.vendors.length));
 
   return (
     <div className="space-y-4">
@@ -186,9 +195,9 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
           {suggesting ? 'Fetching suggestions…' : 'Partial matches, typos and natural-language phrases all work — results come from published listings only.'}
         </p>
 
-        {open && hasSuggestions && suggestions && (
+        {open && hasSuggestions && currentSuggestions && (
           <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-            {suggestions.suggestions.map((item) => (
+            {currentSuggestions.suggestions.map((item) => (
               <button
                 key={`${item.type}-${item.id}`}
                 type="button"
@@ -205,21 +214,22 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
                 {item.price != null && <span className="shrink-0 text-xs text-slate-600">₦{Number(item.price).toLocaleString()}</span>}
               </button>
             ))}
-            {suggestions.vendors.map((vendor) => (
-              <Link
-                key={`vendor-${vendor.id}`}
-                href={vendor.store_url || `/stores/${vendor.id}`}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 border-b border-slate-50 p-3 hover:bg-slate-50"
-              >
-                <span aria-hidden="true" className="text-lg">🏪</span>
-                <span className="min-w-0 flex-1 truncate text-sm text-slate-900">{vendor.label}</span>
-                <span className="shrink-0 text-[10px] font-bold uppercase text-slate-500">
-                  {vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}
-                </span>
-              </Link>
-            ))}
-            {suggestions.tags.map((tag) => (
+            {currentSuggestions.vendors.map((vendor) => {
+              const href = safeStorePath(vendor.store_url, vendor.id);
+              const content = (
+                <>
+                  <span aria-hidden="true" className="text-lg">🏪</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-900">{vendor.label}</span>
+                  <span className="shrink-0 text-[10px] font-bold uppercase text-slate-500">
+                    {vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}
+                  </span>
+                </>
+              );
+              return href
+                ? <Link key={`vendor-${vendor.id}`} href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-slate-50 p-3 hover:bg-slate-50">{content}</Link>
+                : <button key={`vendor-${vendor.id}`} type="button" onClick={() => choose(vendor.label)} className="flex w-full items-center gap-3 border-b border-slate-50 p-3 text-left hover:bg-slate-50">{content}</button>;
+            })}
+            {currentSuggestions.tags.map((tag) => (
               <button key={`tag-${tag.label}`} type="button" onClick={() => choose(tag.label)} className="flex w-full items-center gap-3 border-b border-slate-50 p-3 text-left hover:bg-slate-50">
                 <span aria-hidden="true" className="text-lg">#</span>
                 <span className="text-sm text-primary-700">{tag.label}</span>

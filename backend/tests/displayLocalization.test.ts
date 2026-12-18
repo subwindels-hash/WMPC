@@ -340,6 +340,34 @@ describe('country + currency resolution', () => {
     expect(resolved.selection).toBe('auto');
   });
 
+  it('honors explicit market query overrides by default', async () => {
+    const resolved = await resolveLocalizationContext(
+      request({
+        headers: { 'cf-ipcountry': 'GB' },
+        query: { country: 'US', currency: 'EUR' },
+      }),
+      NO_IP,
+    );
+
+    expect(resolved.country).toBe('US');
+    expect(resolved.currency).toBe('EUR');
+    expect(resolved.selection).toBe('manual');
+  });
+
+  it('ignores country and currency query values when those fields are catalogue filters', async () => {
+    const resolved = await resolveLocalizationContext(
+      request({
+        headers: { 'cf-ipcountry': 'GB' },
+        query: { country: 'Nigeria', currency: 'XYZ' },
+      }),
+      { ...NO_IP, ignoreQueryOverrides: true },
+    );
+
+    expect(resolved.country).toBe('GB');
+    expect(resolved.currency).toBe('GBP');
+    expect(resolved.selection).toBe('auto');
+  });
+
   it('rejects malformed country/currency overrides instead of guessing', async () => {
     await expect(resolveLocalizationContext(request({ query: { country: 'GBR' } }), NO_IP)).rejects.toThrowError(/ISO 3166-1/);
     await expect(resolveLocalizationContext(request({ query: { currency: 'XYZ' } }), NO_IP)).rejects.toThrowError(/ISO 4217/);

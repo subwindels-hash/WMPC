@@ -8,6 +8,7 @@ import { personalizationAllowed } from '../services/assistantPersonalization.js'
 import { approveAction } from '../services/aiAgent.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { env } from '../config/env.js';
 
 const contextSchema = z.object({
   // `null` is accepted for every context field: clients that serialise an
@@ -146,6 +147,16 @@ export async function capabilities(_req: Request, res: Response, next: NextFunct
 
 /** Fold a modality result into the SAME response shape the text turn returns. */
 function modalityTurn(result: AssistantModalityResult, intent: string, query: string) {
+  const items = result.items.map(item => {
+    const id = Number(item.id);
+    const type = String(item.product_type ?? '').toUpperCase();
+    const route = type === 'SERVICE' || type === 'BOOKING' ? 'services' : 'products';
+    // Never trust a URL supplied by a modality result for a clickable action;
+    // construct the route from the catalogue identifier and its entity type.
+    return { ...item, url: Number.isSafeInteger(id) && id > 0 ? `/${route}/${id}` : '/search' };
+  });
+  const services = items.filter(item => ['SERVICE', 'BOOKING'].includes(String(item.product_type ?? '').toUpperCase()));
+  const products = items.filter(item => !['SERVICE', 'BOOKING'].includes(String(item.product_type ?? '').toUpperCase()));
   return {
     sessionId: null,
     messageId: null,
@@ -153,12 +164,12 @@ function modalityTurn(result: AssistantModalityResult, intent: string, query: st
     intent,
     intentGroup: 'multimodal',
     permission: 'READ' as const,
-    groups: { products: result.items, services: [], providers: [], bookings: [] },
-    actions: result.items.slice(0, 3).map(item => ({ type: 'VIEW_PRODUCT', label: `View ${String(item.title ?? '')}`, permission: 'READ' as const, requiresConfirmation: false, url: String(item.url ?? '/search') })),
+    groups: { products, services, providers: [], bookings: [] },
+    actions: items.slice(0, 3).map(item => ({ type: 'VIEW_PRODUCT', label: `View ${String(item.title ?? '')}`, permission: 'READ' as const, requiresConfirmation: false, url: String(item.url ?? '/search') })),
     requiresConfirmation: false,
     pendingApproval: false,
     fallbackSearch: { query, url: `/search?q=${encodeURIComponent(query)}` },
-    grounding: { source: `multimodal.${result.modality}`, counts: { products: result.items.length, services: 0, providers: 0 }, toolCalls: [] },
+    grounding: { source: `multimodal.${result.modality}`, counts: { products: products.length, services: services.length, providers: 0 }, toolCalls: [] },
     runtime: { available: false, provider: 'NONE', model: 'deterministic' },
     ...(result.unavailable ? { unavailable: result.unavailable } : {}),
     ...(result.safetyNote ? { safetyNote: result.safetyNote } : {}),
@@ -182,7 +193,12 @@ export async function multimodalTurn(req: Request, res: Response, next: NextFunc
     if (attachment.kind === 'image') {
       const buffer = Buffer.from(attachment.imageBase64.replace(/^data:[^;]+;base64,/, ''), 'base64');
       if (!buffer.length) throw createError(400, 'EMPTY_IMAGE', 'The image could not be decoded');
-      const result = await answerImageSearch(buffer);
+      // The AI photo control reaches the same visual matcher as the Image tab,
+      // so apply the same size, magic-byte, pixel-bound and metadata-stripping
+      // checks before sharp sees any untrusted upload.
+      const { prepareSearchImage } = await import('../utils/searchUploads.js');
+      const prepared = await prepareSearchImage(buffer, { maxBytes: env.SEARCH_IMAGE_MAX_BYTES });
+      const result = await answerImageSearch(prepared.buffer);
       successResponse(res, modalityTurn(result, 'image_search', ''));
       return;
     }

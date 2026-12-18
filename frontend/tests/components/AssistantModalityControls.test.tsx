@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The three AI endpoints that had no UI surface (capabilities, preferences,
@@ -22,9 +22,15 @@ vi.mock('@/lib/api', () => ({
   getAccessToken: mocks.getAccessToken,
 }));
 
-import AssistantModalityControls from '@/components/search/AssistantModalityControls';
+import AssistantModalityControls, { type AssistantCapabilities } from '@/components/search/AssistantModalityControls';
 
-const CAPABILITIES = {
+const speechRecognitionDescriptor = Object.getOwnPropertyDescriptor(window, 'SpeechRecognition');
+afterEach(() => {
+  if (speechRecognitionDescriptor) Object.defineProperty(window, 'SpeechRecognition', speechRecognitionDescriptor);
+  else Reflect.deleteProperty(window, 'SpeechRecognition');
+});
+
+const CAPABILITIES: AssistantCapabilities = {
   text: { available: true },
   voice: { input: { available: true }, serverTranscription: { available: false } },
   image: { available: false, detail: 'No product images are indexed yet, so visual matching cannot return matches.' },
@@ -65,6 +71,14 @@ describe('capability honesty', () => {
     expect(screen.queryByText(/No product images are indexed/)).not.toBeInTheDocument();
   });
 
+  it('treats a malformed capability payload as unknown instead of checking forever', async () => {
+    mocks.get.mockResolvedValue({ data: { data: {} } });
+    render(<AssistantModalityControls onResult={vi.fn()} onError={vi.fn()} />);
+
+    await screen.findByRole('button', { name: 'Photo search' });
+    expect(screen.getByText(/Availability could not be checked/)).toBeInTheDocument();
+  });
+
   it('does not claim availability when capabilities cannot be fetched', async () => {
     mocks.get.mockRejectedValue(new Error('network'));
     render(<AssistantModalityControls onResult={vi.fn()} onError={vi.fn()} />);
@@ -76,6 +90,20 @@ describe('capability honesty', () => {
 });
 
 describe('multimodal turn', () => {
+  it('stops an oversized AI photo locally with the supported limit', async () => {
+    const onError = vi.fn();
+    mockApi({ capabilities: {
+      ...CAPABILITIES,
+      image: { available: true, detail: 'Image index ready.', maxUploadBytes: 1024 },
+    } });
+    render(<AssistantModalityControls onResult={vi.fn()} onError={onError} />);
+
+    await userEvent.upload(await screen.findByLabelText('Search by product photo'), new File([new Uint8Array(2048)], 'large.jpg', { type: 'image/jpeg' }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.stringContaining('up to 1 KB')));
+    expect(mocks.post).not.toHaveBeenCalledWith('/ai/assistant/public/multimodal/turn', expect.anything());
+  });
+
   it('sends a barcode to the multimodal endpoint and passes the result through', async () => {
     const onResult = vi.fn();
     mocks.post.mockResolvedValue({
@@ -113,6 +141,61 @@ describe('multimodal turn', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Speak' }));
     expect(onError).toHaveBeenCalledWith(expect.stringContaining('no on-device speech recognition'));
+  });
+
+  it('shows a transcript for review and only sends it after confirmation', async () => {
+    type RecognitionEvent = { results: ArrayLike<ArrayLike<{ transcript: string }>> };
+    let active: { onresult: ((event: RecognitionEvent) => void) | null; onerror: ((event: { error?: string }) => void) | null; onend: (() => void) | null } | null = null;
+    class FakeRecognition {
+      lang = '';
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: ((event: RecognitionEvent) => void) | null = null;
+      onerror: ((event: { error?: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() { active = this; }
+      stop() { this.onend?.(); }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition });
+    const onResult = vi.fn();
+    mocks.post.mockResolvedValue({ data: { data: { answer: 'Searching the catalogue now.' } } });
+    render(<AssistantModalityControls onResult={onResult} onError={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Speak' }));
+    act(() => {
+      active?.onresult?.({ results: [[{ transcript: 'Find laptop repair in Kano' }]] });
+      active?.onend?.();
+    });
+
+    expect(screen.getByLabelText('Voice transcript')).toHaveValue('Find laptop repair in Kano');
+    expect(mocks.post).not.toHaveBeenCalledWith('/ai/assistant/public/multimodal/turn', expect.anything());
+    await userEvent.click(screen.getByRole('button', { name: 'Search this transcript' }));
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/ai/assistant/public/multimodal/turn', {
+      attachment: { kind: 'voice', webSpeechText: 'Find laptop repair in Kano' },
+    }));
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ answer: 'Searching the catalogue now.' }));
+  });
+
+  it('reports no speech when the recognizer ends without a transcript', async () => {
+    let active: { onend: (() => void) | null } | null = null;
+    class FakeRecognition {
+      lang = '';
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null = null;
+      onerror: ((event: { error?: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() { active = this; }
+      stop() { this.onend?.(); }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition });
+    const onError = vi.fn();
+    render(<AssistantModalityControls onResult={vi.fn()} onError={onError} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Speak' }));
+    act(() => active?.onend?.());
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining("didn't catch that"));
   });
 });
 

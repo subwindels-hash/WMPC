@@ -1,6 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import sharp from 'sharp';
-import { averageHash, hammingDistance } from '../src/services/imageSearch.service.js';
+import { averageHash, hammingDistance, resolveProductImageUrl, scoreVisualHash } from '../src/services/imageSearch.service.js';
+
+describe('image search — product cover URLs', () => {
+  it('resolves stored platform paths to the origin that serves them', () => {
+    expect(resolveProductImageUrl('/uploads/products/a.webp')).toBe('http://localhost:5000/uploads/products/a.webp');
+    expect(resolveProductImageUrl('/images/demo/a.png')).toBe('http://localhost:3000/images/demo/a.png');
+  });
+
+  it('keeps absolute URLs and refuses unsafe references', () => {
+    expect(resolveProductImageUrl('https://cdn.example.test/a.png')).toBe('https://cdn.example.test/a.png');
+    expect(resolveProductImageUrl('/uploads/../secrets.txt')).toBeNull();
+    expect(resolveProductImageUrl('file:///etc/passwd')).toBeNull();
+  });
+});
 
 describe('image search — perceptual hashing', () => {
   // Gradient images (not solid colors — solid colors are the degenerate
@@ -45,6 +58,15 @@ describe('image search — perceptual hashing', () => {
     const b = await averageHash(await gradientImage('top-bottom', 'blue'));
     expect(a).not.toBe(b);
     expect(hammingDistance(a, b)).toBeGreaterThan(0);
+  });
+
+  it('keeps moderately different hashes eligible instead of requiring a near-duplicate', () => {
+    const indexedHash = '0000000000000000';
+    const slightlyDifferentHash = '0000000000003fff'; // 14 flipped bits
+
+    expect(scoreVisualHash(slightlyDifferentHash, indexedHash)).toEqual({ distance: 14, similarity: 78 });
+    expect(scoreVisualHash(slightlyDifferentHash, indexedHash, 12)).toBeNull();
+    expect(scoreVisualHash('00000000001fffff', indexedHash)).toBeNull(); // 21 flipped bits
   });
 
   it('resizing preserves similarity (same image, different size)', async () => {

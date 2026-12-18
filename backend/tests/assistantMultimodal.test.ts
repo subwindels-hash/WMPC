@@ -36,6 +36,7 @@ describe('assistant multimodal intake', () => {
     const modalities = await assistantModalities();
     expect(modalities.text.available).toBe(true);
     expect(modalities.image).toMatchObject({ available: false, indexedProducts: 0, activeProducts: 120 });
+    expect(modalities.image.maxUploadBytes).toBeLessThanOrEqual(5 * 1024 * 1024);
     expect(modalities.voice.serverTranscription.available).toBe(false);
     expect(modalities.ocr.available).toBe(false);
     expect(modalities.barcode.available).toBe(true);
@@ -48,6 +49,15 @@ describe('assistant multimodal intake', () => {
     expect(result.items).toEqual([expect.objectContaining({ id: 77, title: 'Ankara Print Dress', price: 25000 })]);
     expect(result.answer).toContain('Ankara Print Dress');
     expect(mocks.barcodeLookup).toHaveBeenCalledWith('5901234123457', expect.objectContaining({ format: null }));
+  });
+
+  it('preserves service listing type and URL for assistant barcode matches', async () => {
+    mocks.barcodeLookup.mockResolvedValue({
+      ...foundBarcode,
+      product: { ...foundBarcode.product, product_type: 'SERVICE', url: '//attacker.example/phish' },
+    });
+    const result = await answerBarcodeScan('5901234123457');
+    expect(result.items[0]).toMatchObject({ id: 77, product_type: 'SERVICE', url: '/services/77' });
   });
 
   it('says an unknown code is unknown instead of inventing a product', async () => {

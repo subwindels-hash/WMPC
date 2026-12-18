@@ -10,15 +10,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *  • an empty visual index is reported as empty, never as "working";
  *  • no secret (key, token, DSN) is ever present in the payload.
  */
-const { healthMock, backendHealthMock, withTenantContextMock } = vi.hoisted(() => ({
+const { healthMock, visionStatusMock, backendHealthMock, withTenantContextMock } = vi.hoisted(() => ({
   healthMock: vi.fn(),
+  visionStatusMock: vi.fn(),
   backendHealthMock: vi.fn(),
   withTenantContextMock: vi.fn(),
 }));
 
 const providerMock = { kind: 'LOCAL', model: 'qwen2.5:7b-instruct', health: healthMock };
 
-vi.mock('../src/services/aiInference.service.js', () => ({ getAiInferenceProvider: () => providerMock }));
+vi.mock('../src/services/aiInference.service.js', () => ({
+  getAiInferenceProvider: () => providerMock,
+  visionModelStatus: visionStatusMock,
+}));
 vi.mock('../src/services/searchBackends/router.js', () => ({ searchBackendHealth: backendHealthMock }));
 vi.mock('../src/config/database.js', () => ({ withTenantContext: withTenantContextMock }));
 
@@ -34,6 +38,7 @@ describe('search capabilities', () => {
     vi.clearAllMocks();
     backendHealthMock.mockResolvedValue({ provider: 'postgres', ok: true });
     healthMock.mockResolvedValue({ available: true, provider: 'LOCAL', model: 'qwen2.5:7b-instruct' });
+    visionStatusMock.mockResolvedValue({ available: false, model: null, detail: 'No local vision model is configured.' });
     withTenantContextMock.mockImplementation(async (_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) =>
       fn({
         productVisualIndex: { count: async () => 12 },
@@ -45,6 +50,9 @@ describe('search capabilities', () => {
   it('describes all five unified search modes', async () => {
     const capabilities = await searchCapabilities();
     expect(capabilities.modes.map((mode) => mode.id)).toEqual(['text', 'voice', 'image', 'barcode', 'ai']);
+    const image = capabilities.modes.find((mode) => mode.id === 'image');
+    const barcode = capabilities.modes.find((mode) => mode.id === 'barcode');
+    expect(barcode?.maxUploadBytes).toBe(image?.maxUploadBytes);
     for (const mode of capabilities.modes) {
       expect(mode.label.length).toBeGreaterThan(2);
       expect(mode.engine.length).toBeGreaterThan(2);
@@ -58,6 +66,15 @@ describe('search capabilities', () => {
     const populated = await searchCapabilities();
     expect(populated.index.visual).toEqual({ indexedProducts: 12, activeProducts: 40, coverage: 0.3 });
     expect(populated.modes.find((mode) => mode.id === 'image')?.status).toMatch(/12 published product images/);
+    const imageCapability = populated.modes.find((mode) => mode.id === 'image');
+    expect(imageCapability?.accepts).toContain('image/avif');
+    expect(imageCapability?.accepts).toContain('image/bmp');
+    expect(imageCapability?.accepts).not.toContain('image/heic');
+    expect(imageCapability?.ocrAvailable).toBe(false);
+    expect(imageCapability?.contentRecognitionAvailable).toBe(false);
+    expect(imageCapability?.status).toMatch(/visual patterns only/i);
+    expect(imageCapability?.configuration).toMatch(/WMPC_AI_VISION_MODEL/);
+    expect(imageCapability?.privacy).toMatch(/private local vision model/i);
 
     withTenantContextMock.mockImplementation(async (_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) =>
       fn({
@@ -72,11 +89,25 @@ describe('search capabilities', () => {
     expect(image?.configuration).toMatch(/image\/reindex/);
   });
 
+  it('advertises semantic image recognition only when the private vision model is ready', async () => {
+    visionStatusMock.mockResolvedValue({ available: true, model: 'qwen2.5vl:3b', detail: 'ready' });
+
+    const capabilities = await searchCapabilities();
+    const image = capabilities.modes.find((mode) => mode.id === 'image');
+
+    expect(image?.contentRecognitionAvailable).toBe(true);
+    expect(image?.engine).toContain('qwen2.5vl:3b');
+    expect(image?.status).toMatch(/content recognition is enabled/i);
+    expect(image?.configuration).toContain('SEARCH_OCR_API_URL');
+    expect(image?.configuration).not.toContain('WMPC_AI_VISION_MODEL');
+  });
+
   it('tells the truth about server-side speech-to-text', async () => {
     expect(serverSttConfigured()).toBe(false); // no AI_STT_* in the test env
     const capabilities = await searchCapabilities();
     const voice = capabilities.modes.find((mode) => mode.id === 'voice');
     expect(voice?.reason).toMatch(/no server-side speech-to-text provider/i);
+    expect(voice?.serverTranscriptionAvailable).toBe(false);
     expect(voice?.configuration).toMatch(/AI_STT_API_URL/);
     expect(voice?.languages).toEqual(voiceLanguages());
     expect(voice?.languages?.length).toBeGreaterThan(0);

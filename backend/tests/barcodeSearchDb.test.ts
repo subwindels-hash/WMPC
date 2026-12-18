@@ -40,7 +40,8 @@ let serviceA = 0;
 const slug = `barcode-suite-${uniq()}`;
 const EAN_13 = '5901234123457';
 const UPC_A = '036000291452';
-const SKU = `WMPC-SKU-${uniq()}`;
+const SKU = `WMPC-VARIANT-${uniq()}`;
+const PRODUCT_SKU = `WMPC-PRODUCT-${uniq()}`;
 
 beforeAllDb(async () => {
   // tests/dbGate.ts already upserts the standard roles (VENDOR = fixture id 9002).
@@ -85,6 +86,7 @@ beforeAllDb(async () => {
         tenant_id: TENANT_A, vendor_id: vendorA, name: `Silver Wrist Watch ${slug}`, slug: `watch-${slug}`,
         description: 'Affordable silver wrist watch for everyday wear', price: 45000, currency: 'NGN',
         status: 'ACTIVE', stock: 7, product_type: 'PHYSICAL', tags: ['watch', 'silver'],
+        sku: PRODUCT_SKU,
         images: { images: ['/uploads/watch.jpg'] }, average_rating: 4.4, rating_count: 18,
       },
     });
@@ -191,6 +193,13 @@ describeDb('barcode / QR search against a real database', () => {
 
   itDb('matches a stored variation SKU scanned as Code 128', async () => {
     const result = await barcodeLookup(SKU, { format: 'CODE_128' });
+    expect(result.found).toBe(true);
+    expect(result.matchedBy).toBe('sku');
+    expect(result.product?.id).toBe(productA);
+  }, 60_000);
+
+  itDb('matches the product-level SKU when the listing has no matching variation', async () => {
+    const result = await barcodeLookup(PRODUCT_SKU, { format: 'CODE_128' });
     expect(result.found).toBe(true);
     expect(result.matchedBy).toBe('sku');
     expect(result.product?.id).toBe(productA);

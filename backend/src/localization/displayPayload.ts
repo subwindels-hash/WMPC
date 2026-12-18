@@ -73,9 +73,11 @@ function amountOf(item: PricedItem): { amount: string; currency: string } | null
 export async function localizePricedItems<T extends PricedItem>(
   req: Request,
   items: T[],
-  options: { locale?: string | null } = {},
+  options: { locale?: string | null; ignoreQueryOverrides?: boolean } = {},
 ): Promise<LocalizedPayload<T>> {
-  const context = await resolveLocalizationContext(req);
+  const context = await resolveLocalizationContext(req, {
+    ...(options.ignoreQueryOverrides ? { ignoreQueryOverrides: true } : {}),
+  });
   const perVisitor = context.currency !== defaultCurrency();
   if (items.length === 0) {
     return { items, perVisitor: false, currency: context.currency, locale: context.locale };

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { getAccessToken } from '@/lib/api';
+import { formatBytes } from '@/lib/searchCapabilities';
+import { mapVoiceError, VOICE_ERROR_MESSAGES, voiceSearchLocale } from '@/lib/voiceSearch';
 
 /**
  * Assistant modality and personalization controls.
@@ -24,7 +26,7 @@ interface CapabilityDetail { available: boolean; detail?: string }
 export interface AssistantCapabilities {
   text?: CapabilityDetail;
   voice?: { input?: CapabilityDetail; serverTranscription?: CapabilityDetail; output?: CapabilityDetail };
-  image?: CapabilityDetail & { indexedProducts?: number; activeProducts?: number };
+  image?: CapabilityDetail & { indexedProducts?: number; activeProducts?: number; maxUploadBytes?: number };
   ocr?: CapabilityDetail;
   barcode?: CapabilityDetail;
 }
@@ -57,7 +59,7 @@ type SpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
 };
 
@@ -89,11 +91,22 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
   const [barcode, setBarcode] = useState('');
   const [showBarcode, setShowBarcode] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
   const [preferences, setPreferences] = useState<PreferencesResponse | null>(null);
   const [preferencesBusy, setPreferencesBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const authenticated = Boolean(getAccessToken());
+
+  useEffect(() => () => {
+    const active = recognition.current;
+    if (!active) return;
+    active.onresult = null;
+    active.onerror = null;
+    active.onend = null;
+    try { active.stop(); } catch { /* already stopped */ }
+    recognition.current = null;
+  }, []);
 
   // Capabilities are fetched once. A failure is surfaced as "unknown", never as
   // "available": the controls then fall back to what works without them.
@@ -102,7 +115,16 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
     api.get('/ai/assistant/capabilities')
       .then((res) => {
         if (cancelled) return;
-        setCapabilities((res.data?.data ?? null) as AssistantCapabilities | null);
+        const data = res.data?.data as AssistantCapabilities | null;
+        if (!data || typeof data !== 'object'
+          || typeof data.image?.available !== 'boolean'
+          || typeof data.voice?.input?.available !== 'boolean'
+          || typeof data.barcode?.available !== 'boolean') {
+          setCapabilities(null);
+          setCapabilitiesFailed(true);
+          return;
+        }
+        setCapabilities(data);
       })
       .catch(() => { if (!cancelled) setCapabilitiesFailed(true); });
     return () => { cancelled = true; };
@@ -118,15 +140,22 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
     return () => { cancelled = true; };
   }, [authenticated]);
 
-  const send = useCallback(async (attachment: Record<string, unknown>) => {
+  const send = useCallback(async (attachment: Record<string, unknown>): Promise<boolean> => {
     setBusy(true);
     onError(null);
     try {
       const res = await api.post('/ai/assistant/public/multimodal/turn', { attachment });
-      onResult((res.data?.data ?? {}) as ModalityResult);
+      const data = res.data?.data;
+      if (!data || typeof data !== 'object') throw new Error('WMPC did not return a search result.');
+      onResult(data as ModalityResult);
+      return true;
     } catch (err) {
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      onError(status === 413 ? 'That file is too large. Try a smaller photo.' : 'That input could not be processed. Nothing was searched — type the request instead.');
+      const response = (err as { response?: { status?: number; data?: { message?: string; error?: { message?: string } } } })?.response;
+      const detail = response?.data?.error?.message ?? response?.data?.message;
+      onError(response?.status === 413
+        ? 'That file is too large. Try a smaller photo or use the Image search tab.'
+        : detail ?? 'That input could not be processed. Nothing was searched — type the request instead.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -137,6 +166,11 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) { onError('Only image files can be used for visual search.'); return; }
+    const maxUploadBytes = capabilities?.image?.maxUploadBytes ?? 5 * 1024 * 1024;
+    if (file.size > maxUploadBytes) {
+      onError(`That photo is ${formatBytes(file.size)}. WMPC AI accepts photos up to ${formatBytes(maxUploadBytes)}; use the Image search tab for its larger multipart upload limit.`);
+      return;
+    }
     try {
       const imageBase64 = await readAsDataUrl(file);
       await send({ kind: 'image', imageBase64 });
@@ -160,17 +194,44 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
     }
     const engine = speechRecognition();
     if (!engine) { onError('This browser has no on-device speech recognition. Type your request instead.'); return; }
-    engine.lang = navigator.language || 'en-US';
+    setVoiceTranscript('');
+    onError(null);
+    engine.lang = voiceSearchLocale();
     engine.interimResults = false;
     engine.maxAlternatives = 1;
+    let receivedTranscript = false;
+    let reportedError = false;
     engine.onresult = (event) => {
       const transcript = Array.from({ length: event.results.length }, (_, index) => event.results[index][0]?.transcript ?? '').join(' ').trim();
-      if (transcript) void send({ kind: 'voice', webSpeechText: transcript });
+      if (transcript) {
+        receivedTranscript = true;
+        setVoiceTranscript(transcript);
+        onError(null);
+      }
     };
-    engine.onerror = () => { setListening(false); onError('The microphone could not be used. Type your request instead.'); };
-    engine.onend = () => setListening(false);
+    engine.onerror = (event) => {
+      setListening(false);
+      const code = mapVoiceError(event?.error);
+      if (code === 'aborted') return;
+      const message = VOICE_ERROR_MESSAGES[code];
+      if (message) {
+        reportedError = true;
+        onError(message);
+      }
+    };
+    engine.onend = () => {
+      setListening(false);
+      if (!receivedTranscript && !reportedError) onError(VOICE_ERROR_MESSAGES['no-speech']);
+    };
     recognition.current = engine;
     try { engine.start(); setListening(true); } catch { setListening(false); onError('The microphone could not be started.'); }
+  }
+
+  async function submitVoiceTranscript() {
+    const text = voiceTranscript.trim();
+    if (!text) { onError(VOICE_ERROR_MESSAGES['no-speech']); return; }
+    const sent = await send({ kind: 'voice', webSpeechText: text });
+    if (sent) setVoiceTranscript('');
   }
 
   async function togglePersonalization() {
@@ -196,6 +257,7 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
   }
 
   const imageAvailable = capabilities?.image?.available === true;
+  const imageMaxBytes = capabilities?.image?.maxUploadBytes ?? 5 * 1024 * 1024;
   const imageReason = capabilities?.image?.detail
     ?? (capabilitiesFailed ? 'Availability could not be checked right now.' : 'Checking what this deployment supports…');
   const voiceSupported = capabilities?.voice?.input?.available !== false;
@@ -254,6 +316,37 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
         <p id="assistant-image-unavailable" className="text-[11px] text-neutral-500">
           Photo search is unavailable: {imageReason}
         </p>
+      )}
+      {imageAvailable && (
+        <p className="text-[11px] text-neutral-500">
+          WMPC AI photo uploads: up to {formatBytes(imageMaxBytes)}. Use the Image tab for its larger multipart upload limit.
+        </p>
+      )}
+
+      {voiceTranscript && (
+        <form onSubmit={(event) => { event.preventDefault(); void submitVoiceTranscript(); }} className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5">
+          <label htmlFor="assistant-voice-transcript" className="block text-[11px] font-bold text-slate-800">
+            Transcript — review before sending
+          </label>
+          <textarea
+            id="assistant-voice-transcript"
+            aria-label="Voice transcript"
+            value={voiceTranscript}
+            onChange={(event) => setVoiceTranscript(event.target.value)}
+            maxLength={1000}
+            rows={2}
+            disabled={busy}
+            className="min-h-16 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-500"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={disabled || busy || !voiceTranscript.trim()} className="rounded-md bg-primary-700 px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-50">
+              Search this transcript
+            </button>
+            <button type="button" onClick={() => setVoiceTranscript('')} disabled={busy} className="rounded-md border border-neutral-300 px-3 py-1.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50">
+              Clear transcript
+            </button>
+          </div>
+        </form>
       )}
 
       {showBarcode && (

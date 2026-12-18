@@ -5,8 +5,8 @@ import api from '@/lib/api';
 import {
   VOICE_ERROR_MESSAGES,
   blobToBase64,
-  canCaptureVoice,
   hasBrowserSpeechRecognition,
+  hasMediaRecorder,
   recordAudio,
   transcribeWithBrowser,
   voiceSearchLocale,
@@ -32,13 +32,15 @@ import { isServiceListing, type UnifiedSearchPayload, type VoiceSearchPayload } 
 
 type Phase = 'idle' | 'listening' | 'transcribing' | 'searching' | 'done';
 
-export default function VoiceSearchMode({ capability, onOpenResults }: {
+export default function VoiceSearchMode({ capability, onOpenResults, initialQuery = '' }: {
   capability: SearchModeCapability | null;
   onOpenResults: (query: string) => void;
+  initialQuery?: string;
 }) {
   const browserSupported = useMemo(() => hasBrowserSpeechRecognition(), []);
+  const mediaRecorderAvailable = useMemo(() => hasMediaRecorder(), []);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [transcript, setTranscript] = useState('');
+  const [transcript, setTranscript] = useState(() => initialQuery.trim().slice(0, 500));
   const [interim, setInterim] = useState('');
   const [provider, setProvider] = useState<string | null>(null);
   const [language, setLanguage] = useState(() => voiceSearchLocale());
@@ -46,11 +48,15 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
   const [error, setError] = useState<{ code: VoiceErrorCode; message: string } | null>(null);
   const [results, setResults] = useState<UnifiedSearchPayload | null>(null);
   const [searched, setSearched] = useState(false);
+  const [offerRecordingFallback, setOfferRecordingFallback] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const recorderActiveRef = useRef(false);
 
   const languages = capability?.languages?.length ? capability.languages : ['en-US', 'en-GB', 'fr-FR', 'ar-SA'];
-  const captureAvailable = browserSupported || canCaptureVoice();
+  // MediaRecorder alone only captures audio; it cannot produce a transcript
+  // unless the server has STT configured. Do not advertise that dead-end as a
+  // fallback.
+  const recordingAvailable = mediaRecorderAvailable && capability?.serverTranscriptionAvailable === true;
+  const captureAvailable = browserSupported || recordingAvailable;
 
   const fail = useCallback((code: VoiceErrorCode, message?: string) => {
     setPhase('idle');
@@ -61,15 +67,24 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
   const stopCapture = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
-    recorderActiveRef.current = false;
     setPhase((current) => (current === 'done' || current === 'searching' ? current : 'idle'));
   }, []);
 
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
+  useEffect(() => {
+    setTranscript(initialQuery.trim().slice(0, 500));
+    setProvider(null);
+    setResults(null);
+    setSearched(false);
+    setError(null);
+  }, [initialQuery]);
+
   async function sendToServer(payload: Record<string, unknown>) {
     setPhase('searching');
     setError(null);
+    setResults(null);
+    setSearched(false);
     try {
       const response = await api.post('/search/voice', payload);
       const data = (response.data?.data ?? null) as VoiceSearchPayload | null;
@@ -82,7 +97,19 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
       }
       setTranscript(text);
       setProvider(data.transcript.provider ?? 'server');
-      setResults(data.results ?? null);
+      if (data.transcriptionOnly) {
+        // Server-recorded audio is transcribed first. The shopper can review
+        // and edit it before clicking Search, just like browser recognition.
+        setResults(null);
+        setSearched(false);
+        setPhase('idle');
+        return;
+      }
+      if (!data.results) {
+        fail('unknown', 'WMPC returned a transcript without search results. Review it and try searching again.');
+        return;
+      }
+      setResults(data.results);
       setSearched(true);
       setPhase('done');
     } catch (requestError) {
@@ -92,7 +119,38 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
     }
   }
 
+  async function startRecording() {
+    setOfferRecordingFallback(false);
+    setError(null);
+    setResults(null);
+    setSearched(false);
+    setTranscript('');
+    setInterim('');
+    setSeconds(0);
+    if (!recordingAvailable) {
+      fail('unsupported', capability?.reason ?? VOICE_ERROR_MESSAGES.unsupported);
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setPhase('listening');
+    try {
+      const recording = await recordAudio({ signal: controller.signal, onProgress: setSeconds });
+      abortRef.current = null;
+      setPhase('transcribing');
+      const audioBase64 = await blobToBase64(recording.blob);
+      await sendToServer({ audioBase64, audioMimeType: recording.mimeType, language, transcribeOnly: true });
+    } catch (captureError) {
+      abortRef.current = null;
+      const code = ((captureError as { code?: VoiceErrorCode }).code ?? 'unknown') as VoiceErrorCode;
+      if (code === 'aborted') { setPhase('idle'); return; }
+      fail(code);
+    }
+  }
+
   async function start() {
+    setOfferRecordingFallback(false);
     setError(null);
     setResults(null);
     setSearched(false);
@@ -119,9 +177,9 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
         abortRef.current = null;
         const code = ((captureError as { code?: VoiceErrorCode }).code ?? 'unknown') as VoiceErrorCode;
         if (code === 'aborted') { setPhase('idle'); return; }
-        // A browser recogniser failure still leaves the recording path available.
-        if (canCaptureVoice() && (code === 'unsupported' || code === 'unknown' || code === 'network')) {
-          fail(code, `${VOICE_ERROR_MESSAGES[code]} You can record instead — WMPC will transcribe the recording if a speech provider is configured.`);
+        if (recordingAvailable && (code === 'unsupported' || code === 'unknown' || code === 'network')) {
+          setOfferRecordingFallback(true);
+          fail(code, `${VOICE_ERROR_MESSAGES[code]} You can also record a clip for WMPC transcription.`);
           return;
         }
         fail(code);
@@ -129,30 +187,11 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
       }
     }
 
-    if (!canCaptureVoice()) {
-      fail('unsupported');
+    if (recordingAvailable) {
+      await startRecording();
       return;
     }
-
-    // Path 2: record, then let the WMPC API transcribe (server-side provider).
-    const controller = new AbortController();
-    abortRef.current = controller;
-    recorderActiveRef.current = true;
-    setPhase('listening');
-    try {
-      const recording = await recordAudio({ signal: controller.signal, onProgress: setSeconds });
-      recorderActiveRef.current = false;
-      abortRef.current = null;
-      setPhase('transcribing');
-      const audioBase64 = await blobToBase64(recording.blob);
-      await sendToServer({ audioBase64, audioMimeType: recording.mimeType, language });
-    } catch (captureError) {
-      recorderActiveRef.current = false;
-      abortRef.current = null;
-      const code = ((captureError as { code?: VoiceErrorCode }).code ?? 'unknown') as VoiceErrorCode;
-      if (code === 'aborted') { setPhase('idle'); return; }
-      fail(code);
-    }
+    fail('unsupported', capability?.reason ?? VOICE_ERROR_MESSAGES.unsupported);
   }
 
   async function searchTranscript() {
@@ -183,7 +222,7 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
         <button
           type="button"
           onClick={listening ? stopCapture : start}
-          disabled={busy || (!captureAvailable && !browserSupported)}
+          disabled={busy || !captureAvailable}
           aria-pressed={listening}
           className={listening ? dangerButton : primaryButton}
         >
@@ -198,7 +237,9 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
         </label>
 
         <span className="text-[11px] text-slate-500">
-          {browserSupported ? 'Transcribed in your browser (Web Speech API).' : 'Recorded here, transcribed by the WMPC speech provider if one is configured.'}
+          {browserSupported
+            ? (recordingAvailable ? 'Transcribed in your browser; WMPC recording is available as a fallback.' : 'Transcribed in your browser (Web Speech API).')
+            : 'Recorded here and transcribed by the configured WMPC speech provider.'}
         </span>
       </div>
 
@@ -211,7 +252,20 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
       {phase === 'transcribing' && <BusyRow label="Sending your recording to WMPC for transcription…" />}
       {phase === 'searching' && <BusyRow label="Searching the WMPC catalogue…" />}
 
-      {error && <ModeError message={error.message} onRetry={start} retryLabel="Record again" />}
+      {error && (
+        <div className="space-y-2">
+          <ModeError
+            message={error.message}
+            onRetry={browserSupported ? start : recordingAvailable ? startRecording : undefined}
+            retryLabel={browserSupported ? 'Try speech recognition again' : 'Record again'}
+          />
+          {offerRecordingFallback && recordingAvailable && (
+            <button type="button" onClick={startRecording} className={secondaryButton}>
+              Record audio instead
+            </button>
+          )}
+        </div>
+      )}
 
       {(transcript || phase === 'done') && (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">

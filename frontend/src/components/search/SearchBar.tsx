@@ -9,13 +9,14 @@ import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import {
   VOICE_ERROR_MESSAGES,
-  canCaptureVoice,
   hasBrowserSpeechRecognition,
+  hasMediaRecorder,
   transcribeWithBrowser,
   voiceSearchLocale,
   type VoiceErrorCode,
 } from '@/lib/voiceSearch';
 import { getSearchCapabilities } from '@/lib/searchCapabilities';
+import { safeInternalPath, safeStorePath } from '@/lib/safeInternalPath';
 
 /**
  * Navbar search — the compact entry point into the unified search surface.
@@ -38,21 +39,38 @@ type Status = { tone: 'info' | 'error' | 'success'; message: string } | null;
 export default function SearchBar() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { suggestions, tags, vendors } = useSelector((state: RootState) => state.search);
+  const search = useSelector((state: RootState) => state.search);
   const [q, setQ] = useState('');
+  const suggestionsMatchQuery = search.query === q.trim();
+  const suggestions = suggestionsMatchQuery ? search.suggestions : [];
+  const tags = suggestionsMatchQuery ? search.tags : [];
+  const vendors = suggestionsMatchQuery ? search.vendors : [];
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [voiceLanguage, setVoiceLanguage] = useState(() => voiceSearchLocale());
+  const [serverVoiceCapability, setServerVoiceCapability] = useState<'checking' | 'available' | 'unavailable' | 'unknown'>('checking');
   const boxRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const autocompleteRequestRef = useRef<{ abort: () => void } | null>(null);
 
   useEffect(() => {
-    if (q.trim().length >= 2) {
-      const t = setTimeout(() => dispatch(fetchAutocomplete(q) as never), 250);
-      return () => clearTimeout(t);
+    const value = q.trim();
+    if (value.length < 2) {
+      autocompleteRequestRef.current?.abort();
+      autocompleteRequestRef.current = null;
+      return undefined;
     }
-    return undefined;
+    const timer = setTimeout(() => {
+      autocompleteRequestRef.current?.abort();
+      const request = dispatch(fetchAutocomplete(value) as never) as unknown as { abort?: () => void };
+      autocompleteRequestRef.current = typeof request?.abort === 'function' ? { abort: () => request.abort?.() } : null;
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      autocompleteRequestRef.current?.abort();
+      autocompleteRequestRef.current = null;
+    };
   }, [q, dispatch]);
 
   useEffect(() => {
@@ -69,6 +87,9 @@ export default function SearchBar() {
     void getSearchCapabilities().then((capabilities) => {
       if (!active) return;
       const voice = capabilities.modes.find((mode) => mode.id === 'voice');
+      setServerVoiceCapability(!voice || typeof voice.serverTranscriptionAvailable !== 'boolean'
+        ? 'unknown'
+        : voice.serverTranscriptionAvailable ? 'available' : 'unavailable');
       if (voice?.languages?.length) setVoiceLanguage(voiceSearchLocale(voice.languages[0]));
     });
     return () => { active = false; };
@@ -112,14 +133,24 @@ export default function SearchBar() {
       return;
     }
     if (!hasBrowserSpeechRecognition()) {
-      // Not a failure to hide: explain and open the mode that can record.
-      setStatus({
-        tone: 'info',
-        message: canCaptureVoice()
-          ? 'This browser cannot transcribe speech itself. Opening voice search — WMPC will record and transcribe there.'
-          : VOICE_ERROR_MESSAGES.unsupported,
-      });
-      if (canCaptureVoice()) openMode('voice');
+      if (serverVoiceCapability === 'checking') {
+        setStatus({ tone: 'info', message: 'Checking whether WMPC can transcribe a voice recording on this device. Try again in a moment.' });
+        return;
+      }
+      if (serverVoiceCapability === 'unknown') {
+        setStatus({ tone: 'info', message: 'WMPC could not verify server voice transcription availability. Type your search or try again later.' });
+        return;
+      }
+      if (serverVoiceCapability === 'unavailable') {
+        setStatus({ tone: 'info', message: 'This browser has no on-device speech recognition and WMPC server transcription is not configured. Type your search instead.' });
+        return;
+      }
+      if (!hasMediaRecorder()) {
+        setStatus({ tone: 'info', message: 'This browser cannot record audio for WMPC transcription. Type your search instead.' });
+        return;
+      }
+      setStatus({ tone: 'info', message: 'This browser cannot transcribe speech itself. Opening voice search — WMPC will record and transcribe there.' });
+      openMode('voice');
       return;
     }
 
@@ -132,7 +163,7 @@ export default function SearchBar() {
       setListening(false);
       const text = result.text.trim();
       if (!text) { failVoice('no-speech'); return; }
-      setStatus({ tone: 'success', message: `Heard “${text}” — opening results. Edit the transcript any time in the Voice tab.` });
+      setStatus({ tone: 'success', message: `Heard “${text}”. Opening Voice search so you can review and edit the transcript before searching.` });
       router.push(`/search?q=${encodeURIComponent(text)}&mode=voice`);
     } catch (error) {
       abortRef.current = null;
@@ -243,39 +274,49 @@ export default function SearchBar() {
 
       {open && q.trim().length >= 2 && (
         <div className="absolute top-full mt-2 w-full bg-white rounded-xl border border-gray-200 shadow-xl z-50 max-h-80 overflow-y-auto">
-          {suggestions.map((s) => (
-            <Link
-              key={`${s.type}-${s.id ?? s.label}`}
-              href={s.type === 'tag' ? `/search?q=${encodeURIComponent(s.label)}&mode=text` : s.type === 'service' ? `/services/${s.id}` : `/products/${s.id}`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0"
-            >
-              {s.type === 'product' || s.type === 'service' ? (
-                <>
-                  <span aria-hidden="true" className="text-lg">{s.type === 'service' ? '🛠️' : '🛍️'}</span>
-                  <span className="text-sm">{s.label}</span>
-                  <span className="text-[10px] font-bold uppercase text-slate-500">{s.type === 'service' ? 'Service' : 'Product'}</span>
-                  {s.price && <span className="ml-auto text-xs text-gray-500">₦{Number(s.price).toLocaleString()}</span>}
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true" className="text-lg">#</span>
-                  <span className="text-sm text-primary-700">{s.label}</span>
-                </>
-              )}
-            </Link>
-          ))}
+          {suggestions.map((s) => {
+            const id = typeof s.id === 'number' && Number.isSafeInteger(s.id) && s.id > 0 ? s.id : null;
+            const destination = s.type === 'tag'
+              ? safeInternalPath(`/search?q=${encodeURIComponent(s.label)}&mode=text`)
+              : id !== null && (s.type === 'product' || s.type === 'service')
+                ? safeInternalPath(s.type === 'service' ? `/services/${id}` : `/products/${id}`)
+                : null;
+            const content = s.type === 'product' || s.type === 'service' ? (
+              <>
+                <span aria-hidden="true" className="text-lg">{s.type === 'service' ? '🛠️' : '🛍️'}</span>
+                <span className="text-sm">{s.label}</span>
+                <span className="text-[10px] font-bold uppercase text-slate-500">{s.type === 'service' ? 'Service' : 'Product'}</span>
+                {s.price && <span className="ml-auto text-xs text-gray-500">₦{Number(s.price).toLocaleString()}</span>}
+              </>
+            ) : (
+              <>
+                <span aria-hidden="true" className="text-lg">#</span>
+                <span className="text-sm text-primary-700">{s.label}</span>
+              </>
+            );
+            return destination ? (
+              <Link key={`${s.type}-${s.id ?? s.label}`} href={destination} onClick={() => setOpen(false)} className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0">
+                {content}
+              </Link>
+            ) : (
+              <button key={`${s.type}-${s.id ?? s.label}`} type="button" onClick={() => { setOpen(false); router.push(`/search?q=${encodeURIComponent(s.label)}&mode=text`); }} className="flex w-full items-center gap-3 p-3 text-left hover:bg-gray-50 border-b border-gray-50 last:border-0">
+                {content}
+              </button>
+            );
+          })}
           {tags.map((t) => (
             <Link key={t.label} href={`/search?q=${encodeURIComponent(t.label)}&mode=text`} onClick={() => setOpen(false)} className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0">
               <span aria-hidden="true" className="text-lg">#</span>
               <span className="text-sm text-primary-700">{t.label}</span>
             </Link>
           ))}
-          {vendors.map((vendor) => (
-            <Link key={`vendor-${vendor.id}`} href={vendor.store_url || `/stores/${vendor.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-gray-50 p-3 hover:bg-gray-50 last:border-0">
-              <span aria-hidden="true" className="text-lg">🏪</span><span className="min-w-0 truncate text-sm">{vendor.label}</span><span className="text-[10px] font-bold uppercase text-slate-500">{vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}</span>
-            </Link>
-          ))}
+          {vendors.map((vendor) => {
+            const href = safeStorePath(vendor.store_url, vendor.id);
+            const content = <><span aria-hidden="true" className="text-lg">🏪</span><span className="min-w-0 truncate text-sm">{vendor.label}</span><span className="text-[10px] font-bold uppercase text-slate-500">{vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}</span></>;
+            return href
+              ? <Link key={`vendor-${vendor.id ?? vendor.label}`} href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-gray-50 p-3 hover:bg-gray-50 last:border-0">{content}</Link>
+              : <div key={`vendor-${vendor.id ?? vendor.label}`} className="flex items-center gap-3 border-b border-gray-50 p-3 last:border-0">{content}</div>;
+          })}
           <button type="button" onClick={submit} className="w-full text-left p-3 text-sm text-gray-600 hover:bg-gray-50 border-t border-gray-100">
             Search for “{q}” →
           </button>

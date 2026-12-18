@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AssistantComparisonCards from '@/components/aiAgent/AssistantComparisonCards';
 import AssistantSearchControls, { assistantHistoryText, type SearchControl } from '@/components/aiAgent/AssistantSearchControls';
 import api, { getAccessToken } from '@/lib/api';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 import AssistantModalityControls, { type ModalityResult } from './AssistantModalityControls';
 
 /**
@@ -109,26 +110,30 @@ function money(item: AssistantItem) {
 }
 
 function ItemRow({ item, label }: { item: AssistantItem; label: string }) {
-  const href = item.url || (label === 'product' ? `/products/${item.id}` : `/services/listings/${item.id}`);
-  return (
-    <li>
-      <Link href={href} className="flex items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 text-xs transition hover:border-primary-300 hover:bg-white">
-        {item.image && <img src={item.image} alt="" className="h-14 w-14 rounded object-cover" />}
-        <span className="min-w-0">
-          <span className="block truncate font-bold text-slate-900">{item.title || `#${item.id}`}</span>
-          {(item.vendor || item.provider) && <span className="block text-neutral-600">{item.vendor || item.provider}</span>}
-          {item.subtitle && <span className="mt-0.5 block line-clamp-2 text-[11px] text-neutral-600">{item.subtitle}</span>}
-          <span className="mt-0.5 block text-[11px] text-neutral-600">
-            {money(item)}
-            {item.location?.city ? ` · ${item.location.city}` : ''}
-            {item.rating ? ` · ★ ${Number(item.rating).toFixed(1)}` : ''}
-            {item.stock != null ? ` · ${item.stock > 0 ? 'In stock' : 'Out of stock'}` : ''}
-          </span>
+  const id = Number(item.id);
+  const fallbackHref = Number.isSafeInteger(id) && id > 0
+    ? label === 'product' ? `/products/${id}` : label === 'service' ? `/services/${id}` : label === 'provider' ? `/stores/${id}` : null
+    : null;
+  const href = safeInternalPath(item.url) ?? fallbackHref;
+  const cardClassName = 'flex items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 text-xs transition hover:border-primary-300 hover:bg-white';
+  const content = (
+    <>
+      {item.image && <img src={item.image} alt="" className="h-14 w-14 rounded object-cover" />}
+      <span className="min-w-0">
+        <span className="block truncate font-bold text-slate-900">{item.title || `#${item.id}`}</span>
+        {(item.vendor || item.provider) && <span className="block text-neutral-600">{item.vendor || item.provider}</span>}
+        {item.subtitle && <span className="mt-0.5 block line-clamp-2 text-[11px] text-neutral-600">{item.subtitle}</span>}
+        <span className="mt-0.5 block text-[11px] text-neutral-600">
+          {money(item)}
+          {item.location?.city ? ` · ${item.location.city}` : ''}
+          {item.rating ? ` · ★ ${Number(item.rating).toFixed(1)}` : ''}
+          {item.stock != null ? ` · ${item.stock > 0 ? 'In stock' : 'Out of stock'}` : ''}
         </span>
-        {item.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
-      </Link>
-    </li>
+      </span>
+      {item.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
+    </>
   );
+  return <li>{href ? <Link href={href} className={cardClassName}>{content}</Link> : <div className={cardClassName}>{content}</div>}</li>;
 }
 
 /**
@@ -276,10 +281,12 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
   const services = groups?.services ?? [];
   const providers = groups?.providers ?? [];
   const bookings = groups?.bookings ?? [];
-  const contentItems = (result?.contentResults ?? groups?.content ?? []).filter(
-    (item) => item && item.url && !item.url.startsWith('/api/'),
-  );
+  const contentItems = (result?.contentResults ?? groups?.content ?? []).flatMap((item) => {
+    const url = item && safeInternalPath(item.url);
+    return url ? [{ ...item, url }] : [];
+  });
   const actions = result?.actions ?? [];
+  const fallbackSearchHref = safeInternalPath(result?.fallbackSearch?.url) ?? `/search?q=${encodeURIComponent(query)}`;
   const hasResults = Boolean(products.length || services.length || providers.length || bookings.length || contentItems.length);
 
   return (
@@ -412,11 +419,12 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
 
           {actions.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {actions.map((action) => (
-                action.url
-                  ? <Link key={action.type + action.label} href={action.url} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold">{action.label}</Link>
-                  : <span key={action.type + action.label} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600">{action.label}</span>
-              ))}
+              {actions.map((action) => {
+                const href = safeInternalPath(action.url);
+                return href
+                  ? <Link key={action.type + action.label} href={href} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold">{action.label}</Link>
+                  : <span key={action.type + action.label} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600">{action.label}</span>;
+              })}
             </div>
           )}
 
@@ -432,7 +440,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
 
           <p className="text-[11px] text-neutral-500">
             Grounded in {Object.entries(result.grounding?.counts ?? {}).filter(([, count]) => count > 0).map(([key, count]) => `${count} ${key}`).join(', ') || result.grounding?.source || 'conversation guidance'} · tools: {(result.grounding?.toolCalls ?? []).join(', ') || 'none'} ·{' '}
-            <Link href={result.fallbackSearch?.url ?? `/search?q=${encodeURIComponent(query)}`} className="font-semibold text-primary-700 hover:underline">Search normally instead</Link>
+            <Link href={fallbackSearchHref} className="font-semibold text-primary-700 hover:underline">Search normally instead</Link>
           </p>
         </div>
       )}
