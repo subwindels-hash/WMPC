@@ -3308,16 +3308,20 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 describe('module 45 — image/voice search read posture', () => {
   it('imageSearch.service: every product read is platform-scoped; the indexer writes under the product tenant', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    // 4 platform-scoped reads: searchByImage (the public visual-search mall),
-    // reindexAllProductImages (admin re-hash sweep), visualIndexStats — the
-    // coverage probe behind GET /search/capabilities, which must report "no
-    // product images are indexed yet" truthfully instead of letting the UI show
-    // an empty grid that looks like a working feature — and indexProductImage's
-    // product lookup. The indexer used to read that product under an ambient
-    // service context (NULL tenant GUC), which under FORCE RLS sees no row at
-    // all: it threw PRODUCT_NOT_FOUND for existing products, the post-commit
-    // hook swallowed it, and the visual index silently stayed empty.
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(4);
+    // 8 platform-scoped reads: searchByImage (the public visual-search mall),
+    // reindexAllProductImages (admin re-hash sweep: the product read + the
+    // index-row write loop), clearVisualIndexIfStillCurrent (session 36
+    // module 3), visualIndexStats — the coverage probe behind GET
+    // /search/capabilities, which must report "no product images are indexed
+    // yet" truthfully instead of letting the UI show an empty grid that looks
+    // like a working feature — indexProductImage's product lookup, and the
+    // backfillMissingProductImages sweep pair (the missing-image count and the
+    // remaining-work read behind the visual-index backfill sweep). The indexer
+    // used to read that product under an ambient service context (NULL tenant
+    // GUC), which under FORCE RLS sees no row at all: it threw
+    // PRODUCT_NOT_FOUND for existing products, the post-commit hook swallowed
+    // it, and the visual index silently stayed empty.
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(8);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');
