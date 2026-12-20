@@ -147,7 +147,8 @@ export async function capabilities(_req: Request, res: Response, next: NextFunct
 
 /** Fold a modality result into the SAME response shape the text turn returns. */
 function modalityTurn(result: AssistantModalityResult, intent: string, query: string) {
-  const items = result.items.map(item => {
+  // Preserve the source record's unknown fields when adding the trusted URL.
+  const items: Array<Record<string, unknown> & { url: string }> = result.items.map(item => {
     const id = Number(item.id);
     const type = String(item.product_type ?? '').toUpperCase();
     const route = type === 'SERVICE' || type === 'BOOKING' ? 'services' : 'products';

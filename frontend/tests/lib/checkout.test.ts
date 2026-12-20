@@ -4,6 +4,7 @@ import {
   groupOrderKey,
   resolveCheckoutKey,
   clearCheckoutKey,
+  CheckoutRecoveryRequired,
   type CheckoutGroupLike,
 } from '@/lib/checkout';
 
@@ -16,8 +17,7 @@ import {
 // new (payable) orders. Two properties therefore have to hold exactly:
 //
 //   - the SAME checkout must resolve to the SAME key, or a retry double-charges;
-//   - a MATERIALLY DIFFERENT checkout must resolve to a DIFFERENT key, or a
-//     real second purchase is silently swallowed as a replay.
+//   - a MATERIALLY DIFFERENT retry must stop and preserve the original key.
 // ============================================================
 
 const group = (vendorId: number, items: [number, number][]): CheckoutGroupLike => ({
@@ -80,10 +80,11 @@ describe('resolveCheckoutKey', () => {
     expect(resolveCheckoutKey(sig)).toBe(resolveCheckoutKey(sig));
   });
 
-  it('mints a new key once the checkout materially changes', () => {
-    const first = resolveCheckoutKey(checkoutSignature([group(1, [[10, 2]])], '', 'CARD'));
-    const second = resolveCheckoutKey(checkoutSignature([group(1, [[10, 3]])], '', 'CARD'));
-    expect(second).not.toBe(first);
+  it('rejects changed checkout without replacing the original key', () => {
+    const firstSig = checkoutSignature([group(1, [[10, 2]])], '', 'CARD');
+    const first = resolveCheckoutKey(firstSig);
+    expect(() => resolveCheckoutKey(checkoutSignature([group(1, [[10, 3]])], '', 'CARD'))).toThrow(CheckoutRecoveryRequired);
+    expect(resolveCheckoutKey(firstSig)).toBe(first);
   });
 
   it('persists the key so it survives a page reload mid-checkout', () => {
@@ -101,35 +102,30 @@ describe('resolveCheckoutKey', () => {
     expect(resolveCheckoutKey('sig-a')).toBe('CO-persisted-key');
   });
 
-  it('discards a stored entry whose key is too short to be genuine', () => {
-    // Guards against a truncated or hand-edited sessionStorage value being
-    // used as an idempotency key.
-    window.sessionStorage.setItem(
-      'wmpc:checkoutKey',
-      JSON.stringify({ signature: 'sig-a', key: 'short' }),
-    );
-    const key = resolveCheckoutKey('sig-a');
-    expect(key).not.toBe('short');
-    expect(key.length).toBeGreaterThanOrEqual(8);
+  it('preserves an invalid stored key and requires recovery', () => {
+    const raw = JSON.stringify({ signature: 'sig-a', key: 'short' });
+    window.sessionStorage.setItem('wmpc:checkoutKey', raw);
+    expect(() => resolveCheckoutKey('sig-a')).toThrow(CheckoutRecoveryRequired);
+    expect(window.sessionStorage.getItem('wmpc:checkoutKey')).toBe(raw);
   });
 
-  it('survives a corrupt sessionStorage entry', () => {
+  it('requires recovery for corrupt stored entries rather than replacing them', () => {
     window.sessionStorage.setItem('wmpc:checkoutKey', 'not json {{{');
-    expect(resolveCheckoutKey('sig-a')).toMatch(/^CO-/);
+    expect(() => resolveCheckoutKey('sig-a')).toThrow(CheckoutRecoveryRequired);
+    expect(window.sessionStorage.getItem('wmpc:checkoutKey')).toBe('not json {{{');
   });
 
-  it('still returns a stable per-checkout key when storage is unavailable', () => {
-    // Private browsing: reads throw. The key must stay stable for the life of
-    // the page so an in-flight retry is still recognised as a replay.
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('SecurityError: storage disabled');
-    });
-
-    const key = resolveCheckoutKey('sig-a');
-    expect(key).toMatch(/^CO-/);
-    expect(resolveCheckoutKey('sig-a')).toBe(key);
-    expect(resolveCheckoutKey('sig-b')).not.toBe(key);
+  it('fails closed when storage is unavailable', () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('storage disabled'); });
+    expect(() => resolveCheckoutKey('sig-a')).toThrow(CheckoutRecoveryRequired);
+    spy.mockRestore();
   });
+  it('fails closed when the attempt key cannot be persisted', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('storage disabled'); });
+    expect(() => resolveCheckoutKey('sig-a')).toThrow(CheckoutRecoveryRequired);
+    spy.mockRestore();
+  });
+
 });
 
 describe('clearCheckoutKey', () => {
@@ -158,5 +154,18 @@ describe('groupOrderKey', () => {
 
   it('is deterministic for the same checkout key and vendor', () => {
     expect(groupOrderKey('CO-abc123def', 7)).toBe(groupOrderKey('CO-abc123def', 7));
+  });
+});
+
+describe('variation retry regression', () => {
+  beforeEach(() => clearCheckoutKey());
+  it('rejects a changed variation and retains the original key for recovery', () => {
+    const cart = (variationId: number) => [{ vendorId: 1, items: [{ productId: 2, quantity: 1, options: { variationId } }] }];
+    const first = checkoutSignature(cart(10), '', 'WALLET');
+    const changed = checkoutSignature(cart(11), '', 'WALLET');
+    expect(changed).not.toBe(first);
+    const key = resolveCheckoutKey(first);
+    expect(() => resolveCheckoutKey(changed)).toThrow(/order history/i);
+    expect(resolveCheckoutKey(first)).toBe(key);
   });
 });

@@ -1,0 +1,40 @@
+# Local Express Checkout verification
+
+Baseline: `145699e86034d37b013fc0e1bc42c508f9d35b2c`. All tests used synthetic data; no live provider or production system was contacted. This is not release certification.
+
+## Database and migrations
+
+- Started the repository's embedded PostgreSQL 17 on local port 55432 with a new, disposable `/tmp` data directory. Applied all 203 existing migrations using `backend/scripts/pg-evidence/apply-migrations.mjs`; the second invocation reported 0 applied and 203 skipped. PostgreSQL emitted nested-transaction warnings during the run; investigate migration transaction boundaries before relying on runner atomicity. This is a fresh-install and runner-idempotency check, not a migration rollback test, upgrade test, production deployment or Prisma native migration certification.
+- Ran `WMPC_RUN_DB_TESTS=1` against this database with `npx vitest run tests/checkoutEntitlement.test.ts tests/deliveryWorkflow.db.test.ts --maxWorkers=1`: 35 passed, including the 12 previously skipped checkout entitlement cases. Queue logs reported repeated Redis connection failures; thus this is not evidence that queue delivery works. Test wallet balances and ledger changes were local fixtures only.
+- Migration runner census: 879 tables with RLS enabled, 179 forced, 852 policies named `tenant_isolation`, 907 public tables. These counts refer to different sets and cannot be subtracted to determine the exact number of vulnerable tenant tables. Direct catalog inspection showed `orders`, `order_items`, `delivery_addresses`, `delivery_quotes` and `wallets` enabled but not forced, with owner `wmpc`; `payment_intents` was enabled and forced. Both `wmpc` and `wmpc_runtime` were non-superuser and had `NOBYPASSRLS`. PostgreSQL table owners ordinarily bypass enabled RLS unless forced; `backend/src/config/database.ts` also documents a base client that does not itself enforce tenant context. Scoped runtime-role tests do not prove owner-role accesses are isolated.
+- The repository contains a separate `backend/scripts/force-rls-cutover.sql` and its readiness backlog requires FORCE RLS. It was not run in this migration-only check. The fresh database result does not establish hosted staging configuration. Require an owner-led review of cutover, access paths, negative tests and rollback before drawing security conclusions or expanding checkout.
+
+## Reproduction: mobile checkout address after logout
+
+An ephemeral Jest test used the repository's standard mocked AsyncStorage and SecureStore, called `saveCheckoutAddress` with synthetic address details, called `auth.service.logout()` with no access token, and asserted `loadCheckoutAddress()` returned null. **The assertion failed:** the same address and phone remained readable. The temporary test was removed after the run; no failing test was added to the suite. The code uses a single device-wide `wmpc:checkoutAddress` key, and checkout loads it when mounted. This demonstrates the storage/logout defect in a mocked environment, not a physical-device test or proof that a specific real user saw another user's address. Session expiry, account switching and tenant switching still require dedicated tests.
+
+## Reproduction: variation ID signature collision
+
+An ephemeral Vitest test called the real web `checkoutSignature` with the same vendor, product, quantity and payment method but variation IDs 10 and 11. The assertion that the signatures differ **failed**: both produced `WALLET::::1[2[||]x1]`. The temporary test was removed after the run. The web order payload does include `variationId`, while the signature's selection includes only color, size and weight. The corresponding mobile signature also omits variation ID by inspection, but was not tested here. This establishes a client signature collision, not a complete multi-vendor payment reproduction.
+
+The mobile address issue was subsequently addressed with a SecureStore-only, user-and-tenant-scoped cache and token-clear cleanup, with mocked regression tests. Real-device and lifecycle/race verification remains outstanding. A same-tab web variation guard was subsequently added; the collision remains unresolved end to end on mobile and server. Remediation must cover in-flight retries and partial-order reconciliation without creating duplicate orders or debits. Do not merely reset checkout keys.
+
+### Limited backend variation replay, latest run
+
+On disposable PostgreSQL port 55434 with 203 migrations and local Redis substitute, `tests/deliveryWorkflow.db.test.ts` passed 19/19 after cleaning up the new shared-product variation fixtures. The first run was 7 passed/12 failed due to fixture contamination and cascading missing workflow data. The added case concurrently replays an already existing order with identical variation and rejects a changed variation, not concurrent original order creation or an entire checkout. An initial wallet ledger filter incorrectly equated customer ID with wallet ID; it was corrected to use the wallet owner and the suite reran successfully. This limited check does not prove absence of other financial writes. Broader journal, concurrency, recovery and payment-boundary evidence remain outstanding.
+
+### Existing-order routing comparison
+
+A regression reproduced replay acceptance for a changed vendor/payment method before the per-order guard. On PostgreSQL 17 (port 55435, 203 migrations, local Redis substitute), delivery workflow and checkout entitlement suites passed 36/36 after adding real-database checks rejecting changed vendor and payment method on an existing order. This does not prove correct handling of first-creation races, a changed vendor composition across an attempt, or any provider-backed financial behavior.
+
+### Concurrent first creation: observed replay defect
+
+In the real PostgreSQL delivery workflow, a new diagnostic submits two identical `createOrder` calls concurrently with the same previously unused key and no payment call. In two runs, one fulfilled and the other rejected with Prisma `P2002` (the reported `meta.target` was absent). PostgreSQL logged the violated constraint as `orders_idempotency_key_key`. Exactly one order remained and a subsequent sequential retry returned that order. The diagnostic permits the rejected concurrent call and therefore its passing result is **not** proof of seamless concurrent replay. This is a reproducible integrity/recovery acceptance failure: the existing unique-conflict handler relies on `meta.target` and may also be inside a failed transaction. Root cause beyond the observed missing target and a safe fix remain to be established. No gateway or wallet payment was initiated by this diagnostic.
+
+### Per-order concurrency remediation (supersedes the previous diagnostic outcome)
+
+On a fresh PostgreSQL 17 database on port 55436, the stricter two-success concurrent first-create regression first failed with `P2002` (19/20 tests passed). After a transaction-scoped advisory lock was added before lookup, the same scenario passed and subsequent tests verified a changed payment-method race produces one success and one 409, plus rollback and lock release. Latest delivery/entitlement run passed 39/39. These exercise direct service calls, not HTTP-level concurrent checkout or financial execution. The prior diagnostic permitted one error; it has been replaced with the stricter assertion. No whole-attempt journal or process-restart/cross-device proof exists.
+
+### Legacy per-vendor interruption characterization
+
+On disposable PostgreSQL 17 (port 55437) with 203 migrations and local Redis substitute, delivery plus checkout entitlement suites passed 40/40. A new test creates vendor A's order, simulates interruption before vendor B, retries A using the retained per-order key, then creates B. It checks A's order and item data are unchanged and counts one order for each key. This is a **legacy direct service** scenario; no durable whole-checkout journal, server restart, cross-device recovery, changed vendor composition or payment was exercised. It does not demonstrate the requested journal acceptance criteria.

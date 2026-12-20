@@ -197,7 +197,7 @@ export function CheckoutScreen({ navigation }: Props) {
         const [profile, wallet, saved] = await Promise.all([
           getProfile().catch(() => null),
           getWallet().catch(() => null),
-          loadCheckoutAddress(),
+          loadCheckoutAddress(user?.id),
         ]);
         if (!active) return;
         if (wallet) setWalletBalance(Number(wallet.balance ?? 0));
@@ -220,7 +220,7 @@ export function CheckoutScreen({ navigation }: Props) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!location.country && detectedName) {
@@ -290,7 +290,7 @@ export function CheckoutScreen({ navigation }: Props) {
     placingRef.current = true;
     setPlacing(true);
     try {
-      if (saveAddress) await saveCheckoutAddress(address);
+      if (saveAddress) await saveCheckoutAddress(address, user?.id);
       const result = await placeOrders({
         groups,
         paymentMethod,

@@ -175,6 +175,129 @@ describeDb('Delivery Service — real workflow (DB)', () => {
     await cleanup();
   });
 
+  itDb('existing variation order replays unchanged and rejects a changed variant without writes', async () => {
+    const key = `variation-replay-${tag}`;
+    const fixture = await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+      const a = await tx.productVariation.create({ data: { tenant_id: 1, product_id: PRODUCT_A, name: 'Variant A', stock: 10 } });
+      const b = await tx.productVariation.create({ data: { tenant_id: 1, product_id: PRODUCT_A, name: 'Variant B', stock: 10 } });
+      const order = await tx.order.create({ data: {
+        tenant_id: 1, order_number: `VAR-${tag}`, idempotency_key: key,
+        customer_id: CUSTOMER, vendor_id: VENDOR_A, subtotal: 20000, total_amount: 20000,
+        payment_method: 'WALLET', items: { create: { tenant_id: 1, product_id: PRODUCT_A, variation_id: a.id,
+          product_name: 'Delivery Test Shelf', quantity: 1, unit_price: 20000, total_price: 20000 } },
+      } });
+      return { orderId: order.id, variationA: a.id, variationB: b.id };
+    });
+    const request = (variationId: number) => ({ customerId: CUSTOMER, vendorId: VENDOR_A, paymentMethod: 'WALLET',
+      idempotencyKey: key, items: [{ productId: PRODUCT_A, variationId, productName: 'Delivery Test Shelf', quantity: 1, unitPrice: 20000 }] });
+    const run = (variationId: number) => runWithTenantContext(CUSTOMER_CTX, () => createOrder(request(variationId)));
+    const ledgerBefore = await withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.walletLedger.count({ where: { wallet: { user_id: CUSTOMER } } }));
+    const replays = await Promise.all([run(fixture.variationA), run(fixture.variationA)]);
+    expect(replays.map((order) => order.id)).toEqual([fixture.orderId, fixture.orderId]);
+    await expect(run(fixture.variationB)).rejects.toMatchObject({ statusCode: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' });
+    for (const changed of [{ vendorId: VENDOR_B }, { paymentMethod: 'PAYSTACK' }]) {
+      await expect(runWithTenantContext(CUSTOMER_CTX, () => createOrder({ ...request(fixture.variationA), ...changed })))
+        .rejects.toMatchObject({ statusCode: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' });
+    }
+    await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+      expect(await tx.order.count({ where: { idempotency_key: key } })).toBe(1);
+      expect(await tx.walletLedger.count({ where: { wallet: { user_id: CUSTOMER } } })).toBe(ledgerBefore);
+      await tx.orderItem.deleteMany({ where: { order_id: fixture.orderId } });
+      await tx.order.delete({ where: { id: fixture.orderId } });
+      await tx.productVariation.deleteMany({ where: { id: { in: [fixture.variationA, fixture.variationB] } } });
+    });
+  });
+
+  itDb('concurrent first submissions replay one order and a later retry still works', async () => {
+    const key = `first-order-race-${tag}`;
+    const request = { customerId: CUSTOMER, vendorId: VENDOR_A, paymentMethod: 'WALLET', idempotencyKey: key,
+      items: [{ productId: PRODUCT_A, productName: 'Delivery Test Shelf', quantity: 1, unitPrice: 20000 }] };
+    const run = () => runWithTenantContext(CUSTOMER_CTX, () => createOrder(request));
+    const results = await Promise.all([run(), run()]);
+    expect(results[0].id).toBe(results[1].id);
+    expect((await run()).id).toBe(results[0].id);
+    expect(await prisma.order.count({ where: { idempotency_key: key } })).toBe(1);
+  });
+
+  itDb('concurrent first submissions with different payment methods cannot both replay', async () => {
+    const key = `first-order-method-race-${tag}`;
+    const request = { customerId: CUSTOMER, vendorId: VENDOR_A, idempotencyKey: key,
+      items: [{ productId: PRODUCT_A, productName: 'Delivery Test Shelf', quantity: 1, unitPrice: 20000 }] };
+    const run = (paymentMethod: string) => runWithTenantContext(CUSTOMER_CTX, () => createOrder({ ...request, paymentMethod }));
+    const results = await Promise.allSettled([run('WALLET'), run('PAYSTACK')]);
+    const successes = results.filter((result) => result.status === 'fulfilled');
+    const failures = results.filter((result) => result.status === 'rejected');
+    expect(successes).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0].reason).toMatchObject({ statusCode: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' });
+    expect(await prisma.order.count({ where: { idempotency_key: key } })).toBe(1);
+  });
+
+  itDb('an outer transaction rollback releases the per-order lock and order', async () => {
+    const key = `first-order-rollback-${tag}`;
+    const request = { customerId: CUSTOMER, vendorId: VENDOR_A, paymentMethod: 'WALLET', idempotencyKey: key,
+      items: [{ productId: PRODUCT_A, productName: 'Delivery Test Shelf', quantity: 1, unitPrice: 20000 }] };
+    await expect(withTenantContext(CUSTOMER_CTX, async () => {
+      await createOrder(request);
+      throw new Error('rollback checkout fixture');
+    })).rejects.toThrow('rollback checkout fixture');
+    expect(await prisma.order.count({ where: { idempotency_key: key } })).toBe(0);
+    const order = await runWithTenantContext(CUSTOMER_CTX, () => createOrder(request));
+    expect(order.id).toBeGreaterThan(0);
+    expect(await prisma.order.count({ where: { idempotency_key: key } })).toBe(1);
+  });
+
+  itDb('legacy vendor-key retry preserves a previously created order after interruption', async () => {
+    const attemptKey = `legacy-interrupted-${tag}`;
+    const request = (vendorId: number, productId: number, name: string) => ({
+      customerId: CUSTOMER, vendorId, paymentMethod: 'WALLET', idempotencyKey: `${attemptKey}-v${vendorId}`,
+      items: [{ productId, productName: name, quantity: 1, unitPrice: 1 }],
+    });
+    const run = (vendorId: number, productId: number, name: string) =>
+      runWithTenantContext(CUSTOMER_CTX, () => createOrder(request(vendorId, productId, name)));
+    const first = await run(VENDOR_A, PRODUCT_A, 'Delivery Test Shelf');
+    const before = await prisma.order.findUniqueOrThrow({
+      where: { id: first.id }, include: { items: { orderBy: { id: 'asc' } } },
+    });
+    // Simulate interruption before the second vendor request, not a journal or payment operation.
+    const replay = await run(VENDOR_A, PRODUCT_A, 'Delivery Test Shelf');
+    const second = await run(VENDOR_B, PRODUCT_B, 'Delivery Test Lamp');
+    const after = await prisma.order.findUniqueOrThrow({
+      where: { id: first.id }, include: { items: { orderBy: { id: 'asc' } } },
+    });
+    expect(replay.id).toBe(first.id);
+    expect(second.id).not.toBe(first.id);
+    expect(after).toEqual(before);
+    expect(await prisma.order.count({ where: { idempotency_key: `${attemptKey}-v${VENDOR_A}` } })).toBe(1);
+    expect(await prisma.order.count({ where: { idempotency_key: `${attemptKey}-v${VENDOR_B}` } })).toBe(1);
+  });
+
+  itDb('two vendor groups converge under concurrent retained-key retries without payment side effects', async () => {
+    const attemptKey = `legacy-concurrent-groups-${tag}`;
+    const input = (vendorId: number, productId: number, name: string) => ({
+      customerId: CUSTOMER, vendorId, paymentMethod: 'WALLET', idempotencyKey: `${attemptKey}-v${vendorId}`,
+      items: [{ productId, productName: name, quantity: 1, unitPrice: 1 }],
+    });
+    const a = input(VENDOR_A, PRODUCT_A, 'Delivery Test Shelf');
+    const b = input(VENDOR_B, PRODUCT_B, 'Delivery Test Lamp');
+    const run = (request: typeof a) => runWithTenantContext(CUSTOMER_CTX, () => createOrder(request));
+    const first = await run(a); // Interrupted before B; keys are retained by the caller.
+    const snapshot = await prisma.order.findUniqueOrThrow({ where: { id: first.id }, include: { items: { orderBy: { id: 'asc' } } } });
+    const [a1, b1, a2, b2] = await Promise.all([run(a), run(b), run(a), run(b)]);
+    expect(a1.id).toBe(first.id);
+    expect(a2.id).toBe(first.id);
+    expect(b1.id).toBe(b2.id);
+    expect(b1.id).not.toBe(first.id);
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: first.id }, include: { items: { orderBy: { id: 'asc' } } } })).toEqual(snapshot);
+    const ids = [first.id, b1.id];
+    expect(await prisma.order.count({ where: { idempotency_key: { in: [a.idempotencyKey, b.idempotencyKey] } } })).toBe(2);
+    expect(await prisma.paymentTransaction.count({ where: { order_id: { in: ids } } })).toBe(0);
+    expect(await prisma.paymentIntent.count({ where: { order_id: { in: ids } } })).toBe(0);
+    expect(await prisma.escrowLedger.count({ where: { order_id: { in: ids } } })).toBe(0);
+    expect(await prisma.giftCardRedemption.count({ where: { order_id: { in: ids } } })).toBe(0);
+    // createOrder alone does not pay. No claim is made about concurrent payment idempotency.
+  });
+
   itDb('admin configures providers, a zone and a pricing rule; nothing is enabled implicitly', async () => {
     const sandbox = await admin.createProvider(
       {

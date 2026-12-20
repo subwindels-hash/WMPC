@@ -1,7 +1,7 @@
 import { searchPublicCatalogueSources, giftCardBackingProductIds } from './catalogueSources.service.js';
 import { normalizeCatalogueQuery, catalogueTypeMatches } from './catalogueQuery.js';
 import { tokenVariants } from './searchAlias.service.js';
-import { PrismaClient, ProductType } from '@prisma/client';
+import { PrismaClient, ProductType, type Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
@@ -469,7 +469,7 @@ async function findMatchingVendors(
 /** One-edit typo candidates ("samsang" → "Samsung"), bounded like autocomplete.
  *  Exported for the typo-tolerance contract test. */
 export async function findFuzzyMatchedProductIds(
-  prisma: { product: { findMany: (...args: never[]) => Promise<Array<{ id: number; name: string; tags: string[] }>> } },
+  prisma: { product: { findMany: (args: Prisma.ProductFindManyArgs) => Promise<Array<{ id: number; name: string; tags: string[] }>> } },
   q: string,
 ): Promise<number[]> {
   const queryTokens = tokenize(q).filter((token) => token.length >= 4);
