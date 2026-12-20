@@ -226,5 +226,7 @@ Gates: `freeze:check` green · `openapi:check` 2020/2502 · `docs:check` · `sec
 frontend `tsc --noEmit` clean · 26 unit/contract + 6 DB-backed tests passing.
 
 **Honest remaining gaps:** no SMTP transport (`WMPC_EMAIL_VERIFICATION_REQUIRED` stays `false`, so
-registration still writes `email_verified: true`) · exception sign-off pending · full sharded backend
-typecheck never completed in-session · no CI run (Actions still dead on billing).
+registration still writes `email_verified: true`) · exception sign-off pending · ~~full sharded backend
+typecheck never completed in-session~~ (**closed 2026-12-20**: 274/274 projects pass with 0 type errors —
+`docs/ops/backend-typecheck-completion-2026-12-20.md`; checkout/payment SCC re-measured at 3072 MiB and
+the typecheck heap tiers updated) · no CI run (Actions still dead on billing).

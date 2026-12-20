@@ -566,10 +566,11 @@ function safeHeapEnvironment({ expandedHeap = false } = {}) {
     const limit = constrained > 0 ? Math.min(total, constrained) : total;
     // Most project Programs stay at 2 GiB to leave native-memory headroom in
     // the 4 GiB runner. The isolated vendor-settlement Program and checkout/
-    // payment SCC were measured beyond that limit; allow 2.5 GiB when the
-    // runner has that capacity.
+    // payment SCC were measured beyond that limit; the checkout/payment SCC
+    // (order/paymentGateway/paymentExecution/invoice/auction services) was
+    // re-measured at >2560 MiB on 2026-12-20 and completes at 3072 MiB.
     if (limit > 0 && limit <= 4 * GiB) {
-      env.WMPC_TSC_HEAP_MB = expandedHeap && limit >= 3.5 * GiB ? '2560' : '2048';
+      env.WMPC_TSC_HEAP_MB = expandedHeap && limit >= 3.75 * GiB ? '3072' : expandedHeap && limit >= 3.5 * GiB ? '2560' : '2048';
     }
   }
   return env;
