@@ -22,7 +22,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 1 (PushSubscription, 2026-11-27; registered under FF-2026-11-27-POST-PURCHASE-PARITY)
         // 883 -> 904 (2026-12-16): licensing-wave / email-verification / NG-provider
         // schema growth re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-        prismaModels: 904,
+        // 904 -> 906 (2026-12-20): secure-payout-account-changes drift re-pin
+        // (PayoutAccountChangeVerification, PayoutDestinationChange; PR #222).
+        prismaModels: 906,
         // 114 + 1 (Google Ads, PR #188)
         prismaEnums: 115,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
@@ -85,7 +87,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // AiAgentMessage and AiAgentFinding (approvedExceptions, AI-AGENT-ECOSYSTEM-2026-11-21).
     // 883 -> 904 (2026-12-16): licensing-wave / email-verification / NG-provider
     // schema growth re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-    expect(surface.prismaModels).toBe(904);
+    // 904 -> 906 (2026-12-20): secure-payout-account-changes drift re-pin.
+    expect(surface.prismaModels).toBe(906);
     expect(surface.prismaEnums).toBe(115);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);

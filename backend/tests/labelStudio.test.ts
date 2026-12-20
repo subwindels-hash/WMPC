@@ -26,20 +26,53 @@ import {
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
+// Field values that exercise every bind used by the built-in templates.
+// GS1 payloads carry valid check digits (SSCC and GTIN computed per the
+// GS1 algorithm) so the GS1-128 symbols encode real, scannable data.
+const STANDARD_FIELDS: Record<string, string> = {
+  // shared / original templates
+  name: 'Branded fabric roll', sku: 'WF-4410-BLK', price: 'NGN 18,500',
+  assetId: 'AST-0042', assetName: 'Laptop', custodian: 'Ada', location: 'A-01-04',
+  url: 'https://windels.example/assets/42', meta: 'Fabric roll', line1: 'Branded fabric roll', line2: 'SKU WF-4410-BLK',
+  code: 'WF-4410-BLK', fullName: 'Ada Okonkwo', title: 'Operations Lead', company: 'WINDELS',
+  phone: '+234 800 000 0000', email: 'ada@windels.example', website: 'windels.example', address: '14 Admiralty Way, Lekki, Lagos',
+  vcardQr: 'BEGIN:VCARD', orderNumber: 'ORD-2026-0042', recipient: 'Ada Okonkwo', packageNote: 'Leave at gate',
+  orderUrl: 'https://windels.example/orders/42', sender: 'WINDELS Dispatch', senderAddress: '14 Admiralty Way, Lekki',
+  service: 'Express', tracking: 'AWB-77',
+  // industry-standard layouts
+  supplier: 'WINDELS Demo Supplies Ltd', supplier_code: 'SUP-00123', consignee: 'Ada Fashion Hub',
+  plant: 'Ikeja Plant 3', po_number: 'PO-2026-0042', part_number: 'WF-4410-BLK',
+  part_description: 'Branded fabric roll - black', quantity: '24', uom: 'PCE',
+  delivery_note: 'DN-2026-004172', ship_date: '2026-12-20', lot: 'LOT-9921',
+  gtin: '04012345678903', sscc: '(00)012345678901234566', dock: 'D-04', route: 'RT-17',
+  carrier: 'DHL', gross_weight: '482 kg', serial: '0001', sequence: '0042',
+  stock_batch: 'SB-2026-11', printer: 'Zebra ZT411 / ribbon R4', print_date: '2026-12-20', operator: 'QA-7',
+  goods_point: 'W2', despatch_advice: 'DESADV-0042', packing_unit: 'PAL-12',
+  best_before: '270101', material_code: 'MAT-004410', batch: 'BATCH-2261', received_date: '2026-12-20',
+};
+
 describe('built-in template library', () => {
-  it('ships implemented originals plus a clearly-marked planned industry roadmap', () => {
-    expect(BUILTIN_TEMPLATES.length).toBeGreaterThanOrEqual(7);
+  it('ships implemented originals and implemented industry-standard layouts, with any planned roadmap clearly marked', () => {
+    expect(BUILTIN_TEMPLATES.length).toBeGreaterThanOrEqual(20);
     for (const t of BUILTIN_TEMPLATES) {
       expect(t.status).toBe('IMPLEMENTED');
       expect(t.definition).toBeTruthy();
       expect(t.provenance).toContain('WINDELS');
       expect(validateTemplateDefinition(t.definition).valid).toBe(true);
     }
-    const plannedIds = PLANNED_TEMPLATES.map((t) => t.id);
-    expect(plannedIds).toEqual(expect.arrayContaining([
+    // The thirteen industry-standard layouts are implemented as unverified
+    // renderings of publicly documented field maps — each must carry its
+    // honest provenance (never labelled compliant without sample testing).
+    const standardIds = [
       'vda_4902', 'vda_4992', 'vda_4994', 'aiag', 'ford_gtl', 'vw_gtl', 'gm',
       'caterpillar', 'gs1_logistics', 'odette', 'galia', 'bosch', 'mat_label',
-    ]));
+    ];
+    for (const id of standardIds) {
+      const t = getBuiltinTemplate(id);
+      expect(t, id).toBeTruthy();
+      expect(t!.status).toBe('IMPLEMENTED');
+      expect(t!.provenance, id).toMatch(/NOT certified|NOT been performed|not performed|Original WINDELS/);
+    }
     for (const t of PLANNED_TEMPLATES) {
       expect(t.status).toBe('PLANNED');
       expect(t.definition).toBeNull();
@@ -48,9 +81,19 @@ describe('built-in template library', () => {
     expect(listStudioTemplates()).toHaveLength(BUILTIN_TEMPLATES.length + PLANNED_TEMPLATES.length);
   });
 
-  it('refuses to render a PLANNED industry template', async () => {
-    await expect(renderLabelPdf({ templateId: 'vda_4902', fields: {} }))
-      .rejects.toMatchObject({ statusCode: 422, code: 'TEMPLATE_NOT_IMPLEMENTED' });
+  it('renders every built-in template — including the industry-standard layouts — to a real PDF', async () => {
+    for (const t of BUILTIN_TEMPLATES) {
+      const out = await renderLabelPdf({ templateId: t.id, fields: STANDARD_FIELDS });
+      expect(out.templateId, t.id).toBe(t.id);
+      expect(Buffer.from(out.content, 'base64').toString('latin1').startsWith('%PDF'), t.id).toBe(true);
+    }
+  });
+
+  it('still refuses to render anything left on the planned roadmap', async () => {
+    for (const t of PLANNED_TEMPLATES) {
+      await expect(renderLabelPdf({ templateId: t.id, fields: {} }))
+        .rejects.toMatchObject({ statusCode: 422, code: 'TEMPLATE_NOT_IMPLEMENTED' });
+    }
   });
 
   it('includes the shipping label with an explicit not-carrier-confirmed provenance', () => {

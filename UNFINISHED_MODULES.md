@@ -68,7 +68,7 @@ This is the shortest list, and the one that matters most.
 | # | Module | What is missing |
 |---|---|---|
 | B1 | **Email verification for password sign-ups** | ✅ **CLOSED in code 2026-12-11 — blocked only on SMTP + freeze sign-off** — `issueEmailVerification` + `verifyEmail` implemented and proven end to end against the running API. Token storage reuses `password_reset_tokens` (new `purpose` column), so `freeze:check` is unchanged. **Still open:** no HTTP route, no `/verify-email` page (both raise the frozen ceiling → need an owner `approvedExceptions` entry), and no SMTP provider (A9). Registration still writes `email_verified: true` because the opt-in flag defaults off |
-| B2 | **Barcode / Label Studio templates** | 13 of 20 are `status: 'PLANNED'` and throw `422 TEMPLATE_NOT_IMPLEMENTED`: VDA 4902, VDA 4992, VDA 4994, AIAG, Ford GTL, VW GTL, General Motors, Caterpillar, GS1 logistics, Odette, Galia, Bosch, Material (MAT). Only 7 implemented |
+| B2 | **Barcode / Label Studio templates** | ✅ **CLOSED 2026-12-20** — all 13 industry-standard templates (VDA 4902, VDA 4992, VDA 4994, AIAG, Ford GTL, VW GTL, General Motors, Caterpillar, GS1 logistics, Odette, Galia, Bosch, Material (MAT)) implemented and renderable (built-ins 7 → 20). Each layout is an original WINDELS rendering of the standard's publicly documented field map and carries honest provenance: **none is certified against its licensed specification** — sample-print / conformance-scan validation is still required before production use. `PLANNED_TEMPLATES` remains as an empty roadmap (render-refusal path kept). Tests: 21 labelStudio tests including render-all-to-PDF; `freeze:check`, eslint, `docs:check` green |
 | B3 | **Store Builder** | Store-design import/export, storefront-wide document search, scheduled publishing. Document A/B tests keep private counters and never feed platform analytics |
 | B4 | **Refresh-token family revocation policy** | Policy undecided; `backend/tests/refreshTokenFamilyPolicyDb.test.ts` is written but disabled pending owner approval |
 | B5 | **API fingerprint pinning** | 6 pins mismatched — `OPEN_OWNER_DECISION` |
@@ -123,9 +123,9 @@ OPEN_OWNER_AUTHORISATION
 
 If you want the honest short answer to *"which modules are unfinished?"*:
 
-**In code:** the **email-verification flow**, **13 of 20 label templates**, and
-**store-builder import/export + scheduled publishing** are the only true
-feature gaps. Everything else is built.
+**In code:** ~~email-verification flow~~ (closed 2026-12-11) and ~~13 of 20 label
+templates~~ (closed 2026-12-20) are done; **store-builder import/export +
+scheduled publishing** remain the only true feature gaps. Everything else is built.
 
 **In operation:** **every money-moving and third-party integration** — payments,
 payouts, gift cards, flights, Nigerian services, SMS, SMM, email, storage,
