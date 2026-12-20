@@ -424,9 +424,27 @@ function refreshTokenDigest(token: string): string {
   return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+// ---- Refresh-token families (proposal 2026-11-05, implemented 2026-12-20) ----
+//
+// A family is one login's rotation chain (§2): created at session issuance,
+// copied to every successor. `family_id` is an opaque UUID — it identifies a
+// login, never a credential, and is never placed in a JWT or returned to
+// clients. The digest remains the only credential-derived value stored.
+//
+// Flag: REFRESH_FAMILY_REVOCATION (§9.6) — default off. While off the refresh
+// flow behaves exactly as before; enabling it turns on reuse detection, the
+// grace window and family revocation. Read per call so staging and the DB
+// suites can toggle it without a rebuild.
+export function refreshFamilyRevocationEnabled(): boolean {
+  return process.env.REFRESH_FAMILY_REVOCATION === 'true';
+}
+
+/** Proposal §6: grace window distinguishing a legitimate race/retry from reuse. */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
+
 async function storeRefreshToken(
   prisma: { refreshToken: PrismaClient['refreshToken'] },
-  data: { userId: number; token: string; expiresAt: Date; deviceInfo?: string; ipAddress?: string },
+  data: { userId: number; token: string; expiresAt: Date; deviceInfo?: string; ipAddress?: string; familyId?: string | null },
 ): Promise<void> {
   await prisma.refreshToken.create({
     data: withTenantId({
@@ -435,6 +453,7 @@ async function storeRefreshToken(
       expires_at: data.expiresAt,
       device_info: data.deviceInfo,
       ip_address: data.ipAddress,
+      family_id: data.familyId ?? null,
     }),
   });
 }
@@ -460,9 +479,10 @@ export async function issueSessionForUser(
     const refreshToken = signRefreshToken({ userId: user.id, tokenId });
 
     // Store the SHA-256 digest of the exact refresh token (one row per session).
+    // Every login opens its own refresh-token family (proposal §2).
     const refreshExpiry = new Date();
     refreshExpiry.setDate(refreshExpiry.getDate() + 7); // 7 days
-    await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress });
+    await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress, familyId: crypto.randomUUID() });
 
     // Update last login
     await prisma.user.update({
@@ -565,7 +585,8 @@ export async function loginWithTwoFactor(input: {
 
   const refreshExpiry = new Date();
   refreshExpiry.setDate(refreshExpiry.getDate() + 7);
-  await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress });
+  // Every login opens its own refresh-token family (proposal §2).
+  await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress, familyId: crypto.randomUUID() });
 
   await prisma.user.update({
     where: { id: user.id },
@@ -622,39 +643,128 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
 }> {
   // Verify the JWT itself
   const payload = verifyRefreshToken(oldRefreshToken);
+  const presentedDigest = refreshTokenDigest(oldRefreshToken);
+  const now = new Date();
 
   // Module 12 — token + user resolution is platform identity: the stored
   // token and its user must resolve regardless of any request tenant
   // header (refresh is called by the API client with the user's own
   // header, but a header-less client must work too).
   let matchedTokenId: number | null = null;
+  let matchedFamilyId: string | null = null;
   let tokenTenantId: number | null = null;
+  // A row that is revoked AND has rotated_at set is a reuse candidate
+  // (proposal §4). Logout/password-reset revocations leave rotated_at NULL
+  // and are never treated as reuse.
+  let reuse: {
+    rowId: number;
+    familyId: string | null;
+    rotatedAt: Date;
+    tenantId: number | null;
+    ipAddress: string | null;
+    deviceInfo: string | null;
+  } | null = null;
   const user = await withTenantContext(authIdentityContext(), async (dbtx) => {
-    // Exact-token identity: the digest of the presented string must equal a live
-    // row of this JWT's user. Revoked, expired, or foreign tokens match nothing.
+    // Exact-token identity: the digest of the presented string must equal a row
+    // of this JWT's user. Expired or foreign tokens match nothing.
     const stored = await dbtx.refreshToken.findFirst({
       where: {
-        token_hash: refreshTokenDigest(oldRefreshToken),
+        token_hash: presentedDigest,
         user_id: payload.userId,
-        is_revoked: false,
-        expires_at: { gt: new Date() },
+        expires_at: { gt: now },
       },
-      select: { id: true, tenant_id: true },
+      select: {
+        id: true,
+        tenant_id: true,
+        is_revoked: true,
+        family_id: true,
+        rotated_at: true,
+        ip_address: true,
+        device_info: true,
+      },
     });
-    if (stored) {
+    if (stored && !stored.is_revoked) {
       matchedTokenId = stored.id;
       tokenTenantId = stored.tenant_id ?? null;
+      matchedFamilyId = stored.family_id ?? null;
+    } else if (stored && stored.rotated_at) {
+      reuse = {
+        rowId: stored.id,
+        familyId: stored.family_id ?? null,
+        rotatedAt: stored.rotated_at,
+        tenantId: stored.tenant_id ?? null,
+        ipAddress: stored.ip_address ?? null,
+        deviceInfo: stored.device_info ?? null,
+      };
     }
 
-    if (!matchedTokenId) {
+    if (!matchedTokenId && !reuse) {
       throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
     }
+    if (!matchedTokenId) return null; // reuse path: side effects run below, then it refuses
 
     return dbtx.user.findUnique({
       where: { id: payload.userId },
       include: { role: true },
     });
   });
+
+  if (reuse) {
+    const sinceRotationMs = now.getTime() - reuse.rotatedAt.getTime();
+    // Flag off (proposal §9.6): legacy behaviour — refuse, no side effects.
+    if (!refreshFamilyRevocationEnabled()) {
+      throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
+    }
+    // Grace window (§4/§5): a race loser or retry is refused but the family is
+    // untouched. The window never issues a token.
+    if (sinceRotationMs <= REFRESH_REUSE_GRACE_MS) {
+      throw createError(401, 'REFRESH_RACE', 'Refresh token was just rotated; retry with the newest token');
+    }
+    // Outside the grace window this is reuse: revoke and write exactly one
+    // audit event (§7/§8). The audit row carries identifiers and reason only —
+    // never the presented token, its digest, or any credential material.
+    const auditMetadata: Record<string, unknown> = {
+      reason: 'REUSE_DETECTED',
+      rotatedAt: reuse.rotatedAt.toISOString(),
+      msSinceRotation: sinceRotationMs,
+    };
+    if (reuse.familyId) auditMetadata.familyId = reuse.familyId;
+    if (reuse.ipAddress) auditMetadata.ipAddress = reuse.ipAddress;
+    if (reuse.deviceInfo) auditMetadata.deviceInfo = reuse.deviceInfo;
+    await withTenantContext(authUserWriteContext(reuse.tenantId), async (dbtx) => {
+      if (reuse!.familyId) {
+        // Family revocation (§8): every row of the family, in one decision.
+        await dbtx.refreshToken.updateMany({
+          where: { family_id: reuse!.familyId, is_revoked: false },
+          data: { is_revoked: true, revoked_reason: 'REUSE_DETECTED' },
+        });
+        await dbtx.refreshToken.updateMany({
+          where: { id: reuse!.rowId, revoked_reason: null },
+          data: { revoked_reason: 'REUSE_DETECTED' },
+        });
+        await dbtx.auditLog.create({
+          data: withTenantId({
+            user_id: payload.userId, role: 'SYSTEM', action_type: 'REFRESH_FAMILY_REVOKED',
+            entity_type: 'user', entity_id: payload.userId, metadata: auditMetadata,
+          }),
+        });
+      } else {
+        // Legacy NULL-family row (§7): revoke that row only — there is no
+        // family to revoke — and write the single audit event.
+        await dbtx.refreshToken.updateMany({
+          where: { id: reuse!.rowId },
+          data: { revoked_reason: 'REUSE_DETECTED' },
+        });
+        await dbtx.auditLog.create({
+          data: withTenantId({
+            user_id: payload.userId, role: 'SYSTEM', action_type: 'REFRESH_REUSE_DETECTED',
+            entity_type: 'user', entity_id: payload.userId, metadata: { ...auditMetadata, legacyRow: true },
+          }),
+        });
+      }
+    });
+    throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
+  }
 
   if (!user || user.account_status !== 'ACTIVE') {
     throw createError(401, 'ACCOUNT_INACTIVE', 'Account is not active');
@@ -667,12 +777,17 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   const prisma = dbtx;
 
   // Rotate: compare-and-set so a token can be redeemed exactly once, even when
-  // two requests present it concurrently.
+  // two requests present it concurrently. rotated_at powers reuse detection.
   const rotated = await prisma.refreshToken.updateMany({
     where: { id: matchedTokenId!, is_revoked: false },
-    data: { is_revoked: true },
+    data: { is_revoked: true, rotated_at: new Date() },
   });
   if (rotated.count !== 1) {
+    // Lost the compare-and-set: a concurrent request rotated this token a
+    // moment ago. Under the family policy that is a race, not reuse (§5).
+    if (refreshFamilyRevocationEnabled()) {
+      throw createError(401, 'REFRESH_RACE', 'Refresh token was just rotated; retry with the newest token');
+    }
     throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
   }
 
@@ -689,10 +804,11 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   const newTokenId = crypto.randomUUID();
   const newRefreshToken = signRefreshToken({ userId: user.id, tokenId: newTokenId });
 
-  // Store the digest of the new refresh token (its own session row).
+  // Store the digest of the new refresh token (its own session row) — the
+  // successor continues the same family (§3), including a legacy NULL family.
   const expiry = new Date();
   expiry.setDate(expiry.getDate() + 7);
-  await storeRefreshToken(prisma, { userId: user.id, token: newRefreshToken, expiresAt: expiry });
+  await storeRefreshToken(prisma, { userId: user.id, token: newRefreshToken, expiresAt: expiry, familyId: matchedFamilyId });
 
   return { accessToken, refreshToken: newRefreshToken };
   });}

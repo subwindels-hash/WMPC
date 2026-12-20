@@ -392,12 +392,23 @@ model RefreshToken {
   device_info String?    @map("device_info")
   ip_address  String?    @map("ip_address") // Only stored for security, not PII
   created_at  DateTime   @default(now()) @map("created_at")
+  // Refresh-token families (proposal 2026-11-05 §2-§4, implemented 2026-12-20):
+  // a family is one login's rotation chain. family_id is an opaque UUID — it
+  // identifies a login, never a credential, and is never sent to clients.
+  // rotated_at marks rows redeemed by rotation (reuse detection distinguishes
+  // them from logout/password-reset revocations, which leave it NULL).
+  // revoked_reason is stamped 'REUSE_DETECTED' on reuse-driven revocations.
+  family_id      String?   @db.Uuid @map("family_id")
+  // @db.Timestamptz(3) matches the proposal §10 migration SQL (TIMESTAMPTZ(3)).
+  rotated_at     DateTime? @db.Timestamptz(3) @map("rotated_at")
+  revoked_reason String?   @map("revoked_reason")
 
   user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([expires_at])
   @@index([tenant_id])
+  @@index([family_id])
   @@map("refresh_tokens")
 
 }

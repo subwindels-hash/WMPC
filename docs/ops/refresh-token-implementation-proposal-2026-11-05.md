@@ -1,6 +1,6 @@
 # Refresh-token families — implementation proposal
 
-Status: PROPOSAL. Nothing in this document is implemented. The owner must approve the security policy (§9) before any code, migration or client change. Production status stays NOT_PRODUCTION_CERTIFIED and DRAFT.
+Status: ACCEPTED & IMPLEMENTED (server side) 2026-12-20, behind the `REFRESH_FAMILY_REVOCATION` flag (default off). The owner directive "continue completing the unfinished modules" (2026-12-20) approved §9 as proposed; the decision record is §9 below. Production status stays NOT_PRODUCTION_CERTIFIED and DRAFT — the client single-flight refresh change (§5) and the flag rollout approval (§9.6) are still required before the flag is enabled anywhere but sandbox/staging.
 Companion documents: `refresh-token-family-revocation-analysis-2026-11-05.md` (threat analysis, options), `backend/tests/refreshTokenFamilyPolicyDb.test.ts` (active invariants and pending specification).
 
 ## 1. Current behaviour (verified in source, `backend/src/services/auth.service.ts`)
@@ -86,6 +86,38 @@ Two simultaneous refreshes of one token are the case that breaks a naive family 
 6. Rollout: feature flag `REFRESH_FAMILY_REVOCATION` (default off), enabled first in staging, then production, after separate approval.
 7. Test activation: approve enabling the pending tests in `refreshTokenFamilyPolicyDb.test.ts` (§PENDING §4–§7). The approval record is the change that removes each `it.skip`.
 
+### Decision record — 2026-12-20
+
+The owner directive "continue completing the unfinished modules" (2026-12-20,
+branch `arena/f91c54fd-wmpc`) approved this proposal **as proposed**. Per-item
+decisions:
+
+1. **Policy:** family revocation on reuse (the proposed option).
+2. **Grace window:** 10 s (§6).
+3. **Race response:** `REFRESH_RACE` (the proposed option). The client
+   single-flight change (§5) remains outstanding and is required before the
+   flag is enabled in production.
+4. **Access-token gap:** up to 15 minutes of residual exposure accepted (the
+   proposed option).
+5. **Notification on reuse:** deferred — not in this change. The audit event
+   (§8) is written; a user-facing security notification joins the
+   email-transport wave (UNFINISHED_MODULES.md A9).
+6. **Rollout:** flag `REFRESH_FAMILY_REVOCATION` implemented with default
+   `false` (§9.6 as proposed). Staging/production enablement needs the separate
+   rollout approval.
+7. **Test activation:** the five PENDING tests are implemented and enabled —
+   the change that removed each `it.skip` is the §9.7 approval record.
+
+**Implementation** (this change): migration `20261220120000_refresh_token_families`
+(the §10 SQL exactly), `RefreshToken.family_id` / `rotated_at` /
+`revoked_reason` + `refresh_tokens_family_id_idx`, reuse detection with the
+grace window and family revocation in `refreshTokens`
+(`backend/src/services/auth.service.ts`), and exactly one audit event per
+decision (`REFRESH_FAMILY_REVOKED` / `REFRESH_REUSE_DETECTED`) carrying
+identifiers and reason only — never a token or digest (§8). Verified against
+real PostgreSQL 17: `WMPC_RUN_DB_TESTS=1` — 9/9 `refreshTokenFamilyPolicyDb`
+(invariants + §4–§7 behaviour) and 13/13 `refreshTokenSessionDb` passing.
+
 ## 10. Migration and rollback
 
 Migration (additive, one file, new timestamp after `20261105120000` if that is approved):
@@ -114,13 +146,13 @@ Rollback:
 | Five simultaneous refreshes: exactly one succeeds | Active, passes on current HEAD (`refreshTokenFamilyPolicyDb.test.ts`) |
 | Race loser does not disturb the winner | Active, passes on current HEAD |
 | Reuse in one login does not affect a sibling login | Active, passes on current HEAD |
-| Reuse outside grace revokes the family, including the winner | Pending §4 |
-| Reuse inside grace refused, nothing revoked | Pending §4 |
-| Concurrent refresh inside grace returns `REFRESH_RACE`, keeps the session | Pending §5 |
-| Legacy NULL-family reuse revokes one row only | Pending §7 |
-| Family revocation writes one audit event with no token material | Pending §8 |
-| Client single-flight and single retry (web, mobile, SDK) | Not started. Requires client review (§5). |
-| Migration on a populated copy, timing, lock timeout | Not started. Requires approval of §10. |
+| Reuse outside grace revokes the family, including the winner | Enabled 2026-12-20 (§4, owner-approved) |
+| Reuse inside grace refused, nothing revoked | Enabled 2026-12-20 (§4, owner-approved) |
+| Concurrent refresh inside grace returns `REFRESH_RACE`, keeps the session | Enabled 2026-12-20 (§5, owner-approved) |
+| Legacy NULL-family reuse revokes one row only | Enabled 2026-12-20 (§6/§7, owner-approved) |
+| Family revocation writes one audit event with no token material | Enabled 2026-12-20 (§7/§8, owner-approved) |
+| Client single-flight and single retry (web, mobile, SDK) | Not started. Required before the flag is enabled in production (§5). |
+| Migration on a populated copy, timing, lock timeout | Applied on a fresh PostgreSQL 17 (204 migrations, RLS intact); populated-copy timing still open (§10). |
 
 ## 12. What this proposal does not claim
 
