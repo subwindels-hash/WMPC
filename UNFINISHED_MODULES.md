@@ -74,7 +74,7 @@ This is the shortest list, and the one that matters most.
 | B5 | **API fingerprint pinning** | 6 pins mismatched — `OPEN_OWNER_DECISION` |
 | B6 | **Reconciliation v2 production run** | Script ready; needs owner authorisation |
 | B7 | **Notification queue test isolation** | Shared queue namespace across parallel DB test files |
-| B8 | **Runtime-role ledger grant** | Migration-ledger access for `wmpc_runtime` unresolved |
+| B8 | **Runtime-role ledger grant** | ✅ **CLOSED 2026-12-20** — Option A implemented under the owner directive: migration `20261220130000_runtime_role_ledger_revoke` revokes `wmpc_runtime` access to `_prisma_migrations` (the verified proposal of `docs/ops/runtime-role-ledger-remediation-2026-11-05.md`). Replay verified on 2 PostgreSQL 17 databases; runtime probe denies all ledger access (42501) with app-table access unchanged; `securityAndDisasterRecoverySession5` 6/6 (its full-catalog backup/restore drill now passes too). The §4 no-re-grant rule is enforced by `backend/tests/migrationRuntimeGrantGuard.test.ts`. Legacy-pin drift from PR #222 re-pinned in `tenantRlsMigrationIntegrity` (873→875) and the DR drill census (904→906) |
 | B9 | **Mobile app coverage** | Not in app: course player `/courses/[id]`, forums/communities, voice concierge, flights, service marketplace, Telegram/WhatsApp checkout. 137 of the web routes are web-only by design |
 | B10 | **Data-platform writers** | `DataLineage` and `EnterpriseReport` have tenant columns but **no service-layer writer** yet |
 | B11 | **Notification-queue + mobile dependency debt** | 6 high `image-size` advisories, cure = Expo SDK 51→55+ upgrade (Phase 14) |

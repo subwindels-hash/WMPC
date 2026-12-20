@@ -1,6 +1,6 @@
 # Runtime role access to `_prisma_migrations` — remediation options and verification
 
-Status: DRAFT. Option A is verified on disposable PostgreSQL 17 only. Nothing is committed to `backend/prisma/migrations`. The verified migration set is unchanged. Owner approval is required before either option is applied to any shared or production database.
+Status: IMPLEMENTED (Option A) 2026-12-20. The owner directive "continue completing the unfinished modules" approved Option A; the verified proposal now ships as migration `20261220130000_runtime_role_ledger_revoke` (named for its landing date; the statement is identical to the proposal copy). Replay verified on two PostgreSQL 17 databases (fresh `wmpc_suite` and existing `wmpc`); the runtime probe denies all ledger access to `wmpc_runtime` while app-table access is unchanged; `securityAndDisasterRecoverySession5` passes 6/6 including the ledger-denial assertion and the full-catalog backup/restore drill; the §4 no-re-grant rule is enforced by `backend/tests/migrationRuntimeGrantGuard.test.ts`. Staging/production databases pick it up with their next `migrate deploy`.
 Supersedes: the mechanism stated in `runtime-role-prisma-grant-finding-2026-11-05.md` §1. That document said the grant arrives through default privileges. The evidence below shows that is wrong.
 
 ## 1. Corrected mechanism

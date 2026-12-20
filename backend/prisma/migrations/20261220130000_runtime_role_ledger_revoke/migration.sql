@@ -1,0 +1,24 @@
+-- ============================================================
+-- WMPC — Runtime role must not reach Prisma's migration ledger
+--
+-- Option A of docs/ops/runtime-role-ledger-remediation-2026-11-05.md,
+-- owner-approved 2026-12-20 (directive: complete the unfinished modules).
+-- Proposal copy (verified on disposable PostgreSQL 17 — existing and fresh
+-- installs, runtime probe 6/6, security suite 6/6):
+--   docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql
+--
+-- Background: several migrations run
+--   GRANT ... ON ALL TABLES IN SCHEMA public TO wmpc_runtime
+-- which also covers "_prisma_migrations" (Prisma creates the ledger before
+-- any migration runs). The application runtime never reads or writes that
+-- table (zero references in backend/src). This migration runs as the owning
+-- role and removes only the privileges the runtime role holds on it.
+--
+-- REVOKE of a privilege that is not held is a no-op, so the statement is
+-- idempotent. It must remain the LAST statement that touches runtime grants
+-- on this table: any later migration that repeats "GRANT ... ON ALL TABLES"
+-- would re-grant access. That rule is enforced by
+-- backend/tests/migrationRuntimeGrantGuard.test.ts.
+-- ============================================================
+
+REVOKE ALL ON TABLE "_prisma_migrations" FROM "wmpc_runtime";

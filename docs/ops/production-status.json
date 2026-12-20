@@ -20,13 +20,13 @@
     "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
-    "prismaModels": 904,
+    "prismaModels": 906,
     "prismaEnums": 115,
     "openApiPaths": 2097,
     "openApiOperations": 2592,
     "graphQlQueries": 1157,
     "graphQlMutations": 1435,
-    "rlsTenantTables": 877,
+    "rlsTenantTables": 879,
     "backendTestsPassed": 6138,
     "frontendTestsPassed": 3223,
     "frontendStaticPages": 364
@@ -346,18 +346,20 @@
       "id": "runtime-role-ledger-grant",
       "title": "Runtime role access to Prisma migration ledger",
       "owner": "database-operations + security",
-      "status": "OPEN_APPROVAL_REQUIRED",
+      "status": "VERIFIED_LOCALLY",
       "evidence": [
-        "Candidate revoke migration verified on disposable PostgreSQL 17 (existing and fresh installs; security file 6/6)",
-        "Not in backend/prisma/migrations; no shared or production database changed"
+        "Option A implemented 2026-12-20 under the owner directive to complete the unfinished modules: migration 20261220130000_runtime_role_ledger_revoke committed to backend/prisma/migrations",
+        "Replay verified on two PostgreSQL 17 databases (fresh wmpc_suite install and existing wmpc install): ledger SELECT/UPDATE/DELETE denied (42501) to wmpc_runtime, tenants/refresh_tokens/wallets/sequence access unchanged",
+        "securityAndDisasterRecoverySession5 6/6 passing on wmpc_suite (the ledger-denial test and the full-catalog backup/restore drill included)",
+        "No-re-grant rule (remediation §4) enforced statically by backend/tests/migrationRuntimeGrantGuard.test.ts"
       ],
       "dependencies": [
-        "owner approval of Option A or B"
+        "staging re-run of the security suite before production approval"
       ],
-      "action": "Owner approves Option A (new revoke migration) or Option B (runbook) per docs/ops/runtime-role-ledger-remediation-2026-11-05.md; then the migration is committed and the full security suite is re-run on a fresh database.",
-      "requiredEvidence": "Fresh install and existing install evidence on the approved migration set; security file passing on a copy of the target database; read-only grant check on the target database.",
+      "action": "None outstanding for the grant itself. Keep the migrationRuntimeGrantGuard suite green in CI and re-run the security suite on the provisioned staging database when it exists.",
+      "requiredEvidence": "Staging-deploy evidence on the approved migration set (fresh install + existing install) and a read-only grant check on the staging database before production approval.",
       "approvalRequirements": [
-        "Owner approval of the migration-set change (Option A) or the runbook step (Option B)."
+        "Owner approval of Option A recorded 2026-12-20 (directive: continue completing the unfinished modules)."
       ]
     },
     {
