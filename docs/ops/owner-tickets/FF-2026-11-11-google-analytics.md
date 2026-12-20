@@ -114,3 +114,9 @@ No file of the Meta Pixel, TikTok Pixel, Google Ads or Visitor Intelligence feat
 2. Reject it and specify where the logic should live instead.
 
 Until this is decided, the exception stays recorded as "Owner sign-off pending" in `feature-freeze-baseline.json`.
+
+---
+
+## Owner decision (2026-12-20)
+
+**Signed off.** The owner approved this feature-freeze exception in the 2026-12-20 decision batch (recorded alongside FF-2026-11-13/14, FF-2026-11-27, FF-2026-12-11 and the 2026-12-16/20 drift re-pins). The corresponding entries in `docs/ops/feature-freeze-baseline.json` now read "owner signed off 2026-12-20". FF-2026-11-05 (audit-log hardening) was held in the same batch and remains pending.

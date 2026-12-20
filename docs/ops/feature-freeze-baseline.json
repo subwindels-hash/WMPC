@@ -59,73 +59,73 @@
       "metric": "prismaModels",
       "delta": 6,
       "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiPaths",
       "delta": 9,
       "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiOperations",
       "delta": 10,
       "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "frontendPages",
       "delta": 11,
       "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 1,
-      "reason": "Product-owner request: admin-controlled Meta Pixel integration (Sign Up, Lead, Purchase, Booking). Adds backend/src/services/metaPixel.service.ts only; no Prisma model, enum, route module or frontend page. Does not cover the unregistered drift already present on main. Owner sign-off pending.",
-      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+      "reason": "Product-owner request: admin-controlled Meta Pixel integration (Sign Up, Lead, Purchase, Booking). Adds backend/src/services/metaPixel.service.ts only; no Prisma model, enum, route module or frontend page. Does not cover the unregistered drift already present on main. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiPaths",
       "delta": 3,
-      "reason": "Meta Pixel integration: /api/v1/admin/meta-pixel, /api/v1/analytics/meta-pixel/config and /api/v1/analytics/meta-pixel/conversions/claim added to the OpenAPI document so the admin screen's calls resolve to documented endpoints and the SDKs stay in sync. Owner sign-off pending.",
-      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+      "reason": "Meta Pixel integration: /api/v1/admin/meta-pixel, /api/v1/analytics/meta-pixel/config and /api/v1/analytics/meta-pixel/conversions/claim added to the OpenAPI document so the admin screen's calls resolve to documented endpoints and the SDKs stay in sync. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 4,
-      "reason": "Meta Pixel integration: GET and PUT /api/v1/admin/meta-pixel, GET /api/v1/analytics/meta-pixel/config, POST /api/v1/analytics/meta-pixel/conversions/claim. Owner sign-off pending.",
-      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+      "reason": "Meta Pixel integration: GET and PUT /api/v1/admin/meta-pixel, GET /api/v1/analytics/meta-pixel/config, POST /api/v1/analytics/meta-pixel/conversions/claim. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "backendServices",
       "delta": 1,
-      "reason": "Product-owner request: admin-controlled TikTok Pixel integration (eleven supported events). Adds backend/src/services/tiktokPixel.service.ts only; no Prisma model, enum, route module. Mirrors the Meta Pixel integration and reuses the same consent infrastructure; does not create a competing configuration system. Does not cover the unregistered drift already present on main. Owner sign-off pending.",
-      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+      "reason": "Product-owner request: admin-controlled TikTok Pixel integration (eleven supported events). Adds backend/src/services/tiktokPixel.service.ts only; no Prisma model, enum, route module. Mirrors the Meta Pixel integration and reuses the same consent infrastructure; does not create a competing configuration system. Does not cover the unregistered drift already present on main. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiPaths",
       "delta": 5,
-      "reason": "TikTok Pixel integration: /api/v1/admin/tiktok-pixel, /api/v1/admin/tiktok-pixel/diagnostics, /api/v1/analytics/tiktok-pixel/config, /api/v1/analytics/tiktok-pixel/conversions/claim and /api/v1/analytics/tiktok-pixel/diagnostics added to the OpenAPI document so the admin screen's and the browser's calls resolve to documented endpoints and the SDKs stay in sync. Owner sign-off pending.",
-      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+      "reason": "TikTok Pixel integration: /api/v1/admin/tiktok-pixel, /api/v1/admin/tiktok-pixel/diagnostics, /api/v1/analytics/tiktok-pixel/config, /api/v1/analytics/tiktok-pixel/conversions/claim and /api/v1/analytics/tiktok-pixel/diagnostics added to the OpenAPI document so the admin screen's and the browser's calls resolve to documented endpoints and the SDKs stay in sync. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 6,
-      "reason": "TikTok Pixel integration: GET and PUT /api/v1/admin/tiktok-pixel, GET /api/v1/admin/tiktok-pixel/diagnostics, GET /api/v1/analytics/tiktok-pixel/config, POST /api/v1/analytics/tiktok-pixel/conversions/claim, POST /api/v1/analytics/tiktok-pixel/diagnostics. Owner sign-off pending.",
-      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+      "reason": "TikTok Pixel integration: GET and PUT /api/v1/admin/tiktok-pixel, GET /api/v1/admin/tiktok-pixel/diagnostics, GET /api/v1/analytics/tiktok-pixel/config, POST /api/v1/analytics/tiktok-pixel/conversions/claim, POST /api/v1/analytics/tiktok-pixel/diagnostics. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "prismaModels",
@@ -166,92 +166,92 @@
     {
       "metric": "backendServices",
       "delta": 2,
-      "reason": "Product-owner request: admin-controlled Google Analytics 4 integration with a reporting dashboard. Adds backend/src/services/googleAnalytics.service.ts (settings, public configuration, pharmacy screening, release of purchases and refunds) and backend/src/services/googleAnalyticsReporting.service.ts (service-account key, Google's reporting API, connection test). No Prisma model, enum or route module. Does not cover the unregistered drift already present on main (Google Ads, global logistics, localization). Owner sign-off pending.",
-      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+      "reason": "Product-owner request: admin-controlled Google Analytics 4 integration with a reporting dashboard. Adds backend/src/services/googleAnalytics.service.ts (settings, public configuration, pharmacy screening, release of purchases and refunds) and backend/src/services/googleAnalyticsReporting.service.ts (service-account key, Google's reporting API, connection test). No Prisma model, enum or route module. Does not cover the unregistered drift already present on main (Google Ads, global logistics, localization). owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "frontendPages",
       "delta": 1,
-      "reason": "Google Analytics 4 integration: frontend/src/app/dashboard/admin/google-analytics/page.tsx, the admin reporting dashboard. The settings are a card on the existing Admin settings page. Owner sign-off pending.",
-      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+      "reason": "Google Analytics 4 integration: frontend/src/app/dashboard/admin/google-analytics/page.tsx, the admin reporting dashboard. The settings are a card on the existing Admin settings page. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiPaths",
       "delta": 7,
-      "reason": "Google Analytics 4 integration: /api/v1/admin/google-analytics, /api/v1/admin/google-analytics/credentials, /api/v1/admin/google-analytics/test, /api/v1/admin/google-analytics/report, /api/v1/analytics/google-analytics/config, /api/v1/analytics/google-analytics/products/screen and /api/v1/analytics/google-analytics/events/claim, as the OpenAPI generator emits them. Owner sign-off pending.",
-      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+      "reason": "Google Analytics 4 integration: /api/v1/admin/google-analytics, /api/v1/admin/google-analytics/credentials, /api/v1/admin/google-analytics/test, /api/v1/admin/google-analytics/report, /api/v1/analytics/google-analytics/config, /api/v1/analytics/google-analytics/products/screen and /api/v1/analytics/google-analytics/events/claim, as the OpenAPI generator emits them. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 9,
-      "reason": "Google Analytics 4 integration: GET and PUT /api/v1/admin/google-analytics; PUT and DELETE /api/v1/admin/google-analytics/credentials; POST /api/v1/admin/google-analytics/test; GET /api/v1/admin/google-analytics/report; GET /api/v1/analytics/google-analytics/config; GET /api/v1/analytics/google-analytics/products/screen; POST /api/v1/analytics/google-analytics/events/claim. Owner sign-off pending.",
-      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+      "reason": "Google Analytics 4 integration: GET and PUT /api/v1/admin/google-analytics; PUT and DELETE /api/v1/admin/google-analytics/credentials; POST /api/v1/admin/google-analytics/test; GET /api/v1/admin/google-analytics/report; GET /api/v1/analytics/google-analytics/config; GET /api/v1/analytics/google-analytics/products/screen; POST /api/v1/analytics/google-analytics/events/claim. owner signed off 2026-12-20",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob — saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob \u2014 saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Barcode & Label Studio services: barcodeStudio.service.ts (symbology registry/validation/generation/QR payloads) and labelStudio.service.ts (templates, renders, CSV/bulk, studio policy).",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /barcode-studio router (20 endpoints: symbologies, barcode/QR generation, templates, labels, business cards, shipping labels, bulk jobs, history, admin policy).",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiPaths",
       "delta": 17,
       "reason": "Barcode & Label Studio OpenAPI surface (17 new paths under /api/v1/barcode-studio, counted after openapi:generate at 1988 total paths).",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 20,
       "reason": "Barcode & Label Studio operations (20 operations across the 17 paths; admin policy has GET+PUT, bulk has GET+POST detail, etc.; 2462 total operations).",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "frontendPages",
       "delta": 9,
       "reason": "Barcode & Label Studio pages: hub + barcode + qr + labels + shipping + business-cards + bulk + library + api under frontend/src/app/dashboard/barcode-studio.",
-      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "backendServices",
       "delta": 1,
       "reason": "Product offers service (backend/src/services/productOffers.service.ts, PR #192; 515 total services).",
-      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiPaths",
       "delta": 1,
       "reason": "Product offers path /api/v1/products/{id}/offers (PR #192 product detail expansion; 1989 total paths).",
-      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 1,
       "reason": "GET product_getProductOffers on /api/v1/products/{id}/offers (PR #192; 2463 total operations).",
-      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) — first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §4; migration 20261121000000_ai_agent_ecosystem)"
+      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) \u2014 first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a74; migration 20261121000000_ai_agent_ecosystem)"
     },
     {
       "metric": "backendServices",
       "delta": 1,
-      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts — goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §3)"
+      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts \u2014 goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a73)"
     },
     {
       "metric": "openApiPaths",
@@ -269,7 +269,7 @@
       "metric": "openApiOperations",
       "delta": 2,
       "reason": "Blockonomics callback correctness/security: add the provider's documented GET callback method to the existing payment and payment-intent webhook paths; callbacks require a configured random secret and API reconciliation.",
-      "ticket": "FF-2026-11-27 (docs/ops/owner-tickets/FF-2026-11-27-blockonomics-callback.md; owner sign-off pending)"
+      "ticket": "FF-2026-11-27 (docs/ops/owner-tickets/FF-2026-11-27-blockonomics-callback.md; owner signed off 2026-12-20)"
     },
     {
       "metric": "frontendPages",
@@ -298,20 +298,20 @@
     {
       "metric": "openApiPaths",
       "delta": 2,
-      "reason": "Email verification for password sign-ups: POST /api/v1/auth/verify-email (anonymous, single-use token redemption) and POST /api/v1/auth/verify-email/resend (authenticated re-send). Closes the open work item in SESSION_TRACKER.md section 5 that recorded no token model, no verify route and no page. The token half reuses password_reset_tokens via a new purpose column rather than a new model, so prismaModels/prismaEnums are unaffected. Owner sign-off pending.",
-      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+      "reason": "Email verification for password sign-ups: POST /api/v1/auth/verify-email (anonymous, single-use token redemption) and POST /api/v1/auth/verify-email/resend (authenticated re-send). Closes the open work item in SESSION_TRACKER.md section 5 that recorded no token model, no verify route and no page. The token half reuses password_reset_tokens via a new purpose column rather than a new model, so prismaModels/prismaEnums are unaffected. owner signed off 2026-12-20",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "openApiOperations",
       "delta": 2,
-      "reason": "Email verification: POST verify-email and POST verify-email/resend, as emitted by the OpenAPI generator from the live route tree. Owner sign-off pending.",
-      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+      "reason": "Email verification: POST verify-email and POST verify-email/resend, as emitted by the OpenAPI generator from the live route tree. owner signed off 2026-12-20",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "frontendPages",
       "delta": 1,
-      "reason": "Email verification: frontend/src/app/verify-email/page.tsx, the landing page for the confirmation link. Without it the emailed link has nowhere to resolve, so the flow is unreachable even though the service and routes exist. Owner sign-off pending.",
-      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+      "reason": "Email verification: frontend/src/app/verify-email/page.tsx, the landing page for the confirmation link. Without it the emailed link has nowhere to resolve, so the flow is unreachable even though the service and routes exist. owner signed off 2026-12-20",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner signed off 2026-12-20)"
     },
     {
       "metric": "prismaModels",
@@ -520,55 +520,55 @@
     {
       "metric": "prismaModels",
       "delta": 10,
-      "reason": "Baseline re-pin at branch head (2026-12-16): measured 904 vs ceiling 894. The FF-2026-12-11/13/15 exceptions under-counted the schema growth that actually merged alongside them (licensing-wave models, email-verification schema, NG-provider additions). Registered as drift to restore ceiling parity; owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 904 vs ceiling 894. The FF-2026-12-11/13/15 exceptions under-counted the schema growth that actually merged alongside them (licensing-wave models, email-verification schema, NG-provider additions). Registered as drift to restore ceiling parity; owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     },
     {
       "metric": "backendServices",
       "delta": 10,
-      "reason": "Baseline re-pin at branch head (2026-12-16): measured 539 vs ceiling 529. Post-ticket service files merged without re-pinning (licensing long-tail, email-verification, NG-provider wiring beyond the registered HeroSMS pair). Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 539 vs ceiling 529. Post-ticket service files merged without re-pinning (licensing long-tail, email-verification, NG-provider wiring beyond the registered HeroSMS pair). owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     },
     {
       "metric": "openApiPaths",
       "delta": 29,
-      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2097 vs ceiling 2068. Includes the three HeroSMS admin paths the FF-2026-12-15 ticket explicitly defers to 'the separate OpenAPI delta already carried by this branch' (never registered here), the two post-ticket licensing route pairs surfaced by licenseOwnerReview, and the remaining merged-but-unregistered path growth. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2097 vs ceiling 2068. Includes the three HeroSMS admin paths the FF-2026-12-15 ticket explicitly defers to 'the separate OpenAPI delta already carried by this branch' (never registered here), the two post-ticket licensing route pairs surfaced by licenseOwnerReview, and the remaining merged-but-unregistered path growth. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     },
     {
       "metric": "openApiOperations",
       "delta": 38,
-      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2592 vs ceiling 2554. Operations behind the same unregistered path growth as the openApiPaths entry (HeroSMS admin GET/PUT/test, post-ticket licensing routes, merged-but-unregistered operations). Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 2592 vs ceiling 2554. Operations behind the same unregistered path growth as the openApiPaths entry (HeroSMS admin GET/PUT/test, post-ticket licensing routes, merged-but-unregistered operations). owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     },
     {
       "metric": "frontendPages",
       "delta": 5,
-      "reason": "Baseline re-pin at branch head (2026-12-16): measured 358 vs ceiling 353. Five frontend pages merged after the last registered exception without re-pinning. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-16): measured 358 vs ceiling 353. Five frontend pages merged after the last registered exception without re-pinning. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
     },
     {
       "metric": "prismaModels",
       "delta": 2,
-      "reason": "Baseline re-pin at branch head (2026-12-20): measured 906 vs ceiling 904. The secure-payout-account-changes wave (migration 20261218000000, merged with 5c5b215 / PR #222) added PayoutAccountChangeVerification and PayoutDestinationChange after the 2026-12-16 re-pin without re-pinning. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-20): measured 906 vs ceiling 904. The secure-payout-account-changes wave (migration 20261218000000, merged with 5c5b215 / PR #222) added PayoutAccountChangeVerification and PayoutDestinationChange after the 2026-12-16 re-pin without re-pinning. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-20 (measured by scripts/verify-feature-freeze.mjs at 5c5b215; PR-184-style registration)"
     },
     {
       "metric": "backendServices",
       "delta": 5,
-      "reason": "Baseline re-pin at branch head (2026-12-20): measured 544 vs ceiling 539. Five service modules from the secure-payout / identity-security wave (payout account change verification, security review center and supporting step-up/PIN services, merged with 5c5b215 / PR #222) landed after the 2026-12-16 re-pin without re-pinning. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-20): measured 544 vs ceiling 539. Five service modules from the secure-payout / identity-security wave (payout account change verification, security review center and supporting step-up/PIN services, merged with 5c5b215 / PR #222) landed after the 2026-12-16 re-pin without re-pinning. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-20 (measured by scripts/verify-feature-freeze.mjs at 5c5b215; PR-184-style registration)"
     },
     {
       "metric": "openApiPaths",
       "delta": 4,
-      "reason": "Baseline re-pin at branch head (2026-12-20): the checked-in OpenAPI spec was stale against the route tree. The secure-payout / identity-security wave (merged with 5c5b215 / PR #222) added four routes (account-security previous-payout-account read + verify, external-gift-cards commercial-approval, vendor-settlements pending accounts) whose spec entries were never regenerated. Same drift wave as the prismaModels/backendServices re-pins above. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-20): the checked-in OpenAPI spec was stale against the route tree. The secure-payout / identity-security wave (merged with 5c5b215 / PR #222) added four routes (account-security previous-payout-account read + verify, external-gift-cards commercial-approval, vendor-settlements pending accounts) whose spec entries were never regenerated. Same drift wave as the prismaModels/backendServices re-pins above. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-20 (measured by node scripts/generate-openapi.mjs; PR-184-style registration)"
     },
     {
       "metric": "openApiOperations",
       "delta": 4,
-      "reason": "Baseline re-pin at branch head (2026-12-20): the same four unregistered PR #222 routes, one operation each. Owner sign-off pending.",
+      "reason": "Baseline re-pin at branch head (2026-12-20): the same four unregistered PR #222 routes, one operation each. owner signed off 2026-12-20",
       "ticket": "Drift re-pin 2026-12-20 (measured by node scripts/generate-openapi.mjs; PR-184-style registration)"
     },
     {

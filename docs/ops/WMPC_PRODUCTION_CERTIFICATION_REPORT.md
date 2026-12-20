@@ -199,6 +199,8 @@ Test classification (`docs/ops/test-failure-classification-2026-11-05.md`) and b
 
 Approvals still required before any readiness claim: owner sign-off on the audit-log feature-freeze exception; approval of the fingerprint review; approval of the refresh-token and assistant-session fixes; a passing DB-backed auth and assistant suite on a fresh database; the Section 9 items above (GitHub runners, AWS staging, RDS PITR, provider sandboxes, governance approvals).
 
+*Update (2026-12-20):* several of these have since been discharged — the fingerprint review was accepted by the owner (B5: all 11 drifted digests, one sanctioned generator run, pin gate 6/6 — `docs/ops/api-reference-pin-decisions-2026-11-06.md`); the refresh-token family policy landed as B4 (`48fb447`); and the 2026-12-20 owner decision batch signed off the Meta/TikTok/GA4 pixels, the WINDELS Barcode & Label Studio and product-detail expansions, the Blockonomics callback, email verification and the 2026-12-16/20 drift re-pins (recorded in `docs/ops/feature-freeze-baseline.json` + `docs/ops/owner-tickets/`). **The audit-log exception (FF-2026-11-05) was held and remains the only feature-freeze sign-off still pending.** The Section 9 infrastructure and governance items remain open.
+
 ## 11. Security remediation — 2026-11-05 (branch `arena/bc854844-wmpc`)
 
 Status: unchanged — NOT READY / `NOT_PRODUCTION_CERTIFIED`. The two confirmed defects below are fixed and regression-tested. Fixes are local-only until pushed. Nothing here certifies a provider, AWS, DR, or production readiness. No live payment or transfer was activated.

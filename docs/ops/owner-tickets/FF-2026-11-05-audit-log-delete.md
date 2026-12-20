@@ -25,3 +25,9 @@ Decision requested:
 Until this is decided, the exception stays recorded as "Owner sign-off pending" in `feature-freeze-baseline.json`.
 
 Reference: the commit to reference is `2ebfca0` (the security fix). The branch name contains `bc854844`, but no commit has that hash.
+
+---
+
+## Owner decision (2026-12-20)
+
+**Held.** The owner reviewed this exception in the 2026-12-20 decision batch and chose "hold — decide later". It remains recorded as "owner sign-off pending" in `docs/ops/feature-freeze-baseline.json`.

@@ -230,7 +230,11 @@ registration still writes `email_verified: true`)~~ (**closed 2026-12-20** — t
 `email_verified: false` + token issuance; what was missing was delivery. Dev SMTP sink
 `backend/scripts/dev-smtp-sink.mjs` + `npm run dev:smtp-sink` + delivery tests 3/3 + live E2E proof
 register→capture→403 gate→verify→access: `docs/ops/email-delivery-closure-2026-12-20.md`. Remaining:
-provision a production SMTP provider — ops) · exception sign-off pending · ~~full sharded backend
+provision a production SMTP provider — ops) · ~~exception sign-off pending~~ (**closed 2026-12-20 except one
+item**: the owner-decision batch signed off the Meta/TikTok/GA4 pixels, the WINDELS Barcode & Label Studio
+and product-detail expansions, the Blockonomics callback, email verification and the 2026-12-16/20 drift
+re-pins — recorded in `docs/ops/feature-freeze-baseline.json` + `docs/ops/owner-tickets/`. **FF-2026-11-05
+audit-log hardening was held and remains the only pending sign-off**) · ~~full sharded backend
 typecheck never completed in-session~~ (**closed 2026-12-20**: 274/274 projects pass with 0 type errors —
 `docs/ops/backend-typecheck-completion-2026-12-20.md`; checkout/payment SCC re-measured at 3072 MiB and
 the typecheck heap tiers updated) · no CI run (Actions still dead on billing).

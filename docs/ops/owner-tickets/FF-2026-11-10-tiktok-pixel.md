@@ -93,3 +93,9 @@ An independent security and consent-boundary review (PR-189 multi-pass, report k
 - F2 (silent conversion loss). `place_order` with an unusable value/currency was recorded as released and could never be delivered or re-claimed. Both server-released events are now withheld symmetrically when `purchasePayload()` cannot build the pair; regression tests pin "nothing released, nothing ledgered, order stays eligible", and `verifiedPlaceOrders`/`verifiedReleases` count only genuinely releasable conversions.
 
 Post-remediation: backend feature tests 165 service + 92 HTTP + 18 consent-separation guard; frontend 280; `assistant:sources:check` passes. Independent re-review is required before merge. Hosted CI, the Events Manager test, the freeze exception and sign-offs 2–3 remain open.
+
+---
+
+## Owner decision (2026-12-20)
+
+**Signed off.** The owner approved this feature-freeze exception in the 2026-12-20 decision batch (recorded alongside FF-2026-11-13/14, FF-2026-11-27, FF-2026-12-11 and the 2026-12-16/20 drift re-pins). The corresponding entries in `docs/ops/feature-freeze-baseline.json` now read "owner signed off 2026-12-20". FF-2026-11-05 (audit-log hardening) was held in the same batch and remains pending.
