@@ -42,13 +42,13 @@ console.log('separate instance up on 55434');
 try {
   const admin = new pg.Client({ host: '127.0.0.1', port: 55434, user: 'postgres', password: 'restored-admin', database: 'postgres' });
   await admin.connect();
-  await admin.query(`CREATE ROLE wmpc LOGIN CREATEROLE PASSWORD 'wmpc_dev'`);
+  await admin.query(`CREATE ROLE wmpc LOGIN CREATEROLE PASSWORD 'rehearsal_only_pw'  // SEC-15: placeholder, not a live credential`);
   await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='wmpc_runtime') THEN CREATE ROLE wmpc_runtime NOLOGIN; END IF; END $$`);
   await admin.query(`GRANT wmpc_runtime TO wmpc WITH INHERIT TRUE, SET TRUE`);
   await admin.query(`CREATE DATABASE wmpc_restored OWNER wmpc`);
   await admin.end();
 
-  const restoredUrl = 'postgresql://wmpc:wmpc_dev@127.0.0.1:55434/wmpc_restored';
+  const restoredUrl = 'postgresql://wmpc:rehearsal_only_pw@127.0.0.1:55434/wmpc_restored';
   const env = { ...process.env, DATABASE_URL: restoredUrl, WMPC_RUN_DB_TESTS: '1' };
   const mig = spawnSync(process.execPath, ['scripts/pg-evidence/apply-migrations.mjs'], { env, encoding: 'utf8' });
   console.log('migrations on restored instance exit', mig.status);

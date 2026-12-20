@@ -110,7 +110,18 @@ const PATCHES = [
   {
     id: 'xmldom-0-9-mimetype',
     marker: 'wmpc-patch:xmldom-0-9-mimetype',
-    files: ['node_modules/@expo/plist/build/parse.js'],
+    files: [
+      'node_modules/@expo/plist/build/parse.js',
+      // SDK 58 nests @expo/plist under several packages; expo prebuild resolves
+      // the nested copies, so every one of them must carry the patch (2026-12-20:
+      // native project generation failed on the expo-nested copy after the
+      // @xmldom/xmldom 0.9 audit override flattened 0.9.x across the tree).
+      'node_modules/expo/node_modules/@expo/plist/build/parse.js',
+      'node_modules/@expo/metro-config/node_modules/@expo/plist/build/parse.js',
+      'node_modules/@expo/prebuild-config/node_modules/@expo/plist/build/parse.js',
+      'node_modules/@expo/local-build-cache-provider/node_modules/@expo/plist/build/parse.js',
+      'node_modules/@expo/inline-modules/node_modules/@expo/plist/build/parse.js',
+    ],
     find: PLIST_MIMETYPE_OLD,
     replace: PLIST_MIMETYPE_NEW,
   },
