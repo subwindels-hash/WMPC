@@ -104,6 +104,14 @@ const GROUPS: GroupSpec[] = [
       // reviewer reasoned, which is the tipping-off/evasion case this group
       // exists to prevent. Retained for AML/CFT, severed from the person.
       'payment_holds', 'payout_destination_changes',
+      // PR #222 secure-payout wave. The verification half of the payout
+      // account-change flow: status/lockout trail (failed_attempts,
+      // locked_until, last_failed_at), the keyed hash of the single-use
+      // grant and the request/verified IP pair. The rows ARE the fraud
+      // heuristic exactly as above — exporting them tells an account
+      // attacker what the verification observed and where from. Retained
+      // for AML/CFT, severed from the person.
+      'payout_account_change_verifications',
       'risk_adaptive_auths', 'risk_scorings',
       'suspicious_activity_reports', 'verification_attempts',
     ],

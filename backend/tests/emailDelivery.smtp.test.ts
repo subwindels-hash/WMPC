@@ -29,7 +29,7 @@ describe('email delivery via the SMTP transport (dev sink)', () => {
 
   beforeAll(async () => {
     process.env.SMTP_SINK_CAPTURE = captureFile;
-    // @ts-ignore -- plain ESM JS tool
+    // @ts-expect-error -- plain ESM JS tool without type declarations
     const sinkModule = await import('../scripts/dev-smtp-sink.mjs');
     sink = await sinkModule.startSink({ host: '127.0.0.1', port: 0, captureFile });
 

@@ -97,6 +97,14 @@ class WmpcOperations:
         """POST /api/v1/account-security/pin/verify · operationId: accountSecurity_verifyMyPin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/account-security/pin/verify", body=body)
 
+    def accountSecurity_myPreviousPayoutAccount(self) -> object:
+        """GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/account-security/previous-payout-account")
+
+    def accountSecurity_verifyMyPreviousPayoutAccount(self, body: object) -> object:
+        """POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/account-security/previous-payout-account/verify", body=body)
+
     def accountSecurity_mySecurityStatus(self) -> object:
         """GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/account-security/status")
@@ -2601,6 +2609,14 @@ class WmpcOperations:
         """DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/builder/components/{id}", path_params={"id": id})
 
+    def visualBuilder_exportDesign(self) -> object:
+        """GET /api/v1/builder/design/export · operationId: visualBuilder_exportDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/design/export")
+
+    def visualBuilder_importDesign(self, body: object) -> object:
+        """POST /api/v1/builder/design/import · operationId: visualBuilder_importDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/design/import", body=body)
+
     def visualBuilder_listDocuments(self) -> object:
         """GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/documents")
@@ -2716,6 +2732,10 @@ class WmpcOperations:
     def visualBuilder_renderPublished(self) -> object:
         """GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/render")
+
+    def visualBuilder_searchStorefront(self) -> object:
+        """GET /api/v1/builder/search · operationId: visualBuilder_searchStorefront · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/search")
 
     def visualBuilder_getTheme(self) -> object:
         """GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -4352,6 +4372,10 @@ class WmpcOperations:
     def externalGiftCardMarketplace_adminUpsertProvider(self, body: object) -> object:
         """POST /api/v1/external-gift-cards/admin/providers · operationId: externalGiftCardMarketplace_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/external-gift-cards/admin/providers", body=body)
+
+    def externalGiftCardMarketplace_adminProviderCommercialApproval(self, id: str, body: object) -> object:
+        """PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval", path_params={"id": id}, body=body)
 
     def externalGiftCardMarketplace_adminProviderCredentials(self, id: str, body: object) -> object:
         """POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -9968,6 +9992,10 @@ class WmpcOperations:
     def vendorSettlement_upsertAccount(self, body: object) -> object:
         """POST /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_upsertAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/vendor-settlements/accounts", body=body)
+
+    def vendorSettlement_listPendingAccounts(self) -> object:
+        """GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/vendor-settlements/accounts/pending")
 
     def vendorSettlement_listAudit(self) -> object:
         """GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS)"""

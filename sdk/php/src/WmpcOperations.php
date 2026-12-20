@@ -135,6 +135,18 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/account-security/pin/verify', body: $body);
     }
 
+    /** GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myPreviousPayoutAccount(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/previous-payout-account');
+    }
+
+    /** POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_verifyMyPreviousPayoutAccount(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/previous-payout-account/verify', body: $body);
+    }
+
     /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
     public function accountSecurity_mySecurityStatus(): mixed
     {
@@ -3891,6 +3903,18 @@ final class WmpcOperations
         return $this->client->request('DELETE', '/api/v1/builder/components/{id}', ['id' => $id]);
     }
 
+    /** GET /api/v1/builder/design/export · operationId: visualBuilder_exportDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_exportDesign(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/design/export');
+    }
+
+    /** POST /api/v1/builder/design/import · operationId: visualBuilder_importDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_importDesign(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/design/import', body: $body);
+    }
+
     /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
     public function visualBuilder_listDocuments(): mixed
     {
@@ -4063,6 +4087,12 @@ final class WmpcOperations
     public function visualBuilder_renderPublished(): mixed
     {
         return $this->client->request('GET', '/api/v1/builder/render');
+    }
+
+    /** GET /api/v1/builder/search · operationId: visualBuilder_searchStorefront · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_searchStorefront(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/search');
     }
 
     /** GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6517,6 +6547,12 @@ final class WmpcOperations
     public function externalGiftCardMarketplace_adminUpsertProvider(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/external-gift-cards/admin/providers', body: $body);
+    }
+
+    /** PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function externalGiftCardMarketplace_adminProviderCommercialApproval(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval', ['id' => $id], body: $body);
     }
 
     /** POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -14941,6 +14977,12 @@ final class WmpcOperations
     public function vendorSettlement_upsertAccount(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/vendor-settlements/accounts', body: $body);
+    }
+
+    /** GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorSettlement_listPendingAccounts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-settlements/accounts/pending');
     }
 
     /** GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS) */

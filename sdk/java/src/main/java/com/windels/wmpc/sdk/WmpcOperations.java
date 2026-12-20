@@ -140,6 +140,18 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/account-security/pin/verify", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object accountSecurity_myPreviousPayoutAccount()
+    {
+        return client.request("GET", "/api/v1/account-security/previous-payout-account", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object accountSecurity_verifyMyPreviousPayoutAccount(String body)
+    {
+        return client.request("POST", "/api/v1/account-security/previous-payout-account/verify", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object accountSecurity_mySecurityStatus()
     {
@@ -3896,6 +3908,18 @@ public final class WmpcOperations
         return client.request("DELETE", "/api/v1/builder/components/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/builder/design/export · operationId: visualBuilder_exportDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_exportDesign()
+    {
+        return client.request("GET", "/api/v1/builder/design/export", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/builder/design/import · operationId: visualBuilder_importDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_importDesign(String body)
+    {
+        return client.request("POST", "/api/v1/builder/design/import", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visualBuilder_listDocuments()
     {
@@ -4068,6 +4092,12 @@ public final class WmpcOperations
     public Object visualBuilder_renderPublished()
     {
         return client.request("GET", "/api/v1/builder/render", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/builder/search · operationId: visualBuilder_searchStorefront · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_searchStorefront()
+    {
+        return client.request("GET", "/api/v1/builder/search", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6522,6 +6552,12 @@ public final class WmpcOperations
     public Object externalGiftCardMarketplace_adminUpsertProvider(String body)
     {
         return client.request("POST", "/api/v1/external-gift-cards/admin/providers", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object externalGiftCardMarketplace_adminProviderCommercialApproval(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -14946,6 +14982,12 @@ public final class WmpcOperations
     public Object vendorSettlement_upsertAccount(String body)
     {
         return client.request("POST", "/api/v1/vendor-settlements/accounts", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorSettlement_listPendingAccounts()
+    {
+        return client.request("GET", "/api/v1/vendor-settlements/accounts/pending", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS) */

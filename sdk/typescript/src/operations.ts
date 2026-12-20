@@ -112,6 +112,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/account-security/pin/verify', { method: 'POST', body });
   }
 
+  /** GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_myPreviousPayoutAccount(): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/previous-payout-account', { method: 'GET' });
+  }
+
+  /** POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_verifyMyPreviousPayoutAccount(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/previous-payout-account/verify', { method: 'POST', body });
+  }
+
   /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
   async accountSecurity_mySecurityStatus(): Promise<unknown> {
     return this.client.request('/api/v1/account-security/status', { method: 'GET' });
@@ -3242,6 +3252,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/builder/components/{id}', { method: 'DELETE', pathParams: { id } });
   }
 
+  /** GET /api/v1/builder/design/export · operationId: visualBuilder_exportDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_exportDesign(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/design/export', { method: 'GET' });
+  }
+
+  /** POST /api/v1/builder/design/import · operationId: visualBuilder_importDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_importDesign(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/design/import', { method: 'POST', body });
+  }
+
   /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_listDocuments(): Promise<unknown> {
     return this.client.request('/api/v1/builder/documents', { method: 'GET' });
@@ -3385,6 +3405,11 @@ export class WmpcOperations {
   /** GET /api/v1/builder/render · operationId: visualBuilder_renderPublished · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_renderPublished(): Promise<unknown> {
     return this.client.request('/api/v1/builder/render', { method: 'GET' });
+  }
+
+  /** GET /api/v1/builder/search · operationId: visualBuilder_searchStorefront · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_searchStorefront(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/search', { method: 'GET' });
   }
 
   /** GET /api/v1/builder/theme · operationId: visualBuilder_getTheme · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -5430,6 +5455,11 @@ export class WmpcOperations {
   /** POST /api/v1/external-gift-cards/admin/providers · operationId: externalGiftCardMarketplace_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS) */
   async externalGiftCardMarketplace_adminUpsertProvider(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/external-gift-cards/admin/providers', { method: 'POST', body });
+  }
+
+  /** PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS) */
+  async externalGiftCardMarketplace_adminProviderCommercialApproval(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval', { method: 'PUT', pathParams: { id }, body });
   }
 
   /** POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -12450,6 +12480,11 @@ export class WmpcOperations {
   /** POST /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_upsertAccount · requires bearer JWT (tenant scoping server-side via RLS) */
   async vendorSettlement_upsertAccount(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/vendor-settlements/accounts', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorSettlement_listPendingAccounts(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-settlements/accounts/pending', { method: 'GET' });
   }
 
   /** GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS) */

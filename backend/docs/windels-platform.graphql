@@ -66,6 +66,8 @@ enum AnalyticsEventType {
   SEARCH
   WISHLIST_ADD
   STREAM_VIEW
+  EXPERIMENT_IMPRESSION
+  EXPERIMENT_CONVERSION
 }
 
 enum AnnouncementPriority {
@@ -2914,6 +2916,8 @@ type BuilderDocument {
   created_by: Int
   published_by: Int
   published_at: DateTime
+  scheduled_at: DateTime
+  scheduled_by: Int
   created_at: DateTime!
   updated_at: DateTime!
   versions: [BuilderDocumentVersion!]!
@@ -10937,6 +10941,28 @@ type PaymentTransaction {
   invoice: Invoice
   tenant_id: Int
 }
+"""Prisma model `PayoutAccountChangeVerification` — see prisma/schema.prisma for constraints.
+Maps to table `payout_account_change_verifications`.
+"""
+type PayoutAccountChangeVerification {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  account_type: String!
+  previous_account_id: Int!
+  status: String!
+  failed_attempts: Int!
+  locked_until: DateTime
+  last_failed_at: DateTime
+  verified_at: DateTime
+  consumed_at: DateTime
+  expires_at: DateTime!
+  token_hash: String
+  request_ip_address: String
+  verified_ip_address: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `PayoutDestinationChange` — see prisma/schema.prisma for constraints.
 Maps to table `payout_destination_changes`.
 """
@@ -10950,6 +10976,7 @@ type PayoutDestinationChange {
   account_type: String!
   change_type: String!
   previous_account_id: Int
+  previous_account_verification_id: Int
   previous_bank_name: String
   previous_masked_account: String
   new_bank_code: String!
@@ -12869,6 +12896,9 @@ type RefreshToken {
   device_info: String
   ip_address: String
   created_at: DateTime!
+  family_id: String
+  rotated_at: DateTime
+  revoked_reason: String
   user: User!
 }
 """Prisma model `Refund` — see prisma/schema.prisma for constraints.
@@ -15140,6 +15170,7 @@ type SupportAccessSession {
   admin_id: Int!
   admin_role: String!
   target_user_id: Int!
+  verification_challenge_id: Int
   case_ref: String!
   reason: String!
   scope: JSON
@@ -15218,6 +15249,7 @@ type SupportVerificationChallenge {
   max_attempts: Int!
   expires_at: DateTime!
   verified_at: DateTime
+  consumed_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
 }
@@ -16147,6 +16179,31 @@ type VendorLearningProgress {
   completed: Boolean!
   updated_at: DateTime!
 }
+"""Prisma model `VendorPayoutAccount` — see prisma/schema.prisma for constraints.
+Maps to table `vendor_payout_accounts`.
+"""
+type VendorPayoutAccount {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  bank_code: String
+  bank_name: String!
+  bank_country: String!
+  account_number_hash: String
+  encrypted_account_number: String
+  masked_account_number: String
+  account_holder_name: String
+  verification_provider: String
+  verification_status: String!
+  payout_status: String!
+  recipient_code: String
+  is_active: Boolean!
+  verified_at: DateTime
+  payout_verified_at: DateTime
+  payout_verified_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `VendorPayoutExecution` — see prisma/schema.prisma for constraints.
 Maps to table `vendor_payout_executions`.
 """
@@ -16275,7 +16332,11 @@ type VendorSettlementAccount {
   settlement_currency: String!
   bank_country: String
   bank_name: String
+  bank_code: String
   bank_account_identifier: String
+  account_number_hash: String
+  encrypted_account_number: String
+  masked_account_number: String
   account_holder_name: String
   verification_status: String!
   provider_connection: String
@@ -16993,6 +17054,8 @@ type Query {
   accountSecurity_myDestinationChange(changeUid: String!): JSON
   """GET /api/v1/account-security/pin · operationId `accountSecurity_myPinStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_myPinStatus: JSON
+  """GET /api/v1/account-security/previous-payout-account · operationId `accountSecurity_myPreviousPayoutAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  accountSecurity_myPreviousPayoutAccount: JSON
   """GET /api/v1/account-security/status · operationId `accountSecurity_mySecurityStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_mySecurityStatus: JSON
   """GET /api/v1/admin-products · operationId `adminProduct_list` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17573,6 +17636,8 @@ type Query {
   visualBuilder_renderChrome: JSON
   """GET /api/v1/builder/components · operationId `visualBuilder_listComponents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_listComponents: JSON
+  """GET /api/v1/builder/design/export · operationId `visualBuilder_exportDesign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_exportDesign: JSON
   """GET /api/v1/builder/documents · operationId `visualBuilder_listDocuments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_listDocuments: JSON
   """GET /api/v1/builder/documents/{id} · operationId `visualBuilder_getDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17597,6 +17662,8 @@ type Query {
   visualBuilder_listPopups: JSON
   """GET /api/v1/builder/render · operationId `visualBuilder_renderPublished` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_renderPublished: JSON
+  """GET /api/v1/builder/search · operationId `visualBuilder_searchStorefront` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_searchStorefront: JSON
   """GET /api/v1/builder/theme · operationId `visualBuilder_getTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_getTheme: JSON
   """GET /api/v1/builder/widgets · operationId `visualBuilder_widgetCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19195,6 +19262,8 @@ type Query {
   vendorProduct_listTransfers: JSON
   """GET /api/v1/vendor-settlements/accounts · operationId `vendorSettlement_listAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_listAccounts: JSON
+  """GET /api/v1/vendor-settlements/accounts/pending · operationId `vendorSettlement_listPendingAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorSettlement_listPendingAccounts: JSON
   """GET /api/v1/vendor-settlements/audit · operationId `vendorSettlement_listAudit` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_listAudit: JSON
   """GET /api/v1/vendor-settlements/batches · operationId `vendorSettlement_listBatches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19314,6 +19383,8 @@ type Mutation {
   accountSecurity_revealMyPin(input: JSON!): JSON
   """POST /api/v1/account-security/pin/verify · operationId `accountSecurity_verifyMyPin` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_verifyMyPin(input: JSON!): JSON
+  """POST /api/v1/account-security/previous-payout-account/verify · operationId `accountSecurity_verifyMyPreviousPayoutAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  accountSecurity_verifyMyPreviousPayoutAccount(input: JSON!): JSON
   """POST /api/v1/account-security/step-up · operationId `accountSecurity_issueStepUp` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_issueStepUp(input: JSON!): JSON
   """POST /api/v1/account-security/username · operationId `accountSecurity_changeMyUsername` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19986,6 +20057,8 @@ type Mutation {
   visualBuilder_saveComponent(input: JSON!): JSON
   """DELETE /api/v1/builder/components/{id} · operationId `visualBuilder_deleteComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_deleteComponent(id: String!): JSON
+  """POST /api/v1/builder/design/import · operationId `visualBuilder_importDesign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_importDesign(input: JSON!): JSON
   """POST /api/v1/builder/documents · operationId `visualBuilder_createDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_createDocument(input: JSON!): JSON
   """PUT /api/v1/builder/documents/{id} · operationId `visualBuilder_saveDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20500,6 +20573,8 @@ type Mutation {
   externalGiftCardMarketplace_adminUpsertPricing(input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers · operationId `externalGiftCardMarketplace_adminUpsertProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   externalGiftCardMarketplace_adminUpsertProvider(input: JSON!): JSON
+  """PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId `externalGiftCardMarketplace_adminProviderCommercialApproval` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  externalGiftCardMarketplace_adminProviderCommercialApproval(id: String!, input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId `externalGiftCardMarketplace_adminProviderCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   externalGiftCardMarketplace_adminProviderCredentials(id: String!, input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers/{id}/sync · operationId `externalGiftCardMarketplace_adminSyncCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

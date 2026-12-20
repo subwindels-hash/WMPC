@@ -98,15 +98,15 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 904 | `backend/prisma/schema.prisma` |
+| Prisma models | 906 | `backend/prisma/schema.prisma` |
 | Prisma enums | 115 | `backend/prisma/schema.prisma` |
-| Migrations | 202 | `backend/prisma/migrations/` |
+| Migrations | 206 | `backend/prisma/migrations/` |
 | Mounted API route groups | 240 | `backend/src/routes/index.ts` |
 | Route modules | 239 | `backend/src/routes/*.routes.ts` |
-| Service modules | 539 | `backend/src/services/` |
+| Service modules | 544 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 569 | `backend/tests/` |
-| Frontend test files | 245 | `frontend/tests/` |
+| Backend test files | 578 | `backend/tests/` |
+| Frontend test files | 257 | `frontend/tests/` |
 | Browser E2E specs | 19 | `frontend/e2e/` |
 | Frontend pages | 358 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
@@ -141,7 +141,7 @@ which is the correct reading while hosted blockers remain open.
 | `commercial-approval-initial-launch` | business-owner + legal/compliance | Signed provider agreements/merchant approvals and written commercial/legal authorization for each capability before activation. |
 | `accessibility-compliance` | governance | Independent accessibility/privacy/compliance/legal audit reports, remediation dispositions, and signed approvals. |
 | `production-approval` | product-owner + operations + governance | Signed controlled-pilot or production decision with capability-level approvals after all critical technical and governance gates pass. |
-| `runtime-role-ledger-grant` | database-operations + security | Fresh install and existing install evidence on the approved migration set; security file passing on a copy of the target database; read-only grant check on the target database. |
+| `runtime-role-ledger-grant` | database-operations + security | Staging-deploy evidence on the approved migration set (fresh install + existing install) and a read-only grant check on the staging database before production approval. |
 | `fingerprint-pins` | owner (individual approvals) | A per-pin approval record naming the row and the digest; public API reference check passing after the approved pins are set; regression test in place for pin 3. |
 | `refresh-token-family-policy` | security + owner | Approved policy record; enabled pending tests in backend/tests/refreshTokenFamilyPolicyDb.test.ts passing; client single-flight changes reviewed in web, mobile and SDK. |
 | `featureFreeze-status-vocabulary` | owner | featureFreezeGovernance passing with the decided vocabulary; no change to the meaning of any backlog status. |

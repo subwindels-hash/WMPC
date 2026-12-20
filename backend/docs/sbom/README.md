@@ -7,9 +7,9 @@ deterministic (content-hashed serial, no timestamps). Verify currency:
 
 | Workspace | Components |
 |---|---|
-| wmpc-backend | 749 |
-| wmpc-frontend | 615 |
-| wmpc-mobile | 1622 |
+| wmpc-backend | 701 |
+| wmpc-frontend | 621 |
+| wmpc-mobile | 1266 |
 | wmpc-ui | 10 |
 
-Total components: 2996.
+Total components: 2598.
