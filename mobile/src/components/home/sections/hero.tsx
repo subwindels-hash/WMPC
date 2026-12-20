@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   View,
-  ImageSourcePropType,
   useWindowDimensions,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, spacing, typography } from "../../../theme/tokens";
@@ -105,7 +105,7 @@ export function heroLayout(windowWidth: number, availableWidth?: number): HeroLa
   return { wide, contentWidth, sliderWidth, adColumnWidth, gap, sliderHeight };
 }
 
-const BUNDLED_HERO: Record<string, ImageSourcePropType> = {
+const BUNDLED_HERO: Record<string, number | { uri: string }> = {
   "marketplace-hero-purple.jpg": HERO_IMAGES[0],
   "marketplace-hero-new.jpg": HERO_IMAGES[1],
   "marketplace-hero-live.jpg": HERO_IMAGES[2],
@@ -121,7 +121,7 @@ const BUNDLED_HERO: Record<string, ImageSourcePropType> = {
 export function heroImageSource(
   image: string | undefined,
   index: number,
-): ImageSourcePropType {
+): number | { uri: string } {
   if (image && /^https?:\/\//i.test(image)) return { uri: image };
   if (image) {
     const name = image.split("/").pop() ?? "";
@@ -137,7 +137,7 @@ export interface DisplaySlide {
   description: string;
   ctaText: string;
   ctaUrl: string;
-  source: ImageSourcePropType;
+  source: number | { uri: string };
 }
 
 /**
@@ -221,7 +221,7 @@ export function MarketplaceHeroSlider({
   const fallbackWidth = width ?? Math.max(0, windowWidth - spacing.md * 2);
   const slideWidth =
     measuredWidth && measuredWidth > 0 ? measuredWidth : fallbackWidth;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   // Kept in a ref so realigning after a width change does not depend on the
   // slide index and cannot fight the animated paging.

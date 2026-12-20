@@ -136,7 +136,7 @@ export function BlogScreen({ navigation }: BlogProps) {
           ListFooterComponent={
             posts.loadingMore ? (
               <InlineSpinner label="Loading more articles" />
-            ) : null
+            ) : undefined
           }
         />
       )}

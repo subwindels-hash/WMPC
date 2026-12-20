@@ -11,7 +11,6 @@ import { MenuSheet } from "../src/components/nav/MenuSheet";
 import { MENU_GROUPS } from "../src/lib/menuGroups";
 import { openPath } from "../src/navigation/linkRouter";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 const Stack = createNativeStackNavigator();
 

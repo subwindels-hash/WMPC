@@ -22,7 +22,6 @@ import {
   FOOTER_COPY_SOURCES,
 } from "../src/lib/footerCopy.generated";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 /** Every string rendered inside the footer. */
 function texts(tree: TestRenderer.ReactTestRenderer): string {

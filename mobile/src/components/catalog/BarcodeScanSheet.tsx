@@ -24,7 +24,7 @@ import {
  * Unified search, mode 4 — barcode / QR sheet.
  *
  * Three ways in, all resolved by the SAME backend lookup (`POST /search/barcode`):
- *   1. camera scan with the on-device scanner (expo-barcode-scanner);
+ *   1. camera scan with the on-device scanner (expo-camera);
  *   2. a photo of a symbol, decoded server-side (`POST /search/barcode/decode`);
  *   3. typed digits, a vendor SKU, or pasted QR text.
  *
@@ -39,7 +39,7 @@ import {
  *     text with the server's warning; only a WMPC link is offered as a button.
  */
 
-/** expo-barcode-scanner constant → the format name the WMPC API expects. */
+/** expo-camera barcode type → the format name the WMPC API expects. */
 const BARCODE_TYPE_TO_WMPC: Record<string, string> = {
   ean13: "EAN_13",
   ean8: "EAN_8",
@@ -52,6 +52,7 @@ const BARCODE_TYPE_TO_WMPC: Record<string, string> = {
   itf14: "ITF",
   qr: "QR_CODE",
   datamatrix: "DATA_MATRIX",
+  "data-matrix": "DATA_MATRIX",
   pdf417: "PDF_417",
   aztec: "AZTEC",
 };
@@ -95,10 +96,50 @@ export function loadBarcodeScannerModule(): ScannerModule | null {
   if (injected !== undefined) return injected;
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    return require("expo-barcode-scanner") as ScannerModule;
+    return adaptCameraModule(require("expo-camera"));
   } catch {
     return null;
   }
+}
+
+/**
+ * Adapt `expo-camera`'s CameraView to the scanner shape this sheet (and its
+ * tests) drives: `barCodeTypes` → `barcodeScannerSettings.barcodeTypes`,
+ * `torchMode` → `enableTorch`, `type` → `facing`, and a stable
+ * `{ type, data }` scan event.
+ */
+function adaptCameraModule(mod: {
+  CameraView: React.ComponentType<Record<string, unknown>>;
+  requestCameraPermissionsAsync: () => Promise<{ granted: boolean }>;
+  getCameraPermissionsAsync: () => Promise<{ granted: boolean }>;
+}): ScannerModule {
+  const Camera = mod.CameraView;
+  const BarCodeScanner: React.ComponentType<{
+    onBarCodeScanned?: (event: { type: string; data: string }) => void;
+    barCodeTypes?: string[];
+    torchMode?: "on" | "off";
+    type?: string;
+    style?: unknown;
+  }> = ({ onBarCodeScanned, barCodeTypes, torchMode, type, style }) => (
+    <Camera
+      style={style}
+      facing={type === "front" ? "front" : "back"}
+      enableTorch={torchMode === "on"}
+      barcodeScannerSettings={{ barcodeTypes: barCodeTypes ?? [] }}
+      onBarcodeScanned={
+        onBarCodeScanned
+          ? (event: { type: string; data: string }) =>
+              onBarCodeScanned({ type: event.type, data: event.data })
+          : undefined
+      }
+    />
+  );
+  return {
+    BarCodeScanner,
+    requestPermissionsAsync: mod.requestCameraPermissionsAsync,
+    getPermissionsAsync: mod.getCameraPermissionsAsync,
+    Constants: { TorchMode: { on: "on", off: "off" } },
+  };
 }
 
 type Phase = "idle" | "camera" | "looking-up" | "result" | "error";
@@ -569,7 +610,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.chrome[900],
   },
   cameraOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0,
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.35)",
     borderRadius: radius.lg,

@@ -3,7 +3,6 @@ import TestRenderer, { act } from "react-test-renderer";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import { Loading } from "../src/components/ui/Loading";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 function textContent(node: unknown, output: string[] = []): string[] {
   if (node == null) return output;

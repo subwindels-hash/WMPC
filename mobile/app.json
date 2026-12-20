@@ -80,6 +80,12 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "WMPC uses the camera to scan product barcodes and QR codes in search."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
@@ -93,7 +99,8 @@
           "microphonePermission": "Allow WMPC to use the microphone for voice search and live shopping.",
           "speechRecognitionPermission": "Allow WMPC to turn your speech into a product search."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "extra": {
       "apiUrl": "http://localhost:5000/api/v1",

@@ -184,7 +184,7 @@ export function OrdersScreen({ navigation }: Props) {
                   onPress={list.loadMore}
                 />
               </View>
-            ) : null
+            ) : undefined
           }
         />
       )}

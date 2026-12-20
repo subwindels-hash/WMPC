@@ -5,7 +5,6 @@ import TestRenderer, { act } from "react-test-renderer";
 import { VoiceSearchSheet } from "../src/components/catalog/VoiceSearchSheet";
 import { isVoiceSearchAvailable, startVoiceSearch } from "../src/lib/voiceSearch";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 jest.mock("../src/lib/voiceSearch", () => {
   const actual = jest.requireActual("../src/lib/voiceSearch");

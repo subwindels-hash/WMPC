@@ -156,7 +156,7 @@ export function SupportTicketsScreen({ navigation }: Props) {
               onAction={() => setOpen(true)}
             />
           }
-          ListFooterComponent={loading ? <InlineSpinner /> : null}
+          ListFooterComponent={loading ? <InlineSpinner /> : undefined}
         />
       )}
 
@@ -193,7 +193,7 @@ export function SupportTicketsScreen({ navigation }: Props) {
             minHeight={120}
             maxLength={2000}
           />
-          {formError ? <Text style={styles.error}>{formError}</Text> : null}
+          {formError ? <Text style={styles.error}>{formError}</Text> : undefined}
           <Button
             title="Create ticket"
             onPress={submit}

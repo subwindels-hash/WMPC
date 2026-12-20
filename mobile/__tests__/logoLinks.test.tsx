@@ -8,7 +8,6 @@ import { BrandLockup } from "../src/components/brand/BrandLockup";
 import { HomeFooter } from "../src/components/home/sections/discovery";
 import { HomeHeader } from "../src/components/home/HomeHeader";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 const LOGO_LINK_LABEL = "WINDELS Marketplace Community — go to the WMPC homepage";
 const Stack = createNativeStackNavigator();

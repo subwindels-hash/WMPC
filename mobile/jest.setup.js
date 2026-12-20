@@ -73,3 +73,34 @@ jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageTag: 'en-NG' }],
   getCalendars: () => [{ timeZone: 'Africa/Lagos' }],
 }));
+
+/**
+ * expo-notifications needs its native handler module to hand back event
+ * subscriptions with `remove()`. The JS-only jest environment has no such
+ * native module (SDK 58), so the app-facing surface is mocked here with real
+ * subscription objects. No test exercises push delivery; the mock only has to
+ * keep `pushNotifications.service` importable and callable.
+ */
+jest.mock('expo-notifications', () => {
+  const subscription = () => ({ remove: jest.fn() });
+  return {
+    __esModule: true,
+    AndroidImportance: { MAX: 5, HIGH: 4, DEFAULT: 3, LOW: 2, MIN: 1, NONE: 0 },
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => undefined),
+    getPermissionsAsync: jest.fn(async () => ({
+      status: 'granted',
+      granted: true,
+      canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+      status: 'granted',
+      granted: true,
+      canAskAgain: true,
+    })),
+    getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[test]' })),
+    addNotificationReceivedListener: jest.fn(() => subscription()),
+    addNotificationResponseReceivedListener: jest.fn(() => subscription()),
+    removeNotificationSubscription: jest.fn(),
+  };
+});

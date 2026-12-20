@@ -330,7 +330,7 @@ export function VendorOrdersScreen({ navigation }: OrdersProps) {
           ListFooterComponent={
             list.loadingMore ? (
               <InlineSpinner label="Loading more orders" />
-            ) : null
+            ) : undefined
           }
         />
       )}

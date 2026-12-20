@@ -451,7 +451,7 @@ export function AdminUsersScreen({ navigation }: UsersProps) {
             />
           }
           ListFooterComponent={
-            list.loadingMore ? <InlineSpinner label="Loading users" /> : null
+            list.loadingMore ? <InlineSpinner label="Loading users" /> : undefined
           }
         />
       )}

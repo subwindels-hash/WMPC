@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -168,7 +169,7 @@ export function StoreListScreen({ navigation }: StoreListProps) {
 
 export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
   const { id } = route.params;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const guard = useAuthGuard();
   const toast = useToast();
   const [tab, setTab] = useState<"products" | "about">("products");
@@ -220,7 +221,7 @@ export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
               style={StyleSheet.absoluteFill}
               contentFit="cover"
             />
-          ) : null}
+          ) : undefined}
           <View style={styles.coverOverlay} />
           <View style={styles.profileCard}>
             <View style={styles.storeLogo}>
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   coverOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: "rgba(19,26,34,0.35)",
   },
   profileCard: {

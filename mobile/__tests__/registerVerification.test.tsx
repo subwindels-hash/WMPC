@@ -9,7 +9,6 @@ import { Input } from "../src/components/ui/Input";
 import { Button } from "../src/components/ui/Button";
 import * as authService from "../src/services/auth.service";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 function allText(tree: TestRenderer.ReactTestRenderer): string {
   return tree.root

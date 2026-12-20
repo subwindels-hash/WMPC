@@ -5,7 +5,6 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Provider } from "react-redux";
 import { store } from "../src/store";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 type Screen = React.ComponentType<never>;
 

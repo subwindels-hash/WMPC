@@ -18,7 +18,6 @@ const AD_FIXTURES = [
   { id: 2, heading: "Fixture banner B", href: "https://example.test/b", imageUri: "https://example.test/b.jpg" },
 ];
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 const PHONES = [320, 360, 375, 390, 430];
 const WIDE = [768, 1024, 1280];

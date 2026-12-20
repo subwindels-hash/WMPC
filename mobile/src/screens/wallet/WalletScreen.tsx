@@ -420,7 +420,7 @@ export function WalletScreen({ navigation }: Props) {
           ListFooterComponent={
             transactions.loadingMore ? (
               <InlineSpinner label="Loading more" />
-            ) : null
+            ) : undefined
           }
         />
       )}

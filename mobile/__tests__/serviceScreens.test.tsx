@@ -6,7 +6,6 @@ import { Provider } from "react-redux";
 import { store } from "../src/store";
 import { SERVICE_CATEGORIES } from "../src/constants/serviceCategories";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 jest.mock("../src/services/serviceListing.service", () => {
   const actual = jest.requireActual("../src/services/serviceListing.service");
@@ -148,8 +147,11 @@ describe("post a service", () => {
       (node) => node.props?.accessibilityLabel === undefined && node.props?.onPress && node.props?.loading === false,
     );
     expect(publish).toBeTruthy();
-    act(() => publish.props.onPress());
     await act(async () => {
+      const result = publish.props.onPress() as unknown;
+      if (result && typeof (result as Promise<void>).then === "function") {
+        await (result as Promise<void>);
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
 

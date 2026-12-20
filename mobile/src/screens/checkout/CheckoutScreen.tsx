@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -142,7 +143,7 @@ const GATEWAYS: {
 
 export function CheckoutScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const dispatch = useAppDispatch();
   const toast = useToast();
   const items = useAppSelector((s) => s.cart.items);

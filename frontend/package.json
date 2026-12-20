@@ -1,7 +1,7 @@
 {
   "name": "wmpc-frontend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community — Frontend",
+  "description": "WINDELS MarketPlace Community \u2014 Frontend",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -66,6 +66,10 @@
   },
   "overrides": {
     "sharp": "^0.35.4",
-    "postcss": "^8.5.26"
+    "postcss": "^8.5.26",
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.23.4",
+    "vite": "^8.4.4",
+    "engine.io-client": "^6.6.9"
   }
 }

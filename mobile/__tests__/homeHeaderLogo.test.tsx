@@ -7,7 +7,6 @@ import { Provider } from "react-redux";
 import { store } from "../src/store";
 import { HomeHeader } from "../src/components/home/HomeHeader";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));

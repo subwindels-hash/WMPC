@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -216,7 +217,7 @@ export function ChatScreen({ navigation, route }: ChatProps) {
   const [local, setLocal] = useState<
     { id: number; sender_id: number; content: string; created_at: string }[]
   >([]);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const { data, loading, error, reload, refresh } = useAsync(
     () => getConversationMessages(route.params.conversationId),
     [route.params.conversationId],

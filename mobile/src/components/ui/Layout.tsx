@@ -9,6 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Loading } from "./Loading";
@@ -355,7 +356,7 @@ export function Badge({
 
 /** Pull-to-refresh scroll container used by long content screens. */
 export const RefreshScrollView = React.forwardRef<
-  ScrollView,
+  ScrollViewInstance,
   ScrollViewProps & {
     refreshing: boolean;
     onRefresh: () => void;

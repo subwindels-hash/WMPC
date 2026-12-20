@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { AppHeader, Panel, Screen, SectionHeader } from "../../components/ui/Layout";
@@ -66,7 +67,7 @@ interface Calendar {
 
 export function ServiceListingScreen({ navigation, route }: Props) {
   const toast = useToast();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const id = route.params.id;
   const [listing, setListing] = useState<Listing | null>(null);
   const [calendar, setCalendar] = useState<Calendar | null>(null);

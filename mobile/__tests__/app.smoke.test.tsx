@@ -2,7 +2,6 @@ import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { AccessibilityInfo } from "react-native";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 function labelsOf(node: unknown, out: string[] = []): string[] {
   if (!node || typeof node !== "object") return out;

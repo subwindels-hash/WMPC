@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AppHeader, Panel, Screen, SectionHeader } from "../../components/ui/Layout";
@@ -68,7 +69,7 @@ function listingMarket(listing: ServiceListing): string | null {
  * posted into it, and the entry point for posting a new service.
  */
 export function ServiceCategoryScreen({ navigation, route }: Props) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const slug = route.params?.slug;
   const category = getServiceCategory(slug);
   const detectedCountry = useDetectedCountry();

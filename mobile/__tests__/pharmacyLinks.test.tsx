@@ -5,7 +5,6 @@ import { openPath } from "../src/navigation/linkRouter";
 import { InfoScreen } from "../src/screens/content/InfoScreen";
 import { MENU_GROUPS } from "../src/lib/menuGroups";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 /**
  * The pharmacy vertical has no clinical screens in the app, and it must never

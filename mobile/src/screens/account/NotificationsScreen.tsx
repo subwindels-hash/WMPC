@@ -247,7 +247,7 @@ export function NotificationsScreen({ navigation }: Props) {
             />
           }
           ListFooterComponent={
-            list.loadingMore ? <InlineSpinner label="Loading more" /> : null
+            list.loadingMore ? <InlineSpinner label="Loading more" /> : undefined
           }
         />
       )}

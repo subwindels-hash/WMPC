@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Video, ResizeMode } from "expo-av";
+import { useVideoPlayer, VideoView } from "expo-video";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -152,6 +152,37 @@ export function LiveScreen({ navigation }: ListProps) {
   );
 }
 
+function LiveVideoPlayer({
+  source,
+  shouldPlay,
+  onError,
+}: {
+  source: string;
+  shouldPlay: boolean;
+  onError: () => void;
+}) {
+  const player = useVideoPlayer({ uri: source }, (instance) => {
+    instance.loop = false;
+    if (shouldPlay) instance.play();
+  });
+
+  useEffect(() => {
+    const subscription = player.addListener("statusChange", ({ status }) => {
+      if (status === "error") onError();
+    });
+    return () => subscription.remove();
+  }, [player, onError]);
+
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      nativeControls
+      contentFit="contain"
+    />
+  );
+}
+
 export function LivePlayerScreen({ navigation, route }: PlayerProps) {
   const { id } = route.params;
   const toast = useToast();
@@ -159,7 +190,6 @@ export function LivePlayerScreen({ navigation, route }: PlayerProps) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
-  const videoRef = useRef<Video>(null);
 
   const stream = useAsync(() => getLiveStream(id), [id]);
   const chat = useAsync(() => getLiveChat(id), [id]);
@@ -215,6 +245,7 @@ export function LivePlayerScreen({ navigation, route }: PlayerProps) {
 
   const data = stream.data;
   const source = data.hls_url ?? data.playback_url;
+  const shouldPlay = data.status === "LIVE";
 
   return (
     <KeyboardAvoidingView
@@ -237,14 +268,9 @@ export function LivePlayerScreen({ navigation, route }: PlayerProps) {
         >
           <View style={styles.player}>
             {source ? (
-              <Video
-                ref={videoRef}
-                source={{ uri: source }}
-                style={StyleSheet.absoluteFill}
-                useNativeControls
-                resizeMode={ResizeMode.CONTAIN}
-                shouldPlay={data.status === "LIVE"}
-                isLooping={false}
+              <LiveVideoPlayer
+                source={source}
+                shouldPlay={shouldPlay}
                 onError={() =>
                   toast.info(
                     "The stream could not be played — it may have ended.",
@@ -399,7 +425,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   thumbOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: "rgba(19,26,34,0.25)",
   },
   statusPill: {

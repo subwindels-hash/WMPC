@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -110,7 +111,7 @@ type SectionNode = {
 
 export function HomeScreen() {
   const navigation = useNavigation<RootNav>();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
   const { width: windowWidth } = useWindowDimensions();

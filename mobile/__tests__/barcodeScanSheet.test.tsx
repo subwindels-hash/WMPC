@@ -43,7 +43,6 @@ jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: (...args: unknown[]) => mockLaunchLibrary(...args),
 }));
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 // Imported below the `jest.mock` calls on purpose: babel-jest hoists the mocks,
 // and this ordering keeps the module registry deterministic for the reader.

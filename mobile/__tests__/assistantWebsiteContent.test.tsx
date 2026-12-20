@@ -1,6 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { Text, Pressable } from "react-native";
+import { Text } from "react-native";
 import api from "../src/api/client";
 import * as storage from "../src/api/storage";
 import {
@@ -11,7 +11,6 @@ import {
 import { AssistantScreen } from "../src/screens/assistant/AssistantScreen";
 import { ToastProvider } from "../src/components/feedback/Toast";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 describe("Mobile assistant website content discovery & canonical route mapping", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -189,9 +188,15 @@ describe("Mobile assistant website content discovery & canonical route mapping",
     expect(renderedText).toContain("Blog Post");
     expect(renderedText).not.toContain("Internal Admin Endpoint");
 
+    // RN 0.88 memoizes Pressable, so `findAllByType(Pressable)` no longer
+    // traverses it in react-test-renderer 19 — locate the labelled press target
+    // by props, which is what the shopper's assistive technology sees too.
     const openCardBtn = tree.root
-      .findAllByType(Pressable)
-      .find((node) => node.props.accessibilityLabel === "Open How to Verify Vendors Before Checkout");
+      .findAll(
+        (node) =>
+          node.props?.accessibilityLabel === "Open How to Verify Vendors Before Checkout" &&
+          typeof node.props?.onPress === "function",
+      )[0];
     expect(openCardBtn).toBeDefined();
 
     await act(async () => {

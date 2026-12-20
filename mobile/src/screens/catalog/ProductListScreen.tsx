@@ -265,7 +265,7 @@ export function ProductListScreen({ navigation, route }: Props) {
                     onPress={list.loadMore}
                   />
                 </View>
-              ) : null}
+              ) : undefined}
               <ScreenFooter
                 navigation={navigation}
                 onBackToTop={() =>

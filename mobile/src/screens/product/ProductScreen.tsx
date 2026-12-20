@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -67,7 +68,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Product">;
 export function ProductScreen({ navigation, route }: Props) {
   const { id } = route.params;
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const dispatch = useAppDispatch();
   const toast = useToast();
   const guard = useAuthGuard();

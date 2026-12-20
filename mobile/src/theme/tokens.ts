@@ -168,9 +168,9 @@ export const chromeGradient = ["#232F3E", "#131A22"] as const;
 export type PromoFinishKey = "diamond" | "silver" | "gold";
 
 export type GradientSpec = {
-  colors: readonly string[];
+  colors: [string, string, ...string[]];
   /** Stop offsets, 0–1. Must match `colors.length` when present. */
-  locations?: readonly number[];
+  locations?: readonly [number, number, ...number[]];
   start: { x: number; y: number };
   end: { x: number; y: number };
 };

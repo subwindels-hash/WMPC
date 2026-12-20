@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   /** Full-width layer holding the centred mark. */
   logoLayer: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0,
     alignItems: "center",
     justifyContent: "center",
   },

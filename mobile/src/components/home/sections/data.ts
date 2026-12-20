@@ -1,4 +1,3 @@
-import type { ImageSourcePropType } from "react-native";
 import type { Ionicons } from "@expo/vector-icons";
 import type { PromoFinishKey } from "../../../theme/tokens";
 
@@ -184,7 +183,7 @@ export const PROMO_CARDS: PromoCard[] = [
 
 export type ShowcaseTile = {
   title: string;
-  image: ImageSourcePropType;
+  image: number;
   /** Search phrase the tile opens. */
   query: string;
 };
@@ -334,7 +333,7 @@ export const TRUST_ITEMS: TrustItem[] = [
 // source returns active banners. There is no placeholder copy.
 
 /** Fallback hero artwork (web `DEFAULT_SLIDES` images). */
-export const HERO_IMAGES: ImageSourcePropType[] = [
+export const HERO_IMAGES: number[] = [
   require("../../../../assets/home/hero/marketplace-hero-purple.jpg"),
   require("../../../../assets/home/hero/marketplace-hero-new.jpg"),
   require("../../../../assets/home/hero/marketplace-hero-live.jpg"),

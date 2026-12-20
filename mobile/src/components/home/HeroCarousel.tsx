@@ -8,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { Homepage } from "../../services/catalog.service";
@@ -111,7 +112,7 @@ export function HeroCarousel({
 }) {
   const { width } = useWindowDimensions();
   const cardWidth = width - spacing.md * 2;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const data = useMemo(
     () => (slides.length ? slides : FALLBACK_SLIDES),

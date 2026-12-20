@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community — Backend API",
+  "description": "WINDELS MarketPlace Community \u2014 Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -159,6 +159,14 @@
     "schema": "prisma"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.0"
+    "deepmerge-ts": "^8.0.0",
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.23.4",
+    "vite": "^8.4.4",
+    "engine.io": "^6.6.13",
+    "engine.io-client": "^6.6.9",
+    "socket.io-adapter": "^2.5.9",
+    "effect": "^3.22.6",
+    "unzipper": "^0.12.5"
   }
 }

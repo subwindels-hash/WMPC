@@ -4,7 +4,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 
-jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 jest.mock("../src/api/client", () => ({
   __esModule: true,
   default: {},

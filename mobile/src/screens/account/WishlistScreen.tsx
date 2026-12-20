@@ -174,7 +174,7 @@ export function WishlistScreen({ navigation }: Props) {
               }
             />
           }
-          ListFooterComponent={loading ? <InlineSpinner /> : null}
+          ListFooterComponent={loading ? <InlineSpinner /> : undefined}
         />
       )}
     </Screen>

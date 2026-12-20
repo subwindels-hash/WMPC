@@ -384,15 +384,15 @@ Evidence: Seed output: `77 entries, 77 added, 0 skipped`. Two-tenant test 11 upd
 
 | Field | Value |
 |-------|-------|
-| Status | IN PROGRESS (backend/frontend clean; mobile: 6 high remain, exception-registered) |
+| Status | ✅ COMPLETE (2026-12-20) — all three workspaces audit 0 high / 0 critical with **zero registered exceptions**; only moderate/low warnings remain (warn-only per gate policy) |
 | Owner | Engineering / Security |
-| Dependency | Expo SDK 51 → 55+ upgrade (mobile release validation, Phase 14) |
-| Required Action | Complete the Expo/React Native major upgrade; remove the `image-size` exceptions; re-audit |
-| Evidence Required | `npm audit` outputs, gate logs, override verification (builds/tests) |
-| Date Completed | — |
-| Validation Result | ✅ 2026-08-20 remediation pass: backend 4 high → 0 (`deepmerge-ts` override ^8.0.1 verified: Prisma WASM generation, baseline check, typecheck, lint, 2305+ tests all pass). Frontend 9 high → 0 (Next.js 14.2.35 → 15.5.23 security upgrade; `postcss` ^8.5.26 + `sharp` ^0.35.3 overrides; `next lint` → `eslint src/`; async `params` migration in `docs/[slug]`; sitemap fetch now bounded by `AbortSignal.timeout(10s)` — build previously hung 3×60s; production build verified: 284 static routes, First Load JS 102 kB). Mobile 39 (26 high + 1 critical) → 30 (6 high) via overrides (`postcss`, `send`, `turbo-stream`, `@xmldom/xmldom`, `tar` → 7.5.22); mobile lint/typecheck/jest (12/12) + `expo config` verified with overrides. Remaining 6 high are `image-size` (unmaintained, no patched release) — registered in `scripts/ci/audit-exceptions.json` (owner, remediation plan, expiry 2026-11-30). |
+| Dependency | Expo SDK 51 → 58 upgrade (Phase 14 dependency remediation) — landed 2026-12-20: `expo ~58.1.4`, React 19.3.0, React Native 0.88.2, `jest-expo ~58.0.17` |
+| Required Action | ✅ Done: Expo/React Native major upgrade completed; the `image-size` exceptions removed (the package is gone from the Metro chain); re-audit green. Freshly published backend/frontend advisories (2026-12) also cleared via the repo's override technique |
+| Evidence Required | `npm audit` outputs, gate logs, override verification (builds/tests) — all collected 2026-12-20 |
+| Date Completed | 2026-12-20 |
+| Validation Result | ✅ 2026-12-20 remediation: mobile Expo SDK 51 → 58.1.4 (React 18.2 → 19.3, RN 0.74.5 → 0.88.2) removes `image-size@1.2.1` from `react-native → community-cli-plugin → metro` entirely; `expo-av` → `expo-video`, `expo-barcode-scanner` → `expo-camera` (scanner seam contract preserved), unused `react-native-reanimated` dropped. Mobile verified: `tsc` clean · `lint` 0 errors · `expo export` android+ios · `jest` 40 suites / 303 tests. Backend/frontend fresh 2026-12 advisories (cross-spawn, ws, vite, engine.io(-client), socket.io-adapter, effect, unzipper → exceljs) cleared by overrides (`cross-spawn ^7.1.2`, `ws ^8.23.4`, `vite ^8.4.4`, `engine.io ^6.6.13`, `engine.io-client ^6.6.9`, `socket.io-adapter ^2.5.9`, `effect ^3.22.6`, `unzipper ^0.12.5`); backend vitest + frontend `tsc` re-verified after the override install. `node ../scripts/ci/audit-gate.mjs`: mobile/backend/frontend all `AUDIT GATE PASSED` with `scripts/ci/audit-exceptions.json` empty |
 | Sign-off Authority | Engineering lead + Security lead |
-| Blocking Issue | ⛔ `image-size` has no patched version anywhere; remediation = Expo SDK upgrade, tracked in Phase 14. |
+| Blocking Issue | None for the dependency debt. Outstanding (tracked under mobile release validation): device/emulator builds of the SDK 58 tree (no device in the sandbox), and React-Compiler lint diagnostics remain as visible warnings (`react-hooks/refs`, `set-state-in-effect`, `purity`, `preserve-manual-memoization` calibrated to warn in `mobile/.eslintrc.js`) |
 
 Audit gate tooling: `scripts/ci/audit-gate.mjs` + `scripts/ci/audit-exceptions.json` — high/critical advisories without a reviewed, time-boxed exception fail the gate; expired or stale exceptions fail the gate; moderate/low warn. Verified locally: backend PASS (0 vulns), frontend PASS (0 vulns), mobile PASS (6 registered + 24 moderate warnings). Negative tests verified (stale exception → FAIL).
 
