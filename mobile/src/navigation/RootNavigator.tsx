@@ -100,6 +100,10 @@ import {
   ForumTopicScreen,
   InstallmentsScreen,
 } from "../screens/content/ParityScreens";
+import { ServiceMarketplaceScreen } from "../screens/content/ServiceMarketplaceScreen";
+import { VoiceConciergeScreen } from "../screens/content/VoiceConciergeScreen";
+import { BotCheckoutScreen } from "../screens/content/BotCheckoutScreen";
+import { CommunityScreen } from "../screens/content/CommunityScreen";
 import { registerExpoPushNotifications } from "../services/pushNotifications.service";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
@@ -233,6 +237,17 @@ const linking: LinkingOptions<RootStackParamList> = {
       Installments: "installments",
       Forum: "forum",
       ForumTopic: { path: "forum/:topicId", parse: { topicId: Number } },
+      ServiceMarketplace: "services",
+      VoiceConcierge: "services/voice",
+      BotCheckout: {
+        path: "checkout/:channel",
+        parse: {
+          channel: (v: string) => (v === "wa" ? ("wa" as const) : ("tg" as const)),
+          amount: (v: string) => Number(v),
+          exp: (v: string) => Number(v),
+        },
+      },
+      Community: { path: "communities/:id", parse: { id: Number } },
       RecentlyViewed: "recently-viewed",
       Recommendations: "recommendations",
       VendorWorkspace: "vendor",
@@ -665,6 +680,10 @@ export function RootNavigator() {
         <RootStack.Screen name="Installments" component={InstallmentsScreen} />
         <RootStack.Screen name="Forum" component={ForumScreen} />
         <RootStack.Screen name="ForumTopic" component={ForumTopicScreen} />
+        <RootStack.Screen name="ServiceMarketplace" component={ServiceMarketplaceScreen} />
+        <RootStack.Screen name="VoiceConcierge" component={VoiceConciergeScreen} />
+        <RootStack.Screen name="BotCheckout" component={BotCheckoutScreen} />
+        <RootStack.Screen name="Community" component={CommunityScreen} />
         <RootStack.Screen name="GiftCards" component={GiftCardsScreen} />
         <RootStack.Screen
           name="GiftCardDetail"

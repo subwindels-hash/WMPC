@@ -80,6 +80,20 @@ export type RootStackParamList = {
   Installments: undefined;
   Forum: undefined;
   ForumTopic: { topicId: number; title?: string };
+  /** Service marketplace checkout (/services parity). */
+  ServiceMarketplace: undefined;
+  /** Voice concierge WebRTC dialer (/services/voice parity). */
+  VoiceConcierge: undefined;
+  /** Telegram/WhatsApp bot checkout resume (/checkout/tg, /checkout/wa parity). */
+  BotCheckout: {
+    channel: "tg" | "wa";
+    channelId: string;
+    amount: number | string;
+    currency: string;
+    exp: number | string;
+  };
+  /** Community detail (/communities/:id parity). */
+  Community: { id: number };
   RecentlyViewed: undefined;
   Recommendations: undefined;
 

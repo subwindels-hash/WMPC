@@ -204,3 +204,121 @@ export async function createForumTopic(input: {
 export async function createForumPost(topicId: number, body: string): Promise<ForumPost> {
   return unwrap<ForumPost>(await api.post(`/forum/topics/${topicId}/posts`, { body }));
 }
+
+// ---- Voice concierge (/services/voice, session 35 WebRTC dialer) ----
+// REST lifecycle is the contract's spine; the SDP/ICE relay doubles as the
+// socket-free fallback (the socket path lives in lib/voiceSignaling.ts).
+
+export interface VoiceCallLog {
+  id: number;
+  caller_id: number;
+  callee_id: number;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface VoiceCallSignal {
+  callId: number;
+  description?: unknown;
+  candidate?: unknown;
+  from?: number;
+}
+
+export async function listVoiceCalls(): Promise<VoiceCallLog[]> {
+  const res = await api.get("/voice/calls");
+  const data = unwrap<VoiceCallLog[] | { items?: VoiceCallLog[] }>(res);
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.items)) return data.items;
+  return [];
+}
+
+export async function initiateVoiceCall(calleeUserId: number): Promise<VoiceCallLog> {
+  return unwrap<VoiceCallLog>(await api.post("/voice/calls", { calleeUserId }));
+}
+
+export async function acceptVoiceCall(callId: number) {
+  return unwrap<unknown>(await api.post(`/voice/calls/${callId}/accept`));
+}
+
+export async function rejectVoiceCall(callId: number) {
+  return unwrap<unknown>(await api.post(`/voice/calls/${callId}/reject`));
+}
+
+export async function endVoiceCall(callId: number) {
+  return unwrap<unknown>(await api.post(`/voice/calls/${callId}/end`));
+}
+
+/** Relay SDP offer/answer or an ICE candidate to the peer (REST fallback). */
+export async function relayVoiceSignal(
+  callId: number,
+  kind: "offer" | "answer" | "ice",
+  payload?: Record<string, unknown>,
+) {
+  const body =
+    payload === undefined
+      ? {}
+      : kind === "ice"
+        ? { candidate: payload }
+        : { description: payload };
+  return unwrap<unknown>(await api.post(`/voice/calls/${callId}/${kind}`, body));
+}
+
+// ---- Communities (/communities/:id) ----
+
+export interface CommunityMember {
+  user_id: number;
+  role: string;
+}
+
+export interface CommunityPost {
+  id: number;
+  author_id: number;
+  body: string;
+  created_at: string;
+  is_pinned?: boolean;
+}
+
+export async function getCommunityMembers(communityId: number): Promise<CommunityMember[]> {
+  const res = await api.get(`/communities/${communityId}/members`);
+  const data = unwrap<CommunityMember[] | { items?: CommunityMember[] }>(res);
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.items)) return data.items;
+  return [];
+}
+
+export async function getCommunityPosts(communityId: number): Promise<CommunityPost[]> {
+  const res = await api.get(`/communities/${communityId}/posts`);
+  const data = unwrap<CommunityPost[] | { items?: CommunityPost[] }>(res);
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.items)) return data.items;
+  return [];
+}
+
+export async function joinCommunity(communityId: number) {
+  return unwrap<unknown>(await api.post(`/communities/${communityId}/join`));
+}
+
+export async function createCommunityPost(communityId: number, body: string): Promise<CommunityPost> {
+  return unwrap<CommunityPost>(await api.post(`/communities/${communityId}/posts`, { body }));
+}
+
+// ---- Telegram / WhatsApp checkout (/checkout/tg, /checkout/wa) ----
+// The bot creates the order(s) in the chat and hands the customer a 15-minute
+// payment link; this resume call completes that checkout on the WMPC account
+// linked to the channel identity (same endpoint the web pages use).
+
+export type BotCheckoutChannel = "tg" | "wa";
+
+export interface BotCheckoutResult {
+  [key: string]: unknown;
+}
+
+export async function resumeBotCheckout(
+  channel: BotCheckoutChannel,
+  channelId: string,
+): Promise<BotCheckoutResult> {
+  const endpoint = channel === "wa" ? "/whatsapp/checkout/resume" : "/telegram/checkout/resume";
+  const body = channel === "wa" ? { waId: channelId } : { telegramUserId: channelId };
+  return unwrap<BotCheckoutResult>(await api.post(endpoint, body));
+}

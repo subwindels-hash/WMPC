@@ -116,3 +116,60 @@ export function productLabel(
   const product = entry.config?.products?.find((item) => item.code === code);
   return product?.label ?? code;
 }
+
+// ---- Service marketplace checkout (parity with /services on web) ----
+
+export interface ServiceOrderRecord {
+  id: number;
+  status?: string;
+  service_type?: string;
+  serviceType?: string;
+  label?: string;
+  charge_amount?: number;
+  chargeAmount?: number;
+  currency?: string;
+  created_at?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}
+
+/** My service orders (the fulfilment list under the marketplace). */
+export async function listMyServiceOrders(): Promise<ServiceOrderRecord[]> {
+  const data = await getData<ServiceOrderRecord[] | { items?: ServiceOrderRecord[] }>("/ng/orders");
+  return Array.isArray(data) ? data : (data?.items ?? []);
+}
+
+/** Gateway-funded checkout (card/bank) instead of an instant wallet purchase. */
+export async function gatewayCheckoutService(
+  input: {
+    catalogId?: number;
+    serviceType: string;
+    productCode?: string;
+    destination: string;
+    amount?: number;
+    units?: string;
+    metadata?: Record<string, unknown>;
+  },
+  idempotencyKey: string,
+): Promise<PurchaseResult> {
+  return postData<PurchaseResult>(
+    "/ng/services/gateway-checkout",
+    { ...input, paymentMethod: "GATEWAY" },
+    { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+}
+
+/** Ask the provider for the live status of an order. */
+export async function pollServiceOrder(orderId: number): Promise<unknown> {
+  return postData<unknown>(`/ng/orders/${orderId}/poll`);
+}
+
+/** Check a pending gateway payment and continue fulfilment if settled. */
+export async function confirmServiceOrderPayment(orderId: number): Promise<unknown> {
+  return postData<unknown>(`/ng/orders/${orderId}/payment/confirm`);
+}
+
+/** Resume fulfilment of an order whose payment already settled. */
+export async function resumeServiceOrderFulfilment(orderId: number): Promise<unknown> {
+  return postData<unknown>(`/ng/orders/${orderId}/payment/resume`);
+}

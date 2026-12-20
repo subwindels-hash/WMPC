@@ -1,6 +1,6 @@
 # WMPC Mobile — Web Parity Audit
 
-Audit of all 240 Next.js routes in `frontend/src/app` against the Expo app in `mobile/`. The route list was generated from the live `app/**/page.tsx` tree; every mobile route named here is registered in `mobile/src/navigation/types.ts` and `RootNavigator.tsx` and typechecks against its screen.
+Audit of the Next.js route tree in `frontend/src/app` against the Expo app in `mobile/`. The route list was generated from the live `app/**/page.tsx` tree; every mobile route named here is registered in `mobile/src/navigation/types.ts` and `RootNavigator.tsx` and typechecks against its screen.
 
 ## Legend
 
@@ -12,7 +12,7 @@ Audit of all 240 Next.js routes in `frontend/src/app` against the Expo app in `m
 
 Verification is what was actually executed for this build: `tsc` strict typecheck, `lint` ESLint, `bundle` `expo export` for Android and iOS, `jest` unit tests. No emulator/device was available, so no screen was visually verified on hardware.
 
-## ✅ In app — 89 routes
+## ✅ In app — 94 routes
 
 | Web route | Mobile route | Design | Function | Permissions | Verification | Gap / notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,6 +30,9 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/cart` | Tabs › Cart | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Cart tab (vendor groups, options, stock clamps) |
 | `/categories` | Tabs › Categories | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Categories tab (tree from /products/categories) |
 | `/checkout` | Checkout | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Checkout (address, coupon, wallet/gateway, per-vendor orders) |
+| `/checkout/tg` | BotCheckout(tg) | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Telegram bot checkout resume (link params + wallet pay) |
+| `/checkout/wa` | BotCheckout(wa) | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | WhatsApp bot checkout resume (link params + wallet pay) |
+| `/communities/[id]` | Community | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Community members, posts, join & create post |
 | `/contact` | Info(contact) | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Info → Contact |
 | `/courses/[id]` | CoursePlayer | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Course chapters, enrollment & lesson completion |
 | `/control-admin/login` | AdminLogin | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Admin sign-in (separate portal) |
@@ -80,6 +83,8 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/search` | Tabs › Search | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Search tab (text, image, voice entry, history, trending) |
 | `/security` | Security | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Security: password, devices, 2FA |
 | `/sell` | Register(VENDOR) | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Register (vendor flow) |
+| `/services` | ServiceMarketplace | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Service marketplace checkout (quote, wallet/gateway, order poll/confirm/resume) |
+| `/services/voice` | VoiceConcierge | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Voice concierge WebRTC dialer (call lifecycle + signaling) |
 | `/shipping` | Info(shipping) | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Info → Shipping |
 | `/store` | StoreList | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Vendor directory |
 | `/stores/[vendorId]` | VendorStore | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Vendor storefront |
@@ -130,7 +135,7 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/vendor/live` | — | Tokens/brand applied | Partial | Stack gate + API | tsc · lint · bundle | Live shows can be created from Store settings; no stream studio |
 | `/wishlist/shared/[token]` | — | Tokens/brand applied | Partial | Backend-enforced | tsc · lint · bundle | Shared-list viewer is web only |
 
-## ⬜ Web only — 133 routes
+## ⬜ Web only — 128 routes
 
 | Web route | Mobile route | Design | Function | Permissions | Verification | Gap / notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -151,14 +156,11 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/business-rules` | — | — | — | — | route inventory | Ops console |
 | `/calendar` | — | — | — | — | route inventory | Ops console |
 | `/certifications` | — | — | — | — | route inventory | Ops console |
-| `/checkout/tg` | — | — | — | — | route inventory | Telegram checkout |
-| `/checkout/wa` | — | — | — | — | route inventory | WhatsApp checkout |
 | `/cms` | — | — | — | — | route inventory | CMS console |
 | `/collaboration` | — | — | — | — | route inventory | Ops console |
 | `/command-center` | — | — | — | — | route inventory | Ops console |
 | `/commerce-engine` | — | — | — | — | route inventory | Commerce engine console |
 | `/commissions` | — | — | — | — | route inventory | Commission console |
-| `/communities/[id]` | — | — | — | — | route inventory | Communities are web only |
 | `/community-platform` | — | — | — | — | route inventory | Community platform is web only |
 | `/consent-center` | — | — | — | — | route inventory | Compliance console |
 | `/content-intelligence` | — | — | — | — | route inventory | AI content console |
@@ -251,9 +253,7 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/revenue-guardian` | — | — | — | — | route inventory | Finance console |
 | `/search-intelligence` | — | — | — | — | route inventory | Search console |
 | `/secrets` | — | — | — | — | route inventory | Secrets console |
-| `/services` | — | — | — | — | route inventory | Service marketplace checkout is web only |
 | `/services/flights` | `FlightBookings` | `ParityScreens.tsx` | `/flights/orders` | Full | Native flight search & booking management screen |
-| `/services/voice` | — | — | — | — | route inventory | Voice concierge is web only |
 | `/simulation` | — | — | — | — | route inventory | Ops console |
 | `/smm` | — | — | — | — | route inventory | Social console |
 | `/supply-chain` | — | — | — | — | route inventory | Supply-chain console |
@@ -270,8 +270,8 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 
 ## Coverage summary
 
-- 84 routes have a native equivalent (35% of the web surface).
+- 94 routes have a native equivalent (39% of the audited surface).
 - 19 routes are partially covered on mobile.
-- 137 routes are web-only (desktop consoles, enterprise/marketing pages, Telegram/WhatsApp channels).
+- 128 routes are web-only (desktop consoles and enterprise/marketing pages; the Telegram/WhatsApp bots run in their chats).
 
-Customer marketplace, account, checkout, vendor operations, delivery and the marketplace-admin areas have native coverage (including post-purchase self-service order cancellation, delivery confirmation & escrow release, server-verified Buy Again, public Product Q&A, back-in-stock & price-drop wishlist alerts, review photo galleries, Expo Push registration, Subscription Plans, Live Shopping, Flight Bookings, Pharmacy Hub, and Loyalty & Rewards). The remaining web surface is deliberately desktop: enterprise consoles (`/erp`, `/b2b`, `/iam`, `/data-*`), the CMS/page builder and analytics consoles that only work on a large screen.
+Customer marketplace, account, checkout, vendor operations, delivery and the marketplace-admin areas have native coverage (including post-purchase self-service order cancellation, delivery confirmation & escrow release, server-verified Buy Again, public Product Q&A, back-in-stock & price-drop wishlist alerts, review photo galleries, Expo Push registration, Subscription Plans, Live Shopping, Flight Bookings, Pharmacy Hub, Loyalty & Rewards, Voice Concierge, Service Marketplace checkout, Telegram/WhatsApp bot checkout resume, and Communities). The remaining web surface is deliberately desktop: enterprise consoles (`/erp`, `/b2b`, `/iam`, `/data-*`), the CMS/page builder and analytics consoles that only work on a large screen.
