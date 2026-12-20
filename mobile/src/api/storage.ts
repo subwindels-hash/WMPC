@@ -57,6 +57,9 @@ export async function setTokens(
 export async function clearTokens(): Promise<void> {
   await secureDelete(TOKEN_KEY);
   await secureDelete(REFRESH_TOKEN_KEY);
+  // Discard checkout PII on sign-out and failed refresh. Never clear the
+  // checkout retry key here: doing so could duplicate a partially paid cart.
+  await clearCheckoutAddress();
 }
 
 export async function getTenantId(): Promise<string | null> {
@@ -115,11 +118,16 @@ export interface StoredCheckoutKey {
 export async function loadCheckoutKey(): Promise<StoredCheckoutKey | null> {
   try {
     const raw = await AsyncStorage.getItem(CHECKOUT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredCheckoutKey;
-    return parsed && typeof parsed.key === "string" ? parsed : null;
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") throw new Error("Invalid checkout state");
+    const { key, signature } = parsed as Partial<StoredCheckoutKey>;
+    if (typeof key !== "string" || key.length < 8 || typeof signature !== "string" || !signature) {
+      throw new Error("Invalid checkout state");
+    }
+    return { key, signature };
   } catch {
-    return null;
+    throw new Error("Checkout retry state is unavailable. Review your order history before retrying or contact support.");
   }
 }
 
@@ -127,7 +135,7 @@ export async function saveCheckoutKey(value: StoredCheckoutKey): Promise<void> {
   try {
     await AsyncStorage.setItem(CHECKOUT_KEY, JSON.stringify(value));
   } catch {
-    /* storage unavailable — the server idempotency column still guards us */
+    throw new Error("Checkout retry state could not be saved. Review your order history before retrying or contact support.");
   }
 }
 
@@ -226,9 +234,10 @@ export async function clearRecentlyViewed(): Promise<void> {
   }
 }
 
-/* ---- Checkout address (mobile convenience cache only) ---- */
+/* ---- Checkout address (best-effort private device cache) ---- */
 
-const CHECKOUT_ADDRESS_KEY = "wmpc:checkoutAddress";
+const LEGACY_CHECKOUT_ADDRESS_KEY = "wmpc:checkoutAddress";
+const PRIVATE_CHECKOUT_ADDRESS_KEY = "wmpc.checkoutAddress.v2";
 
 export interface CachedCheckoutAddress {
   fullName: string;
@@ -239,12 +248,28 @@ export interface CachedCheckoutAddress {
   phone: string;
 }
 
-export async function loadCheckoutAddress(): Promise<CachedCheckoutAddress | null> {
+interface StoredCheckoutAddress {
+  userId: number;
+  tenantId: string | null;
+  address: CachedCheckoutAddress;
+}
+
+// Do not migrate the old address: it has no owner or tenant attribution.
+async function discardLegacyCheckoutAddress(): Promise<void> {
+  try { await AsyncStorage.removeItem(LEGACY_CHECKOUT_ADDRESS_KEY); } catch { /* never read it */ }
+}
+
+export async function loadCheckoutAddress(userId: number | null | undefined): Promise<CachedCheckoutAddress | null> {
+  await discardLegacyCheckoutAddress();
+  if (!Number.isSafeInteger(userId) || !userId || userId < 1) return null;
   try {
-    const raw = await AsyncStorage.getItem(CHECKOUT_ADDRESS_KEY);
+    const tenantId = await getTenantId();
+    // SecureStore only: never fall back to plaintext storage for PII.
+    const raw = await SecureStore.getItemAsync(PRIVATE_CHECKOUT_ADDRESS_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedCheckoutAddress;
-    return parsed && typeof parsed.address === "string" ? parsed : null;
+    const stored = JSON.parse(raw) as StoredCheckoutAddress;
+    if (stored.userId !== userId || stored.tenantId !== tenantId || typeof stored.address?.address !== "string") return null;
+    return stored.address;
   } catch {
     return null;
   }
@@ -252,20 +277,21 @@ export async function loadCheckoutAddress(): Promise<CachedCheckoutAddress | nul
 
 export async function saveCheckoutAddress(
   value: CachedCheckoutAddress,
+  userId: number | null | undefined,
 ): Promise<void> {
+  await discardLegacyCheckoutAddress();
+  if (!Number.isSafeInteger(userId) || !userId || userId < 1) return;
   try {
-    await AsyncStorage.setItem(CHECKOUT_ADDRESS_KEY, JSON.stringify(value));
+    const tenantId = await getTenantId();
+    await SecureStore.setItemAsync(PRIVATE_CHECKOUT_ADDRESS_KEY, JSON.stringify({ userId, tenantId, address: value }));
   } catch {
-    /* non-fatal: the order still carries the address to the backend */
+    // Private storage unavailable: do not fall back to AsyncStorage.
   }
 }
 
 export async function clearCheckoutAddress(): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(CHECKOUT_ADDRESS_KEY);
-  } catch {
-    /* ignored */
-  }
+  await discardLegacyCheckoutAddress();
+  try { await SecureStore.deleteItemAsync(PRIVATE_CHECKOUT_ADDRESS_KEY); } catch { /* ignored */ }
 }
 
 /* ---- RFQ guest drafts (device-local, mirrors the web B2B RFQ form) ---- */

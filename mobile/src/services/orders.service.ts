@@ -3,8 +3,8 @@
  *
  * The server is the authority on price, stock, coupons, escrow and wallet
  * debits. The app sends cart content + identifiers, mirrors the web checkout
- * (one order per vendor group) and reuses the same idempotency contract so a
- * retry can never charge a customer twice.
+ * (one order per vendor group) and reuses per-order keys. Complete attempt
+ * recovery and duplicate-payment prevention are not yet guaranteed.
  */
 import api, { getData, postData } from "../api/client";
 import {
@@ -156,7 +156,7 @@ export function checkoutSignature(
       const items = group.items
         .map(
           (item) =>
-            `${item.productId}${
+            `${item.productId}${item.options?.variationId != null ? `#v${item.options.variationId}` : ""}${
               item.options
                 ? `[${[item.options.color, item.options.size, item.options.weight].join("|")}]`
                 : ""
@@ -183,11 +183,13 @@ function newCheckoutKey(): string {
   return `CO-${rand}`;
 }
 
-/** Same signature → same key (retry replays); a changed cart gets a new key. */
+/** Retain an existing attempt; never silently replace it for a changed cart. */
 export async function resolveCheckoutKey(signature: string): Promise<string> {
   const stored = await loadCheckoutKey();
-  if (stored && stored.signature === signature && stored.key.length >= 8)
-    return stored.key;
+  if (stored) {
+    if (stored.signature === signature) return stored.key;
+    throw new Error("This checkout differs from a pending attempt. Review your order history before retrying or contact support.");
+  }
   const key = newCheckoutKey();
   await saveCheckoutKey({ signature, key });
   return key;
@@ -225,6 +227,7 @@ export async function placeOrders(input: {
     notes,
     onProgress,
   } = input;
+  if (groups.length === 0) throw new Error("Your cart is empty.");
   const coupon = couponCode?.trim() ?? "";
   const signature = checkoutSignature(groups, coupon, paymentMethod);
   const key = await resolveCheckoutKey(signature);
@@ -255,8 +258,11 @@ export async function placeOrders(input: {
       couponCode: coupon && index === 0 ? coupon : undefined,
       idempotencyKey: groupOrderKey(key, group.vendorId),
     });
-    const order = res.data?.data as Order;
-    if (order) created.push(order);
+    const order = res.data?.data as Order | undefined;
+    if (!order || !Number.isSafeInteger(order.id) || order.id < 1) {
+      throw new Error("The order response was incomplete. Review your order history before retrying or contact support.");
+    }
+    created.push(order);
     onProgress?.(index + 1, groups.length);
   }
 

@@ -416,7 +416,7 @@ function Checkout() {
       router.push(hasLicenses ? '/orders?licenses=1' : '/orders');
     } catch (err: any) {
       if (err?.response?.data?.error?.code === 'REQUOTE_REQUIRED') licenses.refresh();
-      const msg = err?.response?.data?.error?.message;
+      const msg = err?.response?.data?.error?.message || (err instanceof Error ? err.message : undefined);
       if (msg?.includes('SHIPPING_ZONE') || msg?.includes('shipping')) {
         toast.error('One or more items cannot ship to your address (shipping zone).');
       } else {

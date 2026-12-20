@@ -73,6 +73,7 @@ export interface VariantOptions {
 }
 
 export interface SelectedOptions {
+  variationId?: number;
   color?: string;
   size?: string;
   weight?: string;

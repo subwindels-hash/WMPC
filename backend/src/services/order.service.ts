@@ -450,6 +450,7 @@ interface CreateOrderInput {
   items: {
     productId: number;
     licenseRevisionId?: number;
+    variationId?: number;
     acceptedAgreementDigest?: string;
     acceptedTermsDigest?: string;
     licenseAcceptance?: 'PERSONAL_V1';
@@ -541,6 +542,39 @@ interface CreateOrderInput {
   prescriptionRef?: string | null;
 }
 
+// Replay must not change the vendor or route an existing order through a
+// different payment path. This is per-order protection, not an attempt journal.
+function checkOrderReplayRouting(
+  existing: { vendor_id: number; payment_method: string },
+  input: CreateOrderInput,
+): void {
+  if (existing.vendor_id !== input.vendorId || existing.payment_method !== input.paymentMethod) {
+    throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT',
+      'This checkout differs from an existing order. Review your order history before retrying.');
+  }
+}
+
+// Limited legacy replay protection. This compares variation-bearing order
+// lines only; it is NOT a whole-checkout journal and does not protect a new
+// vendor group, a new key, or all other changes to a request.
+function checkVariationReplay(
+  existing: { items: Array<{ product_id: number; variation_id: number | null; quantity: number }> },
+  requested: CreateOrderInput['items'],
+): void {
+  const hasVariation = existing.items.some((item) => item.variation_id != null)
+    || requested.some((item) => item.variationId != null || item.options?.variationId != null);
+  if (!hasVariation) return; // preserve unrelated legacy replays
+  const conflict = () => createError(409, 'IDEMPOTENCY_KEY_CONFLICT',
+    'This checkout differs from an existing order. Review your order history before retrying.');
+  if (requested.some((item) => item.variationId != null && item.options?.variationId != null
+    && item.variationId !== item.options.variationId)) throw conflict();
+  const before = existing.items.map((item) => JSON.stringify([item.product_id, item.variation_id, item.quantity])).sort();
+  const after = requested.map((item) => JSON.stringify([
+    item.productId, item.variationId ?? item.options?.variationId ?? null, item.quantity,
+  ])).sort();
+  if (before.length !== after.length || before.some((line, index) => line !== after[index])) throw conflict();
+}
+
 export async function createOrder(input: CreateOrderInput) {
   // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -554,6 +588,12 @@ export async function createOrder(input: CreateOrderInput) {
   // key is a per-customer secret; a key owned by someone else is a conflict,
   // not a replay, and its order is never serialized back to the caller.
   if (input.idempotencyKey) {
+    // Serialize cooperating order creators for this globally unique key before
+    // checking for a replay. The transaction-scoped PostgreSQL lock is held
+    // until commit/rollback, including when this function reuses an outer tx.
+    // Hash collisions merely serialize unrelated keys; uniqueness remains
+    // enforced by the order's database constraint. This is per-order only.
+    await prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc-order-idempotency'), hashtext(${input.idempotencyKey}))`;
     const existing = await prisma.order.findUnique({
       where: { idempotency_key: input.idempotencyKey },
       include: { items: true, status_history: true },
@@ -562,7 +602,9 @@ export async function createOrder(input: CreateOrderInput) {
       if (existing.customer_id !== input.customerId) {
         throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
       }
+      checkOrderReplayRouting(existing, input);
       await checkLicenseReplay(prisma, existing, input.items, input);
+      checkVariationReplay(existing, input.items);
       return existing;
     }
   }
@@ -999,7 +1041,9 @@ export async function createOrder(input: CreateOrderInput) {
           if (existing.customer_id !== input.customerId) {
             throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
           }
+          checkOrderReplayRouting(existing, input);
           await checkLicenseReplay(prisma, existing, input.items, input);
+          checkVariationReplay(existing, input.items);
           return existing;
         }
       }

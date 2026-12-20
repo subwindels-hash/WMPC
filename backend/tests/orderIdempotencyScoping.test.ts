@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { state, fakePrisma } = vi.hoisted(() => {
   const state: { order: any; walletDebits: number } = { order: null, walletDebits: 0 };
   const fakePrisma = {
+    $executeRaw: vi.fn(async () => 1),
     order: {
       findUnique: vi.fn(async (args: any) => {
         const o = state.order;
@@ -66,6 +67,7 @@ function victimOrder(overrides: Record<string, unknown> = {}) {
     customer_id: VICTIM,
     vendor_id: VENDOR,
     status: 'PENDING',
+    payment_method: 'WALLET',
     total_amount: '125000.00',
     items: [],
     status_history: [],
@@ -114,6 +116,14 @@ describe('order idempotency is scoped to the customer who owns the key', () => {
     const replayed = await createOrder(baseInput({ customerId: VICTIM }) as never);
     expect(replayed.id).toBe(501);
     expect(fakePrisma.order.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a changed vendor or payment method on an existing order', async () => {
+    for (const overrides of [{ vendorId: VENDOR + 1 }, { paymentMethod: 'PAYSTACK' }]) {
+      const err = await rejection(createOrder(baseInput({ customerId: VICTIM, ...overrides }) as never));
+      expect(err).toMatchObject({ statusCode: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' });
+      expect(fakePrisma.order.create).not.toHaveBeenCalled();
+    }
   });
 
   it('a key nobody owns is not a conflict', async () => {
@@ -171,5 +181,36 @@ describe('payOrderWithWallet re-derives the payer, vendor and amount from the or
     }));
     expect(err.statusCode).toBe(404);
     expect(err.code).toBe('ORDER_NOT_FOUND');
+  });
+});
+
+describe('variation identity on a replayed order', () => {
+  const input = (variationId: number) => baseInput({
+    customerId: VICTIM,
+    items: [{ productId: 1, variationId, productName: 'Variant', quantity: 1, unitPrice: 125000 }],
+  });
+  beforeEach(() => {
+    state.order = victimOrder({ items: [{ product_id: 1, variation_id: 10, quantity: 1 }] });
+  });
+  it('returns the same order for an unchanged variation', async () => {
+    expect((await createOrder(input(10) as never)).id).toBe(501);
+    expect(fakePrisma.order.create).not.toHaveBeenCalled();
+  });
+  it('accepts the same variation supplied through selected options', async () => {
+    const request = baseInput({ customerId: VICTIM, items: [{ productId: 1, productName: 'Variant', quantity: 1, unitPrice: 125000, options: { variationId: 10 } }] });
+    expect((await createOrder(request as never)).id).toBe(501);
+  });
+  it('rejects a missing variation or inconsistent duplicate variation fields', async () => {
+    const missing = baseInput({ customerId: VICTIM });
+    const inconsistent = baseInput({ customerId: VICTIM, items: [{ productId: 1, variationId: 10, options: { variationId: 11 }, productName: 'Variant', quantity: 1, unitPrice: 125000 }] });
+    expect((await rejection(createOrder(missing as never))).code).toBe('IDEMPOTENCY_KEY_CONFLICT');
+    expect((await rejection(createOrder(inconsistent as never))).code).toBe('IDEMPOTENCY_KEY_CONFLICT');
+  });
+  it('rejects a changed variation before creating another order', async () => {
+    const err = await rejection(createOrder(input(11) as never));
+    expect(err.statusCode).toBe(409);
+    expect(err.code).toBe('IDEMPOTENCY_KEY_CONFLICT');
+    expect(fakePrisma.order.create).not.toHaveBeenCalled();
+    expect(state.walletDebits).toBe(0);
   });
 });
