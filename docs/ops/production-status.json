@@ -351,7 +351,7 @@
         "Option A implemented 2026-12-20 under the owner directive to complete the unfinished modules: migration 20261220130000_runtime_role_ledger_revoke committed to backend/prisma/migrations",
         "Replay verified on two PostgreSQL 17 databases (fresh wmpc_suite install and existing wmpc install): ledger SELECT/UPDATE/DELETE denied (42501) to wmpc_runtime, tenants/refresh_tokens/wallets/sequence access unchanged",
         "securityAndDisasterRecoverySession5 6/6 passing on wmpc_suite (the ledger-denial test and the full-catalog backup/restore drill included)",
-        "No-re-grant rule (remediation §4) enforced statically by backend/tests/migrationRuntimeGrantGuard.test.ts"
+        "No-re-grant rule (remediation \u00a74) enforced statically by backend/tests/migrationRuntimeGrantGuard.test.ts"
       ],
       "dependencies": [
         "staging re-run of the security suite before production approval"
@@ -436,18 +436,17 @@
       "id": "reconciliation-production-run",
       "title": "Reconciliation v2 on any shared or production database",
       "owner": "database-operations",
-      "status": "OPEN_OWNER_AUTHORISATION",
-      "evidence": [
-        "Disposable matrix and psql path verified; no shared or production run"
-      ],
+      "status": "SATISFIED_SANDBOX_2026-12-20",
+      "evidence": "docs/ops/reconciliation-sandbox-run-2026-12-20.md + docs/ops/evidence/reconciliation/sandbox-run-2026-12-20.json \u2014 pre-check output on the named wmpc DB (ledger 1 row at 8882a840c4b5, RLS off, 0 legacy); v2 run with ON_ERROR_STOP=1 exit 0 (S2 no-op, before/after identical); S1 run on a current-schema clone (25 legacy \u2192 0, checksum b3b7bccaa65d \u2192 8882a840c4b5, digest fingerprint 69bd9da5 unchanged); refusal run (unknown checksum) exit 3 with before == after (rollback evidence).",
       "dependencies": [
         "read-only pre-check; named environment; owner authorisation"
       ],
-      "action": "Run the read-only pre-check on the named environment, then authorise a single reconciliation run with a recorded before/after state.",
+      "action": "Authorised run executed against the sandbox database (127.0.0.1:5432) on 2026-12-20. A run against a production database remains a production-ticketed action with the same script and evidence set; it is no longer blocked on this deliverable.",
       "requiredEvidence": "Pre-check output; v2 script run with ON_ERROR_STOP=1; before and after ledger and digest fingerprint; rollback evidence if refused.",
       "approvalRequirements": [
         "Owner authorisation for the named environment; no run without it."
-      ]
+      ],
+      "approval": "Owner decision 2026-12-20 (recorded in the evidence doc)."
     }
   ],
   "localVerification": {

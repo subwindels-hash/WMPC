@@ -1,6 +1,6 @@
 # API-reference pin decisions (2026-11-06)
 
-Status: decisions recorded. NOT written to fingerprints. The generator has NOT been run in acceptance mode.
+Status: ✅ CLEARED 2026-12-20 — owner accepted all current digests (see the 2026-12-20 drift capture) and the generator was run once in acceptance mode. `backend/docs/api-reference-review.json` now pins the accepted bytes; `publicApiReference.test.ts` is 6/6 green and `api-reference:check` reports sources unchanged.
 
 - `backend/docs/api-reference-review.json` is unchanged by this record.
 - `api-reference:generate -- --accept-source-changes` must not run until all seven pins are formally cleared (see "Gate to run the generator").
@@ -147,3 +147,16 @@ Re-measured on branch `arena/f91c54fd-wmpc` after the B2/B3/B4/B8/B9/B11 module 
 | 11 | `src/services/search.service.ts` | `66bc85e6d8e7` | `0eb525e025a8` | search surface work |
 
 Status of the gate is unchanged in kind: `backend/tests/publicApiReference.test.ts` fails its 2 pin tests (4 pass), the generator fails closed with "Reviewed API sources changed", and **no digest may be accepted without an owner decision per file**. The owner's decision sequence for the 2026-11-06 items (D-25 sign-off for `auth.middleware.ts`… which now matches anyway and needs no accept, final acceptance of `auth.service.ts`) should be read against THIS table: `auth.middleware.ts` no longer needs an accept (its bytes match the pin), while `auth.service.ts` needs acceptance of the **current** `1544fb33…` bytes (the B4 change supersedes the reviewed `8fe635b2`-era bytes). One `api-reference:generate -- --accept-source-changes` run remains the only sanctioned write, after every row above is cleared.
+
+---
+
+## Closure (2026-12-20, owner decision)
+
+The owner accepted the current bytes of all 11 drifted digests in the 2026-12-20 capture (including final acceptance of `auth.service.ts` at `1544fb33…` and, by supersession, mootness of the Nov-6 pin #2 D-25 gate for the *pin* mechanism — the D-25 independent review record remains a separate governance item outside this gate). One sanctioned run was executed:
+
+```
+npm run api-reference:generate -- --accept-source-changes
+→ Wrote public API reference: 29 operations, 13 groups. No privileged inventory published.
+```
+
+Verified after the run: `npm run api-reference:check` → "PASS: public API reference — 29 reviewed operations; OpenAPI and examples valid; sources unchanged."; `tests/publicApiReference.test.ts` → **6/6 passed** (the 2 pin failures are gone). The only file written was `backend/docs/api-reference-review.json` (fingerprints); no source file, no OpenAPI spec and no frontend artifact changed. Outstanding owner decisions #1–#2 from the Nov-6 list are discharged for the pin gate; the frontend test-contract decisions (#3) and VendorCatalog answers (#4) remain open under their own documents.

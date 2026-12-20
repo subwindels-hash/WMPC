@@ -1,0 +1,48 @@
+{
+  "run": "Reconciliation v2 — sandbox run (owner-authorised)",
+  "date": "2026-12-20",
+  "authorisation": "Owner decision 2026-12-20: authorise a run against the sandbox DB (127.0.0.1:5432) with recorded before/after ledger + digest evidence.",
+  "script": "docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql (unchanged)",
+  "client": "psql 16.2 (pgserver 0.1.4 wheel, PyPI) against PostgreSQL 17.10 — same client/server pair as the 2026-11-05 verification",
+  "invocation": "psql -X -q -v ON_ERROR_STOP=1 -f docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql <URL>",
+  "runs": [
+    {
+      "id": "R1",
+      "target": "postgresql://wmpc@127.0.0.1:5432/wmpc (the shared local wmpc database — the named environment in the 2026-11-05 report §6)",
+      "role": "wmpc (table owner)",
+      "precheck": {
+        "ledger_rows": 1,
+        "ledger_checksum": "8882a840c4b5",
+        "force_rls": false,
+        "legacy_live": 0
+      },
+      "before": { "legacy_live": 0, "digest_rows": 0, "digest_revoked": 0, "digest_fp": "d41d8cd98f00b204e9800998ecf8427e", "migrations": 206, "refresh_ck": "8882a840c4b5" },
+      "exit_code": 0,
+      "result": "COMMITTED (S2 no-op: record already at the committed checksum; no legacy rows)",
+      "after": { "legacy_live": 0, "digest_rows": 0, "digest_revoked": 0, "digest_fp": "d41d8cd98f00b204e9800998ecf8427e", "migrations": 206, "refresh_ck": "8882a840c4b5" },
+      "before_after_identical": true
+    },
+    {
+      "id": "R2",
+      "target": "postgresql://wmpc@127.0.0.1:5432/wmpc_b6_s1 (throwaway clone TEMPLATE wmpc_suite — current 206-migration schema including B4 refresh_token_families columns)",
+      "role": "wmpc (table owner)",
+      "seed": "25 live legacy-plaintext rows + 3 added valid digest rows (16 digest rows total incl. fixture data, 10 revoked); tracking record set to the superseded checksum b3b7bccaa65d…",
+      "before": { "legacy_live": 25, "digest_rows": 16, "digest_revoked": 10, "digest_fp": "69bd9da5093f139e788f65d455b3e52c", "migrations": 206, "refresh_ck": "b3b7bccaa65d" },
+      "exit_code": 0,
+      "result": "COMMITTED (S1 semantics on the current schema): legacy rows revoked, record corrected",
+      "after": { "legacy_live": 0, "digest_rows": 16, "digest_revoked": 10, "digest_fp": "69bd9da5093f139e788f65d455b3e52c", "migrations": 206, "refresh_ck": "8882a840c4b5" },
+      "digest_rows_unchanged": true,
+      "note": "Digest fingerprint (count, revoked count, md5 over id:hash:revoked) identical before and after; all 25 legacy rows went to revoked; tracking checksum b3b7bccaa65d → 8882a840c4b5."
+    },
+    {
+      "id": "R3",
+      "target": "same clone, tracking record set to an unknown checksum deadbeef0000…",
+      "before": { "legacy_live": 0, "digest_fp": "69bd9da5093f139e788f65d455b3e52c", "refresh_ck": "deadbeef0000" },
+      "exit_code": 3,
+      "result": "REFUSED in precondition 0c ('tracking checksum is neither known state…stop and investigate') — ON_ERROR_STOP=1 stopped the batch; nothing changed",
+      "after": { "legacy_live": 0, "digest_fp": "69bd9da5093f139e788f65d455b3e52c", "refresh_ck": "deadbeef0000" },
+      "rollback_evidence": "before == after on every measured value; refusal happens before any data change (v2 design)"
+    }
+  ],
+  "cleanup": "wmpc_b6_s1 dropped after capture; no changes remain anywhere except the named-environment no-op run (which changed nothing by definition)."
+}
