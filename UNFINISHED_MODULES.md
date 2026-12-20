@@ -111,11 +111,14 @@ pricing, coverage, reseller rights or refund terms have been verified.
 `BL-04` IN_PROGRESS · `BL-05`, `BL-07`–`BL-10` BLOCKED ·
 `github-actions-billing`, `delivery-provider-access`,
 `commercial-approval-initial-launch`, `accessibility-compliance`,
-`production-approval` BLOCKED · `runtime-role-ledger-grant`,
-`fingerprint-pins`, `refresh-token-family-policy`,
-`featureFreeze-status-vocabulary` OPEN_OWNER_DECISION ·
-`notification-queue-test-isolation` OPEN · `reconciliation-production-run`
-OPEN_OWNER_AUTHORISATION
+`production-approval` BLOCKED · `notification-queue-test-isolation` OPEN ·
+`refresh-token-family-policy`, `featureFreeze-status-vocabulary`
+OPEN_OWNER_DECISION (`refresh-token-family-policy`: module code landed in
+`48fb447`; the shared-environment rollout decision is separate) ·
+**resolved 2026-12-20:** `fingerprint-pins` → `SATISFIED_2026-12-20` (B5
+acceptance + generator run) · `reconciliation-production-run` →
+`SATISFIED_SANDBOX_2026-12-20` (B6 sandbox evidence package) ·
+`runtime-role-ledger-grant` → `VERIFIED_LOCALLY` (B8).
 
 ---
 

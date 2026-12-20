@@ -366,19 +366,17 @@
       "id": "fingerprint-pins",
       "title": "Six API fingerprint pins mismatched",
       "owner": "owner (individual approvals)",
-      "status": "OPEN_OWNER_DECISION",
-      "evidence": [
-        "No pin changed",
-        "event.service pinned blob fails 0/2 (ReferenceError); HEAD 2/2"
-      ],
+      "status": "SATISFIED_2026-12-20",
+      "evidence": "docs/ops/api-reference-pin-decisions-2026-11-06.md (Drift capture 2026-12-20 + Closure 2026-12-20)",
       "dependencies": [
         "approval register rows 1-6"
       ],
-      "action": "Owner approves or rejects each of the six pins individually, or as one set, per docs/ops/fingerprint-approval-register-2026-11-05.md.",
+      "action": "Owner accepted the current bytes of all 11 drifted digests (2026-12-20 capture) and one sanctioned api-reference:generate --accept-source-changes run rewrote backend/docs/api-reference-review.json. Pin gate green: api-reference:check 'sources unchanged'; publicApiReference.test.ts 6/6.",
       "requiredEvidence": "A per-pin approval record naming the row and the digest; public API reference check passing after the approved pins are set; regression test in place for pin 3.",
       "approvalRequirements": [
         "Each pin approved individually by the owner; pin 3 approved only as a HEAD repair."
-      ]
+      ],
+      "approval": "Owner decision 2026-12-20."
     },
     {
       "id": "refresh-token-family-policy",
