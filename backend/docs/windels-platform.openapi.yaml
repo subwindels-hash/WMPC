@@ -897,6 +897,41 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/previous-payout-account:
+    get:
+      operationId: accountSecurity_myPreviousPayoutAccount
+      summary: My previous payout account
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.myPreviousPayoutAccount
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/previous-payout-account/verify:
+    post:
+      operationId: accountSecurity_verifyMyPreviousPayoutAccount
+      summary: Verify my previous payout account
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.verifyMyPreviousPayoutAccount
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/account-security/status:
     get:
       operationId: accountSecurity_mySecurityStatus
@@ -13562,6 +13597,41 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/design/export:
+    get:
+      operationId: visualBuilder_exportDesign
+      summary: Export design
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.exportDesign
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/design/import:
+    post:
+      operationId: visualBuilder_importDesign
+      summary: Import design
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.importDesign
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/builder/documents:
     get:
       operationId: visualBuilder_listDocuments
@@ -14141,6 +14211,21 @@ paths:
       summary: Render published
       tags: [Visual Builder]
       description: Handled by visualBuilder.controller.renderPublished
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/search:
+    get:
+      operationId: visualBuilder_searchStorefront
+      summary: Search storefront
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.searchStorefront
       x-schema-derived: false
       responses:
         '200':
@@ -22431,6 +22516,34 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: externalGiftCardMarketplace_adminProviderCommercialApproval
+      summary: Admin provider commercial approval
+      tags: [External Gift Card Marketplace]
+      description: Handled by externalGiftCardMarketplace.controller.adminProviderCommercialApproval
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/external-gift-cards/admin/providers/{id}/credentials:
     parameters:
@@ -51746,6 +51859,21 @@ paths:
       summary: List accounts
       tags: [Vendor Settlement]
       description: Handled by vendorSettlement.controller.listAccounts
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-settlements/accounts/pending:
+    get:
+      operationId: vendorSettlement_listPendingAccounts
+      summary: List pending accounts
+      tags: [Vendor Settlement]
+      description: Handled by vendorSettlement.controller.listPendingAccounts
       x-schema-derived: false
       responses:
         '200':

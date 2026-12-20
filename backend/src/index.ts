@@ -220,6 +220,18 @@ if (env.NODE_ENV !== 'test') {
   setInterval(() => { void productScheduleSweep(); }, 60_000).unref();
 }
 
+// ---- Scheduled builder document publication (Store Builder, B3) ----
+// Publishes drafts whose scheduled_at has arrived (validated again at publish
+// time; deterministic refusals cancel the schedule with an audit entry).
+if (env.NODE_ENV !== 'test') {
+  const builderScheduleSweep = () =>
+    import('./services/visualBuilder.service.js')
+      .then((m) => m.runScheduledPublishSweep())
+      .catch((err) => console.error('[builder-schedule] sweep failed:', (err as Error).message));
+  setTimeout(() => { void builderScheduleSweep(); }, 25_000).unref();
+  setInterval(() => { void builderScheduleSweep(); }, 60_000).unref();
+}
+
 // ---- Scheduled exchange-rate refresh (automatic country/currency) ----
 // Populates fx_rates from a real provider so visitor-currency display
 // conversion never has to fall back to the bundled estimate table. Only the

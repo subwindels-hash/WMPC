@@ -115,6 +115,7 @@ export interface DocumentView {
   seo: Record<string, unknown>; settings: Record<string, unknown>; conditions: unknown[];
   isTemplate: boolean; isShared: boolean; draftRevision: number; revision: number;
   publishedAt: Date | null; updatedAt: Date; hasUnpublishedChanges: boolean;
+  scheduledAt: Date | null;
 }
 
 function documentView(row: BuilderDocument): DocumentView {
@@ -135,10 +136,11 @@ function documentView(row: BuilderDocument): DocumentView {
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
     hasUnpublishedChanges: JSON.stringify(row.draft_tree) !== JSON.stringify(row.published_tree ?? null),
+    scheduledAt: row.scheduled_at,
   };
 }
 
-export async function listDocuments(actor: BuilderActor, opts: { kind?: string; status?: string; vendorId?: number; includeArchived?: boolean } = {}) {
+export async function listDocuments(actor: BuilderActor, opts: { kind?: string; status?: string; vendorId?: number; includeArchived?: boolean; q?: string } = {}) {
   assertCan(actor, 'view', null);
   return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     const role = actor.role;
@@ -161,7 +163,14 @@ export async function listDocuments(actor: BuilderActor, opts: { kind?: string; 
       orderBy: { updated_at: 'desc' },
       take: 200,
     });
-    return rows.map(documentView);
+    // Storefront-wide search (B3): filter over title, slug, SEO and tree text.
+    const needle = opts.q?.trim().toLowerCase().slice(0, 120);
+    const filtered = needle
+      ? rows.filter((row) =>
+          documentSearchBlob({ title: row.title, slug: row.slug, seo: row.seo, tree: row.draft_tree }).includes(needle),
+        )
+      : rows;
+    return filtered.map(documentView);
   });
 }
 
@@ -372,9 +381,37 @@ export function validateTreeForPublish(tree: unknown): PublishValidation {
  * copy draft to published. Validation failures block the publish (§29) rather
  * than shipping a broken storefront.
  */
-export async function publishDocument(actor: BuilderActor, id: number, opts: { label?: string } = {}) {
+export async function publishDocument(actor: BuilderActor, id: number, opts: { label?: string; scheduledAt?: string | Date | null } = {}) {
   const row = await loadDocument(id);
   assertCan(actor, 'publish', { vendorId: row.vendor_id, isShared: row.is_shared });
+
+  // ---- Scheduling (B3): scheduledAt !== undefined changes this endpoint's job.
+  // A future date schedules (validated eagerly), null cancels a pending schedule.
+  if (opts.scheduledAt !== undefined) {
+    if (opts.scheduledAt === null) {
+      const saved = await withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) =>
+        dbtx.builderDocument.update({ where: { id }, data: { scheduled_at: null, scheduled_by: null } })
+      );
+      await audit(actor, 'builder_document_schedule_cancelled', id, {});
+      return documentView(saved);
+    }
+    const when = opts.scheduledAt instanceof Date ? opts.scheduledAt : new Date(String(opts.scheduledAt));
+    if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) {
+      throw createError(400, 'INVALID_SCHEDULE', 'scheduledAt must be a future date-time');
+    }
+    const validation = validateTreeForPublish(row.draft_tree);
+    if (!validation.ok) {
+      throw Object.assign(
+        createError(422, 'PUBLISH_VALIDATION_FAILED', `The page has ${validation.issues.length} problem(s) that must be fixed before scheduling`),
+        { details: validation.issues }
+      );
+    }
+    const saved = await withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) =>
+      dbtx.builderDocument.update({ where: { id }, data: { scheduled_at: when, scheduled_by: actor.userId } })
+    );
+    await audit(actor, 'builder_document_scheduled', id, { scheduledAt: when.toISOString() });
+    return { ...documentView(saved), warnings: validation.warnings };
+  }
 
   const validation = validateTreeForPublish(row.draft_tree);
   if (!validation.ok) {
@@ -405,6 +442,9 @@ export async function publishDocument(actor: BuilderActor, id: number, opts: { l
         status: 'PUBLISHED',
         published_at: new Date(),
         published_by: actor.userId,
+        // An immediate publish supersedes any pending schedule.
+        scheduled_at: null,
+        scheduled_by: null,
       },
     });
     await pruneVersions(dbtx, id);
@@ -1509,6 +1549,417 @@ export async function importDocument(actor: BuilderActor, payload: Record<string
     tree: payload.tree,
     seo: payload.seo,
     settings: (payload.settings ?? {}) as Record<string, unknown>,
+  });
+}
+
+// ---- Whole-store design bundles (B3, 2026-12-20) ---------------------------
+//
+// §30 shipped single-document export/import. This is the whole DESIGN of a
+// storefront — its documents, reusable components and theme — in one bundle,
+// so a merchant can back up a store design or carry it between environments.
+// Imports re-sanitize every tree through the same path as a normal save: a
+// bundle can never smuggle in a widget, style or URL that a live edit would
+// reject. Documents and components upsert by slug, so re-importing a bundle
+// updates rather than duplicates.
+
+export const DESIGN_SCHEMA = 'windels.builder.design/1';
+const MAX_BUNDLE_ITEMS = 200;
+
+export async function exportDesign(actor: BuilderActor, opts: { vendorId?: number | null } = {}) {
+  const vendorId = resolveTargetVendor(actor, opts.vendorId);
+  assertCan(actor, 'export', { vendorId });
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    const documents = await dbtx.builderDocument.findMany({
+      where: { vendor_id: vendorId, status: { not: 'ARCHIVED' } },
+      orderBy: { id: 'asc' },
+      take: MAX_BUNDLE_ITEMS,
+    });
+    const components = await dbtx.builderComponent.findMany({
+      where: { vendor_id: vendorId },
+      orderBy: { id: 'asc' },
+      take: MAX_BUNDLE_ITEMS,
+    });
+    const theme = await dbtx.builderTheme.findFirst({ where: { vendor_id: vendorId } });
+    return {
+      schema: DESIGN_SCHEMA,
+      vendorId,
+      exportedAt: new Date().toISOString(),
+      theme: theme
+        ? {
+            name: theme.name,
+            colors: theme.colors,
+            typography: theme.typography,
+            breakpoints: theme.breakpoints,
+            customCss: theme.custom_css,
+          }
+        : null,
+      components: components.map((c) => ({
+        name: c.name,
+        slug: c.slug,
+        category: c.category,
+        tree: c.tree,
+      })),
+      documents: documents.map((d) => ({
+        kind: d.kind,
+        status: d.status,
+        slug: d.slug,
+        title: d.title,
+        // The published tree is the design of record; drafts carry unpublished work.
+        tree: d.published_tree ?? d.draft_tree,
+        draftTree: d.draft_tree,
+        seo: d.seo,
+        settings: d.settings,
+        conditions: d.conditions,
+        isTemplate: d.is_template,
+      })),
+    };
+  });
+}
+
+export interface DesignImportSummary {
+  themeSaved: boolean;
+  componentsSaved: number;
+  documentsCreated: number;
+  documentsUpdated: number;
+  removed: number;
+}
+
+/**
+ * Import a whole-store design bundle. Every document/component tree is
+ * re-sanitized via the normal save path (§30 import-smuggling rule). With
+ * `replace: true` the store's documents and components that are NOT in the
+ * bundle are removed afterwards, so a bundle becomes the exact design state.
+ */
+export async function importDesign(
+  actor: BuilderActor,
+  payload: Record<string, unknown>,
+  opts: { vendorId?: number | null; replace?: boolean } = {},
+): Promise<DesignImportSummary> {
+  if (payload?.schema !== DESIGN_SCHEMA) {
+    throw createError(400, 'UNSUPPORTED_IMPORT', `Only ${DESIGN_SCHEMA} bundles can be imported`);
+  }
+  const vendorId = resolveTargetVendor(actor, opts.vendorId);
+  assertCan(actor, 'import', { vendorId });
+  const bundleDocs = (Array.isArray(payload.documents) ? payload.documents : []).slice(0, MAX_BUNDLE_ITEMS);
+  const bundleComponents = (Array.isArray(payload.components) ? payload.components : []).slice(0, MAX_BUNDLE_ITEMS);
+  const summary: DesignImportSummary = {
+    themeSaved: false,
+    componentsSaved: 0,
+    documentsCreated: 0,
+    documentsUpdated: 0,
+    removed: 0,
+  };
+
+  if (payload.theme && typeof payload.theme === 'object') {
+    const t = payload.theme as Record<string, unknown>;
+    await saveTheme(actor, {
+      vendorId,
+      name: typeof t.name === 'string' ? t.name : undefined,
+      colors: t.colors,
+      typography: t.typography,
+      breakpoints: t.breakpoints,
+      // Custom CSS is developer-only: a bundle may carry it, but saveTheme
+      // still gates it through write_custom_css for the importing actor.
+      ...(typeof t.customCss === 'string' ? { customCss: t.customCss } : {}),
+    });
+    summary.themeSaved = true;
+  }
+
+  const keptComponentSlugs = new Set<string>();
+  for (const raw of bundleComponents) {
+    const c = raw as Record<string, unknown>;
+    if (!c || typeof c !== 'object') continue;
+    const slug = slugify(String(c.slug ?? c.name ?? '')) || `component-${Date.now().toString(36)}`;
+    keptComponentSlugs.add(slug);
+    const existing = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+      dbtx.builderComponent.findFirst({ where: { vendor_id: vendorId, slug } }),
+    );
+    await saveComponent(actor, {
+      ...(existing ? { id: existing.id } : {}),
+      name: String(c.name ?? slug).slice(0, 160),
+      slug,
+      tree: c.tree,
+      category: typeof c.category === 'string' ? c.category : undefined,
+      vendorId,
+    });
+    summary.componentsSaved += 1;
+  }
+
+  const keptDocumentKeys = new Set<string>();
+  for (const raw of bundleDocs) {
+    const d = raw as Record<string, unknown>;
+    if (!d || typeof d !== 'object') continue;
+    const kind = String(d.kind ?? 'PAGE');
+    const slug = slugify(String(d.slug ?? d.title ?? 'imported')) || `imported-${Date.now().toString(36)}`;
+    keptDocumentKeys.add(`${kind}:${slug}`);
+    const existing = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+      dbtx.builderDocument.findFirst({ where: { vendor_id: vendorId, kind: kind as never, slug } }),
+    );
+    let docId: number;
+    if (existing) {
+      docId = existing.id;
+      summary.documentsUpdated += 1;
+    } else {
+      const created = await createDocument(actor, {
+        kind: kind as BuilderDocumentKindName,
+        title: String(d.title ?? slug).slice(0, 200),
+        slug,
+        vendorId,
+      });
+      docId = created.id;
+      summary.documentsCreated += 1;
+    }
+    await saveDraft(actor, docId, {
+      tree: d.draftTree ?? d.tree,
+      seo: d.seo as Record<string, unknown> | undefined,
+      settings: (d.settings ?? {}) as Record<string, unknown>,
+      conditions: Array.isArray(d.conditions) ? d.conditions : undefined,
+    });
+  }
+
+  if (opts.replace) {
+    const staleDocs = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+      dbtx.builderDocument.findMany({
+        where: { vendor_id: vendorId, is_template: false, status: { not: 'ARCHIVED' } },
+        select: { id: true, kind: true, slug: true },
+        take: MAX_BUNDLE_ITEMS * 2,
+      }),
+    );
+    for (const stale of staleDocs) {
+      if (keptDocumentKeys.has(`${stale.kind}:${stale.slug}`)) continue;
+      await deleteDocument(actor, stale.id);
+      summary.removed += 1;
+    }
+    const staleComponents = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+      dbtx.builderComponent.findMany({ where: { vendor_id: vendorId, is_shared: false }, select: { id: true, slug: true } }),
+    );
+    for (const stale of staleComponents) {
+      if (keptComponentSlugs.has(stale.slug)) continue;
+      await deleteComponent(actor, stale.id);
+      summary.removed += 1;
+    }
+  }
+
+  await audit(actor, 'builder_design_imported', vendorId ?? 0, {
+    ...summary,
+    replace: opts.replace === true,
+  });
+  return summary;
+}
+
+// ---- Storefront-wide document search (B3, 2026-12-20) ----------------------
+//
+// §30-era finding: the builder could list documents but not search across
+// them. Search covers title, slug, SEO fields and the visible text of every
+// node tree — all document kinds at once (pages, popups, chrome, blog posts),
+// which is what "storefront-wide" means here.
+
+/** Flatten a builder node tree to its visible text (props.text etc.). */
+function collectTreeText(node: unknown, out: string[] = []): string[] {
+  if (node == null) return out;
+  if (typeof node === 'string') {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    for (const item of node) collectTreeText(item, out);
+    return out;
+  }
+  if (typeof node === 'object') {
+    const obj = node as Record<string, unknown>;
+    for (const key of ['text', 'content', 'label', 'heading', 'title', 'alt']) {
+      if (typeof obj[key] === 'string') out.push(obj[key] as string);
+    }
+    for (const value of Object.values(obj)) {
+      if (value && typeof value === 'object') collectTreeText(value, out);
+    }
+  }
+  return out;
+}
+
+function documentSearchBlob(row: { title: string; slug: string; seo: unknown; tree: unknown }): string {
+  return `${row.title} ${row.slug} ${JSON.stringify(row.seo ?? {})} ${collectTreeText(row.tree).join(' ')}`.toLowerCase();
+}
+
+function searchSnippet(text: string, needle: string, radius = 70): string {
+  const idx = text.indexOf(needle);
+  if (idx < 0) return text.slice(0, radius * 2).trim();
+  const start = Math.max(0, idx - radius);
+  return text.slice(start, idx + needle.length + radius).trim();
+}
+
+export interface DocumentSearchHit {
+  id: number;
+  kind: string;
+  slug: string;
+  title: string;
+  status: string;
+  snippet: string;
+}
+
+/**
+ * Studio search across ALL of an actor's storefront documents (every kind and
+ * status). The same matcher as the public search, scoped by the actor rules.
+ */
+export async function searchDocuments(
+  actor: BuilderActor,
+  q: string,
+  opts: { vendorId?: number; kind?: string; take?: number } = {},
+): Promise<DocumentSearchHit[]> {
+  assertCan(actor, 'view', null);
+  const needle = q.trim().toLowerCase().slice(0, 120);
+  if (!needle) return [];
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    const rows = await dbtx.builderDocument.findMany({
+      where: {
+        ...(opts.kind ? { kind: opts.kind as never } : {}),
+        ...(actor.role === 'ADMIN' || actor.role === 'SUPER_ADMIN' || actor.role === 'DEVELOPER'
+          ? opts.vendorId
+            ? { vendor_id: opts.vendorId }
+            : {}
+          : { OR: [{ vendor_id: { in: actor.vendorIds } }, { is_shared: true }] }),
+      },
+      orderBy: { updated_at: 'desc' },
+      take: 300,
+    });
+    return rows
+      .filter((row) => documentSearchBlob({ title: row.title, slug: row.slug, seo: row.seo, tree: row.draft_tree }).includes(needle))
+      .slice(0, opts.take ?? 20)
+      .map((row) => {
+        const blob = documentSearchBlob({ title: row.title, slug: row.slug, seo: row.seo, tree: row.draft_tree });
+        return {
+          id: row.id,
+          kind: row.kind,
+          slug: row.slug,
+          title: row.title,
+          status: row.status,
+          snippet: searchSnippet(blob, needle),
+        };
+      });
+  });
+}
+
+/**
+ * Public storefront-wide search over a store's PUBLISHED documents. Scoped to
+ * one storefront (vendor_id) so the cross-store isolation rule holds: a search
+ * never returns another store's pages. Marketplace-wide documents (vendor_id
+ * NULL) are searched with vendorId omitted.
+ */
+export async function searchStorefrontDocuments(input: {
+  vendorId?: number | null;
+  q: string;
+  kind?: string;
+  take?: number;
+}): Promise<{ query: string; hits: DocumentSearchHit[] }> {
+  const needle = input.q.trim().toLowerCase().slice(0, 120);
+  if (!needle) return { query: input.q.trim(), hits: [] };
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    const rows = await dbtx.builderDocument.findMany({
+      where: {
+        vendor_id: input.vendorId ?? null,
+        status: 'PUBLISHED',
+        is_template: false,
+        ...(input.kind ? { kind: input.kind as never } : {}),
+      },
+      orderBy: { published_at: 'desc' },
+      take: 300,
+    });
+    const hits = rows
+      .map((row): DocumentSearchHit | null => {
+        const blob = documentSearchBlob({
+          title: row.title,
+          slug: row.slug,
+          seo: row.seo,
+          tree: row.published_tree ?? row.draft_tree,
+        });
+        return blob.includes(needle)
+          ? {
+              id: row.id,
+              kind: row.kind,
+              slug: row.slug,
+              title: row.title,
+              status: row.status,
+              snippet: searchSnippet(blob, needle),
+            }
+          : null;
+      })
+      .filter((hit): hit is DocumentSearchHit => hit !== null)
+      .slice(0, input.take ?? 20);
+    return { query: input.q.trim(), hits };
+  });
+}
+
+// ---- Scheduled publishing (B3, 2026-12-20) ---------------------------------
+//
+// A validated draft can be scheduled to publish at a future instant. The
+// schedule is validated eagerly (fail fast at scheduling time) and again at
+// publish time by runScheduledPublishSweep — a draft that broke after
+// scheduling must never go live. The sweep publishes as the SCHEDULING user,
+// so the permission rules are re-checked as the person who asked for it.
+
+export async function runScheduledPublishSweep(): Promise<{ due: number; published: number; cancelled: number }> {
+  const now = new Date();
+  const due = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    dbtx.builderDocument.findMany({
+      where: { scheduled_at: { not: null, lte: now } },
+      orderBy: { scheduled_at: 'asc' },
+      take: 25,
+    }),
+  );
+  let published = 0;
+  let cancelled = 0;
+  for (const row of due) {
+    const validation = validateTreeForPublish(row.draft_tree);
+    if (!validation.ok) {
+      await cancelScheduledPublish(row.id, { reason: 'PUBLISH_VALIDATION_FAILED', issues: validation.issues });
+      cancelled += 1;
+      continue;
+    }
+    try {
+      const actor = await actorForScheduled(row.scheduled_by, row.vendor_id);
+      await publishDocument(actor, row.id, { label: 'Scheduled publish' });
+      published += 1;
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      if (status === 403 || status === 422 || status === 404) {
+        // Deterministic refusal (permission revoked, document gone, validation
+        // raced): cancel so the schedule does not fail forever. Transient
+        // errors fall through and are retried on the next sweep.
+        await cancelScheduledPublish(row.id, { reason: String((error as { code?: string }).code ?? status ?? 'SCHEDULE_REFUSED') });
+        cancelled += 1;
+      }
+    }
+  }
+  return { due: due.length, published, cancelled };
+}
+
+async function actorForScheduled(scheduledBy: number | null, vendorId: number | null): Promise<BuilderActor> {
+  if (!scheduledBy) {
+    throw Object.assign(createError(404, 'SCHEDULER_NOT_FOUND', 'The scheduling account no longer exists'), {});
+  }
+  const role = await withFreshTenantContext(authIdentityContext(), async (dbtx) => {
+    const user = await dbtx.user.findUnique({ where: { id: scheduledBy }, select: { role: { select: { name: true } } } });
+    return user ? user.role.name : null;
+  });
+  if (!role) {
+    throw Object.assign(createError(404, 'SCHEDULER_NOT_FOUND', 'The scheduling account no longer exists'), {});
+  }
+  return resolveActor(scheduledBy, role);
+}
+
+async function cancelScheduledPublish(id: number, metadata: Record<string, unknown>): Promise<void> {
+  await withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    await dbtx.builderDocument.update({
+      where: { id },
+      data: { scheduled_at: null, scheduled_by: null },
+    });
+    await createAuditLog({
+      role: 'SYSTEM',
+      actionType: 'builder_document_schedule_cancelled',
+      entityType: 'builder_document',
+      entityId: id,
+      metadata,
+    }).catch(() => undefined);
   });
 }
 

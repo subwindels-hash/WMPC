@@ -19,6 +19,8 @@ const router = Router();
 router.get('/render', optionalAuthenticate, controller.renderPublished);
 router.get('/chrome', optionalAuthenticate, controller.renderChrome);
 router.get('/popups', optionalAuthenticate, controller.listPopups);
+// Storefront-wide document search — published documents only (B3).
+router.get('/search', controller.searchStorefront);
 // A visitor reporting a goal completion or submitting a storefront form is unauthenticated by nature.
 router.post('/experiments/:id/convert', optionalAuthenticate, controller.recordConversion);
 router.post('/forms/:id/submit', optionalAuthenticate, controller.submitPublicForm);
@@ -44,6 +46,11 @@ router.get('/documents/:id/versions', controller.listVersions);
 router.post('/documents/:id/versions/:versionId/restore', controller.restoreVersion);
 router.get('/documents/:id/export', controller.exportDocument);
 router.post('/documents/import', controller.importDocument);
+
+// Whole-store design bundles (B3): one JSON bundle of every document,
+// component and the theme of a storefront.
+router.get('/design/export', controller.exportDesign);
+router.post('/design/import', controller.importDesign);
 
 // Media library
 router.get('/media', controller.listMedia);

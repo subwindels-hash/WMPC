@@ -75,6 +75,19 @@ export async function trackEvent(input: {
       if (!entity) throw createError(404, 'NOT_FOUND', 'Public analytics entity not found');
       return { tenantId: entity.tenant_id, vendorId: entity.vendor_id };
     }
+    if (input.entityType === 'builder_document' && input.entityId) {
+      // Builder A/B experiment events (B3): attribute to the storefront that
+      // owns the document. analytics_events.vendor_id references User.id (the
+      // vendor's account) while builder documents store the VendorProfile id,
+      // so resolve through the profile. A missing document is not an error
+      // here — the event happened while it existed; store as platform
+      // telemetry instead of dropping the observation.
+      const entity = await db.builderDocument.findFirst({ where: { id: input.entityId }, select: { tenant_id: true, vendor_id: true } });
+      const profile = entity?.vendor_id != null
+        ? await db.vendorProfile.findUnique({ where: { id: entity.vendor_id }, select: { user_id: true } })
+        : null;
+      return { tenantId: entity?.tenant_id ?? null, vendorId: profile?.user_id ?? null };
+    }
     const ownerId = input.vendorId ?? input.userId;
     const owner = ownerId ? await db.user.findUnique({ where: { id: ownerId }, select: { tenant_id: true } }) : null;
     if (ownerId && !owner) throw createError(404, 'NOT_FOUND', 'Analytics account not found');

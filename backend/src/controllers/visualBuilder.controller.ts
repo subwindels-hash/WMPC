@@ -103,6 +103,9 @@ export async function listDocuments(req: Request, res: Response, next: NextFunct
     successResponse(res, await builder.listDocuments(await actor(req), {
       kind: typeof req.query.kind === 'string' ? req.query.kind.toUpperCase() : undefined,
       vendorId: req.query.vendorId ? Number(req.query.vendorId) : undefined,
+      // Storefront-wide document search (B3): matches title, slug, SEO and tree text.
+      q: typeof req.query.q === 'string' ? req.query.q : undefined,
+      status: typeof req.query.status === 'string' ? req.query.status.toUpperCase() : undefined,
     }));
   } catch (error) { next(error); }
 }
@@ -134,7 +137,15 @@ export async function validateDraft(req: Request, res: Response, next: NextFunct
 export async function publishDocument(req: Request, res: Response, next: NextFunction) {
   try {
     const label = typeof req.body?.label === 'string' ? req.body.label : undefined;
-    successResponse(res, await builder.publishDocument(await actor(req), idParam.parse(req.params.id), { label }));
+    // B3 scheduled publishing: a future scheduledAt schedules the publish,
+    // explicit null cancels a pending schedule, omission publishes now.
+    const scheduledAt =
+      req.body && 'scheduledAt' in req.body
+        ? req.body.scheduledAt === null
+          ? null
+          : String(req.body.scheduledAt)
+        : undefined;
+    successResponse(res, await builder.publishDocument(await actor(req), idParam.parse(req.params.id), { label, scheduledAt }));
   } catch (error) { next(error); }
 }
 
@@ -220,6 +231,47 @@ export async function importDocument(req: Request, res: Response, next: NextFunc
   try {
     const vendorId = req.body?.vendorId ? Number(req.body.vendorId) : undefined;
     successResponse(res, await builder.importDocument(await actor(req), req.body?.document ?? {}, { vendorId }), 201);
+  } catch (error) { next(error); }
+}
+
+// ---- Whole-store design bundles (B3) ----
+
+const designImportSchema = z.object({
+  vendorId: z.coerce.number().int().positive().nullable().optional(),
+  replace: z.boolean().optional(),
+});
+
+export async function exportDesign(req: Request, res: Response, next: NextFunction) {
+  try {
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : undefined;
+    successResponse(res, await builder.exportDesign(await actor(req), { vendorId }));
+  } catch (error) { next(error); }
+}
+
+export async function importDesign(req: Request, res: Response, next: NextFunction) {
+  try {
+    const opts = designImportSchema.parse(req.body ?? {});
+    successResponse(
+      res,
+      await builder.importDesign(await actor(req), (req.body?.design ?? {}) as Record<string, unknown>, {
+        vendorId: opts.vendorId,
+        replace: opts.replace,
+      }),
+      201,
+    );
+  } catch (error) { next(error); }
+}
+
+// ---- Storefront-wide document search (B3) ----
+
+export async function searchStorefront(req: Request, res: Response, next: NextFunction) {
+  try {
+    const storeNumeric = typeof req.query.store === 'string' && /^\d+$/.test(req.query.store) ? Number(req.query.store) : undefined;
+    successResponse(res, await builder.searchStorefrontDocuments({
+      vendorId: req.query.vendorId ? Number(req.query.vendorId) : (storeNumeric ?? null),
+      q: String(req.query.q ?? ''),
+      kind: typeof req.query.kind === 'string' ? req.query.kind.toUpperCase() : undefined,
+    }));
   } catch (error) { next(error); }
 }
 

@@ -248,6 +248,11 @@ enum AnalyticsEventType {
   SEARCH
   WISHLIST_ADD
   STREAM_VIEW
+  // Builder document A/B experiments (B3, 2026-12-20): the per-document
+  // experiment counters stay private to the builder; these events feed the
+  // platform analytics module so experiment traffic is visible there too.
+  EXPERIMENT_IMPRESSION
+  EXPERIMENT_CONVERSION
 }
 
 // ---- Products (core foundation for Session 3 features) ----

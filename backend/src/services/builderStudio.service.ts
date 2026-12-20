@@ -10,6 +10,7 @@ import {
   sanitizeMediaFilename, validateVariants, variantPerformance,
   type ExperimentVariant, type FormFieldDefinition,
 } from './builder/phase2.js';
+import { trackEvent } from './analytics.service.js';
 import {
   PROMOTIONAL_MEDIA_FOLDER, validatePromotionalMediaUpload,
 } from '../utils/promotionalMedia.js';
@@ -562,6 +563,18 @@ export async function resolveExperimentDocument(documentId: number, visitorId: s
     });
   }).catch(() => undefined);
 
+  // B3 (2026-12-20): the counter above stays the experiment's source of truth;
+  // this event also feeds the platform analytics module, which previously never
+  // saw experiment traffic. Fire-and-forget — analytics latency must never
+  // slow a storefront render.
+  trackEvent({
+    eventType: 'EXPERIMENT_IMPRESSION',
+    entityType: 'builder_document',
+    entityId: chosen.documentId,
+    sessionId: visitorId,
+    metadata: { experimentId: experiment.id, variantKey: chosen.key, documentId },
+  }).catch(() => undefined);
+
   return { documentId: chosen.documentId, experimentId: experiment.id, variantKey: chosen.key };
 }
 
@@ -580,6 +593,15 @@ export async function recordConversion(experimentId: number, visitorId: string) 
       where: { experiment_id: experimentId, key: chosen.key },
       data: { conversions: { increment: 1 } },
     });
+    // B3 (2026-12-20): feed the platform analytics module alongside the
+    // private experiment counter (same reasoning as the impression feed).
+    await trackEvent({
+      eventType: 'EXPERIMENT_CONVERSION',
+      entityType: 'builder_document',
+      entityId: chosen.documentId,
+      sessionId: visitorId,
+      metadata: { experimentId, variantKey: chosen.key, goal: experiment.goal },
+    }).catch(() => undefined);
   });
   return { recorded: true, variantKey: chosen.key };
 }

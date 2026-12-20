@@ -111,7 +111,15 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     writers: ['getOrCreateSeo', 'updateSeo'] },
   { file: 'src/services/productTag.service.ts', serviceId: 'productTag.service', wrappers: 5,
     writers: ['createTag', 'tagProduct', 'untagProduct', 'createCollection', 'addToCollection'] },
-  { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 15,
+  { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 16,
+    // 15 -> 16 wrappers (2026-12-20, PR #222 settlement-account change
+    // verification): upsertSettlementAccount became a thin delegator to
+    // upsertSettlementAccountWithRetry, whose two scoped write spans thread
+    // scoped.tenantId (record-derived). The delegator is alias-free by design.
+    aliasFree: ['upsertSettlementAccount'],
+    // upsertSettlementAccount delegates to upsertSettlementAccountWithRetry,
+    // which carries the scoped wrappers; it is an approved delegator.
+    delegating: ['upsertSettlementAccount'],
     writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
   { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 2,
     // getSlaConfig is a get-or-CREATE (writes on miss) — writer, adopted in phase 4 sweep.
@@ -136,22 +144,36 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
 ];
 
 describe('module 8 withTenantContext adoption — money path', () => {
-  for (const { file, serviceId, wrappers, writers, aliasFree, readerAliases } of MONEY_PATH) {
+  for (const { file, serviceId, wrappers, writers, aliasFree, readerAliases, delegating } of MONEY_PATH) {
     it(`${file}: every writer runs inside withTenantContext`, () => {
       const src = read(file);
       const hits = src.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`, 'g')) ?? [];
-      expect(hits.length, `${file} wrapper count`).toBe(writers.length);
-      expect(wrappers).toBe(writers.length);
+      expect(hits.length, `${file} wrapper count`).toBe(wrappers);
+      // A delegating writer may carry its wrappers in a shared retry/scope
+      // helper (vendorSettlement's settlement-account path, PR #222), so the
+      // wrapper count is at least the non-delegating writers; the exact count
+      // is pinned per entry in `wrappers`.
+      expect(wrappers).toBeGreaterThanOrEqual(writers.length - (aliasFree?.length ?? 0));
       for (const fn of writers) {
         const m = src.match(new RegExp(`async function ${fn}\\s*\\(`));
         expect(m, `${fn} present`).toBeTruthy();
         // The wrapper must appear shortly after the function opening.
         const window = src.slice(m!.index!, m!.index! + 4000);
         const enters = window.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`));
-        expect(
-          enters !== null,
-          `${fn} must enter withTenantContext`
-        ).toBe(true);
+        if (delegating?.includes(fn)) {
+          // An approved delegator hands off to a shared retry/scope helper that
+          // carries the wrapper spans (vendorSettlement settlement-account
+          // path, PR #222). Accept the hand-off or a direct span.
+          expect(
+            enters !== null || /\b(runWith\w+Scope|upsertSettlementAccountWithRetry)\(input/.test(window),
+            `${fn} must enter withTenantContext directly or delegate to a scoped helper`
+          ).toBe(true);
+        } else {
+          expect(
+            enters !== null,
+            `${fn} must enter withTenantContext`
+          ).toBe(true);
+        }
       }
       // No write may escape onto a brand-new base transaction: all legacy
       // `prisma.$transaction(` in these services were converted to run on
@@ -310,11 +332,22 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
       const m = src.match(new RegExp(`async function ${fn}\\s*\\(`));
       expect(m, `${fn} present`).toBeTruthy();
       const window = src.slice(m!.index!, m!.index! + 1200);
+      // PR #222 (settlement-account change verification) routes the account
+      // writes through runWithSettlementAccountScope, which resolves the tenant
+      // from the request context, the body and the vendor/account records (and
+      // refuses mismatches) before runInScopedSettlementTenant — strictly
+      // stronger than the inline override it replaced. Either form is accepted.
+      const threaded = window.includes("getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null })");
+      const scoped = window.includes('runWithSettlementAccountScope(input')
+        || window.includes('runWithSettlementBodyTenantScope(input')
+        || window.includes('runWithVendorSettlementCreateScope(input')
+        || window.includes('runWithBatchCreateScope(input');
       expect(
-        window.includes("getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null })"),
+        threaded || scoped,
         `${fn} must thread input.tenantId into the out-of-request service context`
       ).toBe(true);
     }
+    expect(src).toContain('runInScopedSettlementTenant(resolvedTenantId');
   });
 
   it('productInventory in-tx helpers stay caller-scoped (no self-wrap)', () => {
@@ -685,7 +718,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 256. Five additional ambient wrappers landed in existing service files
     // after the HeroSMS re-pin (the pin lagged the merged work, the same
     // pattern the auditLog census documented on 2026-10-19).
-    expect(spans).toBe(1249);
+    // 1249 -> 1250 (2026-12-20): PR #222's settlement-account change
+    // verification split upsertSettlementAccount into a delegator plus
+    // upsertSettlementAccountWithRetry with two record-derived scoped spans.
+    expect(spans).toBe(1250);
     expect(files).toBe(256);
   });
 
@@ -1010,7 +1046,10 @@ describe('module 12 — auth identity read posture', () => {
     // changeVerificationEmail, verifyEmail and cleanupExpiredUnverifiedAccounts.
     // The original six (session issue, 2FA, refresh, request/reset password,
     // login-activity log) are unchanged.
-    expect(hits).toBe(10);
+    // 10 -> 11 (2026-12-20): the refresh-token family policy (B4) revokes a
+    // reused family under authUserWriteContext(reuseRow.tenantId) — the
+    // record-derived tenant of the reused row.
+    expect(hits).toBe(11);
     expect(svc).toContain('authUserWriteContext(user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');

@@ -36,7 +36,11 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2020 -> 2097 (2026-12-16): post-ticket licensing routes, the HeroSMS admin
         // paths the FF-2026-12-15 ticket deferred, and merged-but-unregistered growth
         // re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-        openApiPaths: 2097,
+        // 2097 -> 2104 (2026-12-20): +4 PR #222 spec-staleness drift re-pin
+        // (previous-payout-account x2, gift-card commercial-approval, settlement
+        // pending accounts) + 3 Store Builder B3 endpoints (design export/import,
+        // storefront search; owner directive — registered in approvedExceptions).
+        openApiPaths: 2104,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -45,7 +49,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 20 (Post-purchase, compare, Q&A, restock/price alerts, review photo upload, Web/Expo Push operations; FF-2026-11-27-POST-PURCHASE-PARITY)
         // + 2 (Email verification operations: redeem + resend; FF-2026-12-11)
         // 2502 -> 2592 (2026-12-16): same drift re-pin as openApiPaths above.
-        openApiOperations: 2592,
+        // 2592 -> 2599 (2026-12-20): same re-pin + B3 as openApiPaths above.
+        openApiOperations: 2599,
       }),
     );
   });

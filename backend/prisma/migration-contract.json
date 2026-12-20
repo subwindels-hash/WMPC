@@ -820,9 +820,13 @@
     {
       "name": "20261220130000_runtime_role_ledger_revoke",
       "sha256": "9c4e934aa14606b3e2bd6a90f6fc38d67598c9b6c83b5b2851b49b26d9372b7e"
+    },
+    {
+      "name": "20261220140000_store_builder_design_scheduling",
+      "sha256": "00e4108239bfce9ab478ead6f27207e8939ec66a00c5ee3186c1566e98844597"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "71bbd3f3cb473b25d142f8beb8c5aa522f2bf34aba8e8043e07ebd553d80b88b",
-  "projection": "02b8acc4965fa25c10126e1cea4858cf918be211a406e3e89e8bb51ac427c833"
+  "schema": "c0733f65b8ac29e99b62bdd8e620b85a633d4637022f7599d6eaa3eb49c5aba6",
+  "projection": "7694bea4a2cfe691e357dc4677abf254ff935b1d981b56cdf88a1fbd1a298a35"
 }

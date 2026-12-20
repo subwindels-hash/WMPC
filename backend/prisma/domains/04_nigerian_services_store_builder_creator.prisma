@@ -292,6 +292,10 @@ model BuilderDocument {
   created_by     Int?     @map("created_by")
   published_by   Int?     @map("published_by")
   published_at   DateTime? @map("published_at")
+  /// Scheduled publishing (B3): when set in the future the document publishes
+  /// at that instant via the builder schedule sweep. Cleared on publish/cancel.
+  scheduled_at   DateTime? @map("scheduled_at")
+  scheduled_by   Int?      @map("scheduled_by")
   created_at     DateTime @default(now()) @map("created_at")
   updated_at     DateTime @updatedAt @map("updated_at")
 
@@ -301,6 +305,7 @@ model BuilderDocument {
   @@index([tenant_id])
   @@index([vendor_id, status])
   @@index([kind, status])
+  @@index([status, scheduled_at])
   @@map("builder_documents")
 
 }

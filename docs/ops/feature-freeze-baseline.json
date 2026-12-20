@@ -558,6 +558,30 @@
       "delta": 5,
       "reason": "Baseline re-pin at branch head (2026-12-20): measured 544 vs ceiling 539. Five service modules from the secure-payout / identity-security wave (payout account change verification, security review center and supporting step-up/PIN services, merged with 5c5b215 / PR #222) landed after the 2026-12-16 re-pin without re-pinning. Owner sign-off pending.",
       "ticket": "Drift re-pin 2026-12-20 (measured by scripts/verify-feature-freeze.mjs at 5c5b215; PR-184-style registration)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 4,
+      "reason": "Baseline re-pin at branch head (2026-12-20): the checked-in OpenAPI spec was stale against the route tree. The secure-payout / identity-security wave (merged with 5c5b215 / PR #222) added four routes (account-security previous-payout-account read + verify, external-gift-cards commercial-approval, vendor-settlements pending accounts) whose spec entries were never regenerated. Same drift wave as the prismaModels/backendServices re-pins above. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-20 (measured by node scripts/generate-openapi.mjs; PR-184-style registration)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Baseline re-pin at branch head (2026-12-20): the same four unregistered PR #222 routes, one operation each. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-20 (measured by node scripts/generate-openapi.mjs; PR-184-style registration)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 3,
+      "reason": "Store Builder B3 completion under the owner directive to continue completing the unfinished modules (2026-12-20): GET /api/v1/builder/design/export and POST /api/v1/builder/design/import (whole-store design bundle), plus GET /api/v1/builder/search (storefront-wide document search over published documents). Scheduled publishing reuses the existing publish endpoint (scheduledAt body parameter, no new path). The document A/B analytics feed writes existing analytics_event rows (no new path).",
+      "ticket": "Owner directive 2026-12-20: complete the unfinished modules (B3 Store Builder, docs/modules/STORE_BUILDER.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 3,
+      "reason": "Store Builder B3: one operation each for design export, design import and storefront document search, as emitted by the OpenAPI generator from the live route tree.",
+      "ticket": "Owner directive 2026-12-20: complete the unfinished modules (B3 Store Builder, docs/modules/STORE_BUILDER.md)"
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import bcrypt from 'bcryptjs';
@@ -656,14 +656,15 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   // A row that is revoked AND has rotated_at set is a reuse candidate
   // (proposal §4). Logout/password-reset revocations leave rotated_at NULL
   // and are never treated as reuse.
-  let reuse: {
+  type ReuseCandidate = {
     rowId: number;
     familyId: string | null;
     rotatedAt: Date;
     tenantId: number | null;
     ipAddress: string | null;
     deviceInfo: string | null;
-  } | null = null;
+  };
+  let reuse: ReuseCandidate | null = null;
   const user = await withTenantContext(authIdentityContext(), async (dbtx) => {
     // Exact-token identity: the digest of the presented string must equal a row
     // of this JWT's user. Expired or foreign tokens match nothing.
@@ -709,8 +710,12 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
     });
   });
 
-  if (reuse) {
-    const sinceRotationMs = now.getTime() - reuse.rotatedAt.getTime();
+  // TypeScript's control-flow analysis cannot see the closure's assignment to
+  // `reuse`, so it narrows the variable to `null` here; read it back through a
+  // value-typed local to recover the real shape.
+  const reuseRow = reuse as ReuseCandidate | null;
+  if (reuseRow) {
+    const sinceRotationMs = now.getTime() - reuseRow.rotatedAt.getTime();
     // Flag off (proposal §9.6): legacy behaviour — refuse, no side effects.
     if (!refreshFamilyRevocationEnabled()) {
       throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
@@ -725,40 +730,41 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
     // never the presented token, its digest, or any credential material.
     const auditMetadata: Record<string, unknown> = {
       reason: 'REUSE_DETECTED',
-      rotatedAt: reuse.rotatedAt.toISOString(),
+      rotatedAt: reuseRow.rotatedAt.toISOString(),
       msSinceRotation: sinceRotationMs,
     };
-    if (reuse.familyId) auditMetadata.familyId = reuse.familyId;
-    if (reuse.ipAddress) auditMetadata.ipAddress = reuse.ipAddress;
-    if (reuse.deviceInfo) auditMetadata.deviceInfo = reuse.deviceInfo;
-    await withTenantContext(authUserWriteContext(reuse.tenantId), async (dbtx) => {
-      if (reuse!.familyId) {
+    if (reuseRow.familyId) auditMetadata.familyId = reuseRow.familyId;
+    if (reuseRow.ipAddress) auditMetadata.ipAddress = reuseRow.ipAddress;
+    if (reuseRow.deviceInfo) auditMetadata.deviceInfo = reuseRow.deviceInfo;
+    await withTenantContext(authUserWriteContext(reuseRow.tenantId), async (dbtx) => {
+      if (reuseRow.familyId) {
         // Family revocation (§8): every row of the family, in one decision.
         await dbtx.refreshToken.updateMany({
-          where: { family_id: reuse!.familyId, is_revoked: false },
+          where: { family_id: reuseRow.familyId, is_revoked: false },
           data: { is_revoked: true, revoked_reason: 'REUSE_DETECTED' },
         });
         await dbtx.refreshToken.updateMany({
-          where: { id: reuse!.rowId, revoked_reason: null },
+          where: { id: reuseRow.rowId, revoked_reason: null },
           data: { revoked_reason: 'REUSE_DETECTED' },
         });
         await dbtx.auditLog.create({
           data: withTenantId({
             user_id: payload.userId, role: 'SYSTEM', action_type: 'REFRESH_FAMILY_REVOKED',
-            entity_type: 'user', entity_id: payload.userId, metadata: auditMetadata,
+            entity_type: 'user', entity_id: payload.userId, metadata: auditMetadata as Prisma.InputJsonValue,
           }),
         });
       } else {
         // Legacy NULL-family row (§7): revoke that row only — there is no
         // family to revoke — and write the single audit event.
         await dbtx.refreshToken.updateMany({
-          where: { id: reuse!.rowId },
+          where: { id: reuseRow.rowId },
           data: { revoked_reason: 'REUSE_DETECTED' },
         });
         await dbtx.auditLog.create({
           data: withTenantId({
             user_id: payload.userId, role: 'SYSTEM', action_type: 'REFRESH_REUSE_DETECTED',
-            entity_type: 'user', entity_id: payload.userId, metadata: { ...auditMetadata, legacyRow: true },
+            entity_type: 'user', entity_id: payload.userId,
+            metadata: { ...auditMetadata, legacyRow: true } as Prisma.InputJsonValue,
           }),
         });
       }

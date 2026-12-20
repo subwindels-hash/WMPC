@@ -252,9 +252,15 @@ matched nothing — `QueryScope` now separates `vendorId` from `vendorUserId`);
 and `saveForm` asserted the wrong capability, blocking merchants from saving a
 designed form. Details in `docs/ops/embedded-pg-evidence-2026-08-19.md`.
 
-### Still not built in the builder
+### Built 2026-12-20 (B3 completion, owner directive)
 
-Import/export of a whole store design (single documents export today),
-storefront-wide search across documents, and scheduled publishing. The
-per-document A/B test does not yet feed the platform analytics module — it
-keeps its own impression/conversion counters.
+Import/export of a whole store design, storefront-wide search across
+documents, and scheduled publishing are now built, and document A/B tests
+feed the platform analytics module:
+
+| Gap | Shipped |
+|---|---|
+| Whole-store design import/export | `GET /builder/design/export` + `POST /builder/design/import` carry every document, component and the theme in one `windels.builder.design/1` bundle. Imports upsert by slug through the same sanitizer as a live save (§30 import-smuggling rule holds); `replace: true` removes what the bundle does not carry. |
+| Storefront-wide search across documents | `GET /builder/search` (public, published-only, per-store scoped) and `?q=` on the editor's document list (all kinds and statuses). Matching covers title, slug, SEO fields and extracted tree text. |
+| Scheduled publishing | `POST /documents/:id/publish` accepts `scheduledAt` (future date schedules, `null` cancels). Validation runs eagerly at scheduling and again at publish time; a draft that breaks after scheduling is cancelled with an audit entry instead of going live. The sweep publishes as the scheduling user, so permissions are re-checked as the person who asked. |
+| A/B → platform analytics | Impressions and conversions now write `EXPERIMENT_IMPRESSION` / `EXPERIMENT_CONVERSION` rows into `analytics_events` (attributed to the document's storefront) alongside the private builder counters, which remain the experiment's source of truth. |
