@@ -25,6 +25,7 @@
     "license:workload": "tsx scripts/license-workload.ts",
     "license:evidence": "tsx scripts/license-evidence.ts",
     "db:seed": "tsx prisma/seed.ts",
+    "dev:smtp-sink": "node scripts/dev-smtp-sink.mjs",
     "db:migrate:baseline": "tsx scripts/generate-baseline-migration.ts",
     "db:migrate:contract:verify": "tsx scripts/generate-baseline-migration.ts --database",
     "db:migrate:contract:append": "tsx scripts/generate-baseline-migration.ts --append",

@@ -225,8 +225,12 @@ GET  /verify-email?token=…         → 200, renders "Confirm your email"
 Gates: `freeze:check` green · `openapi:check` 2020/2502 · `docs:check` · `security:check` · eslint ·
 frontend `tsc --noEmit` clean · 26 unit/contract + 6 DB-backed tests passing.
 
-**Honest remaining gaps:** no SMTP transport (`WMPC_EMAIL_VERIFICATION_REQUIRED` stays `false`, so
-registration still writes `email_verified: true`) · exception sign-off pending · ~~full sharded backend
+**Honest remaining gaps:** ~~no SMTP transport (`WMPC_EMAIL_VERIFICATION_REQUIRED` stays `false`, so
+registration still writes `email_verified: true`)~~ (**closed 2026-12-20** — the flow already wrote
+`email_verified: false` + token issuance; what was missing was delivery. Dev SMTP sink
+`backend/scripts/dev-smtp-sink.mjs` + `npm run dev:smtp-sink` + delivery tests 3/3 + live E2E proof
+register→capture→403 gate→verify→access: `docs/ops/email-delivery-closure-2026-12-20.md`. Remaining:
+provision a production SMTP provider — ops) · exception sign-off pending · ~~full sharded backend
 typecheck never completed in-session~~ (**closed 2026-12-20**: 274/274 projects pass with 0 type errors —
 `docs/ops/backend-typecheck-completion-2026-12-20.md`; checkout/payment SCC re-measured at 3072 MiB and
 the typecheck heap tiers updated) · no CI run (Actions still dead on billing).
