@@ -125,3 +125,25 @@ The generator remains blocked by pin #2 (sign-off) and pin #4 (final acceptance)
 3. Contract decision for each of the four frontend test files above.
 4. VendorCatalog answers A1, A2, B1, B2 and B3 (see `vendor-catalog-spec-gaps-2026-11-06.md`). Both failing assertions stay failing until answered.
 5. Then one `api-reference:generate -- --accept-source-changes` run for the complete set.
+
+---
+
+## Drift capture (2026-12-20, B5 status refresh)
+
+Re-measured on branch `arena/f91c54fd-wmpc` after the B2/B3/B4/B8/B9/B11 module work landed. No fingerprint was edited; this is a read-only capture (`backend/docs/api-reference-review.json` untouched). **11 of 76 pinned digests mismatch** the current bytes — the seven-file table above is stale: five of those seven now match (the review file was re-accepted at some point after 2026-11-06, and `database.ts`, `auth.middleware.ts`, `developerApiAuth.middleware.ts`, `event.service.ts`, `product.service.ts` match today's bytes), while accumulated drift landed in other files:
+
+| # | Path | Pinned SHA-256 (prefix) | Current SHA-256 (prefix) | Likely source of drift |
+|---|---|---|---|---|
+| 1 | `prisma/domains/01_identity_orders_escrow_wallet.prisma` | `a5f9089c9532` | `35c8c746288b` | refresh-token family columns (B4 migration) |
+| 2 | `prisma/domains/02_core_commerce_engagement_logistics.prisma` | `0ffd65783948` | `9054520ef8e1` | landed migrations since the last accept |
+| 3 | `prisma/domains/04_nigerian_services_store_builder_creator.prisma` | `4f311fcbf298` | `9faf7211617e` | store-builder work (B3) |
+| 4 | `prisma/domains/13_ai_workforce_payments_vendor_settlements.prisma` | `3860852e5f39` | `fe78d2f346a7` | landed migrations since the last accept |
+| 5 | `prisma/domains/15_security_healthcare_regulated_invoicing.prisma` | `81fba57a119e` | `602f0cc78ed4` | runtime-role ledger migration (B8) |
+| 6 | `src/controllers/creator.controller.ts` | `75e5acdffdbe` | `b0b50e810e25` | creator/store-builder surface work |
+| 7 | `src/controllers/search.controller.ts` | `dcecdb4dbc0d` | `47725bc85d6c` | search surface work |
+| 8 | `src/index.ts` | `83705a5666fc` | `cbd57883e9e9` | route/bootstrap wiring from landed modules |
+| 9 | `src/services/auth.service.ts` | `4d7a63232c49` | `1544fb333959` | refresh-token family revocation (B4) — note this supersedes pin #4's 2026-11-06 "current" hash `bf0d493c…` |
+| 10 | `src/services/order.service.ts` | `1c73a7f28932` | `bae691c9388b` | order/escrow work landed since the last accept |
+| 11 | `src/services/search.service.ts` | `66bc85e6d8e7` | `0eb525e025a8` | search surface work |
+
+Status of the gate is unchanged in kind: `backend/tests/publicApiReference.test.ts` fails its 2 pin tests (4 pass), the generator fails closed with "Reviewed API sources changed", and **no digest may be accepted without an owner decision per file**. The owner's decision sequence for the 2026-11-06 items (D-25 sign-off for `auth.middleware.ts`… which now matches anyway and needs no accept, final acceptance of `auth.service.ts`) should be read against THIS table: `auth.middleware.ts` no longer needs an accept (its bytes match the pin), while `auth.service.ts` needs acceptance of the **current** `1544fb33…` bytes (the B4 change supersedes the reviewed `8fe635b2`-era bytes). One `api-reference:generate -- --accept-source-changes` run remains the only sanctioned write, after every row above is cleared.
