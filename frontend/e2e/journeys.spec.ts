@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { authenticate, customer, installCustomerApi, products } from './fixtures';
+import { authenticate, customer, goto, installCustomerApi, products } from './fixtures';
 
 // These are deterministic contract journeys, not third-party image-host checks.
 // Keep CDN availability and optimizer network timeouts out of navigation timing.
@@ -29,7 +29,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       });
     });
 
-    await page.goto('/portal');
+    await goto(page, '/portal');
     await page.getByRole('link', { name: 'Create account', exact: true }).click();
     await page.getByLabel('First name').fill('Ada');
     await page.getByLabel('Last name').fill('Okafor');
@@ -76,7 +76,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
     });
 
-    await page.goto('/search?q=market+basket');
+    await goto(page, '/search?q=market+basket');
     await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
     await page.getByRole('link', { name: new RegExp(products[0].name) }).click();
     await expect.poll(() => clickPayload).toEqual({ trackingToken: 'v1.42.signed-test-token', productId: products[0].id, position: 1 });
@@ -84,7 +84,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
 
   test('offers Add to cart and Buy now on every catalogue product card', async ({ page }) => {
     await installCustomerApi(page);
-    await page.goto('/products');
+    await goto(page, '/products');
     await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
 
     for (const product of products) {
@@ -103,8 +103,11 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     const createdOrders: any[] = [];
     await authenticate(page);
     await installCustomerApi(page, createdOrders);
+    // Wallet is the market-approved method (external cards stay gated until
+    // market verification); give the wallet enough balance to cover the groups.
+    await page.route('**/api/v1/wallet**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { balance: '500000' } }) }));
 
-    await page.goto('/products');
+    await goto(page, '/products');
     await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
 
     for (const product of products) {
@@ -112,10 +115,10 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`));
       await expect(page.getByRole('heading', { name: product.name, exact: true, level: 1 })).toBeVisible();
       await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
-      await page.goto('/products');
+      await goto(page, '/products');
     }
 
-    await page.goto('/cart');
+    await goto(page, '/cart');
     await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
     await expect(page.getByText(products[1].name, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /^Increase quantity/ }).first().click();
@@ -125,16 +128,17 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Phone').fill('+2348012345678');
     await page.getByLabel('Street address').fill('12 Constitution Avenue');
     await page.getByLabel('City').fill('Abuja');
-    await page.getByLabel('State / Region').fill('FCT');
+    await page.getByLabel('State', { exact: true }).fill('FCT');
+    await page.getByLabel('Country', { exact: true }).fill('NG');
     const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
     await deliveryOptions.nth(1).click();
-    await page.getByRole('button', { name: /Paystack/ }).click();
-    await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
+    await page.getByRole('button', { name: /^\W*Wallet/ }).click();
+    await page.getByRole('button', { name: /from wallet$/ }).click();
 
-    await expect(page).toHaveURL(/\/orders$/);
-    await expect(page.getByRole('heading', { name: 'Orders', exact: true, level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/orders$/, { timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Orders & Post-Purchase', level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'WMPC-E2E-1', exact: true })).toBeVisible();
     // Outbound requests, rather than the paginated history projection, are
     // the authoritative assertion for multi-vendor splitting.
@@ -146,7 +150,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       expect(order.requestHeaders.authorization).toBe('Bearer e2e-access-token');
       expect(order.requestHeaders['x-tenant-id']).toBe('tenant-e2e-abuja');
       expect(order.requestBody.shippingAddress).toMatchObject({ city: 'Abuja', country: 'NG' });
-      expect(order.requestBody.paymentMethod).toBe('PAYSTACK');
+      expect(order.requestBody.paymentMethod).toBe('WALLET');
     }
   });
 
@@ -161,6 +165,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
       if (pathname === '/users/profile') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: vendor }) });
+      if (pathname === '/account-security/previous-payout-account') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { requiresPreviousVerification: false } }) });
       if (pathname === '/store/settings' && request.method() === 'PUT') {
         storePayload = request.postDataJSON(); storeSaved = true;
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: {} }) });
@@ -180,7 +185,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
     });
 
-    await page.goto('/vendor/onboarding');
+    await goto(page, '/vendor/onboarding');
     await expect(page.getByTestId('vendor-onboarding')).toBeVisible();
     await page.getByLabel('Public store name').fill('Abuja Makers');
     await page.getByRole('button', { name: 'Save store' }).click();
@@ -188,12 +193,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Legal business name').fill('Abuja Makers Limited');
     await page.getByLabel('Account holder').fill('Abuja Makers Limited');
     await page.getByLabel('Bank name').fill('Test Bank');
-    await page.getByLabel('Account number / provider token').fill('0123456789');
+    await page.getByLabel('Bank code').fill('011');
+    await page.getByLabel('New 10-digit bank account number').fill('0123456789');
     await page.getByRole('button', { name: 'Submit settlement details' }).click();
 
-    await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
+    await expect(page.getByText(/Settlement details submitted/).first()).toBeVisible();
     expect(storePayload).toEqual({ category: 'GENERAL', value: { store_name: 'Abuja Makers' } });
-    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
+    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankCode: '011', bankAccountIdentifier: '0123456789', gateway: 'PAYSTACK' });
   });
 
   test('triages degraded operations and acknowledges an alert', async ({ page }) => {
@@ -219,7 +225,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
     });
 
-    await page.goto('/dashboard/admin/operations');
+    await goto(page, '/dashboard/admin/operations');
     await expect(page.getByTestId('operations-dashboard')).toBeVisible();
     await expect(page.getByText('DEGRADED', { exact: true })).toBeVisible();
     await expect(page.getByText('2 failed queue job(s)')).toBeVisible();
@@ -243,7 +249,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
     page.on('dialog', (dialog) => dialog.accept('Multiple customers affected; investigate payment provider immediately.'));
 
-    await page.goto('/dashboard/admin/support');
+    await goto(page, '/dashboard/admin/support');
     await expect(page.getByTestId('support-console')).toBeVisible();
     await expect(page.getByText('Payments unavailable')).toBeVisible();
     await page.getByRole('button', { name: 'Escalate incident' }).click();
@@ -271,7 +277,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
     page.on('dialog', (dialog) => dialog.accept(dialog.message().includes('package code') ? 'DATA-3GB' : '2500'));
 
-    await page.goto('/services');
+    await goto(page, '/services');
     await expect(page.getByRole('button', { name: 'Top up' })).toHaveCount(1);
     await page.getByRole('button', { name: 'Top up' }).click();
     await expect.poll(() => topUp).toMatchObject({ packageCode: 'DATA-3GB', amount: 2500 });
@@ -314,13 +320,14 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       });
     });
 
-    await page.goto('/vendor/products/new');
+    await goto(page, '/vendor/products/new');
+    await page.getByRole('button', { name: /More product types/ }).click();
     await expect(page.getByText('Physical type loaded from the registry.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
     await expect(page.getByText('A shipped item')).toBeVisible();
-    await page.getByLabel('Product name').fill('E2E Ankara Tote');
-    await page.getByLabel('Price').fill('15000');
-    await page.getByLabel('Stock').fill('8');
+    await page.locator('#product-field-name').fill('E2E Ankara Tote');
+    await page.locator('#product-field-price').fill('15000');
+    await page.locator('#product-field-stock').fill('8');
     await page.getByRole('button', { name: 'Publish product' }).click();
 
     await expect(page.getByText(/Created E2E Ankara Tote as PHYSICAL \(ACTIVE\)/)).toBeVisible();
@@ -350,7 +357,7 @@ test.describe('global navigation and private wallet boundaries', () => {
           privateRequests.push(route.request().url());
           return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Sign in required' } }) });
         });
-        await page.goto(`/?preview=${template}`);
+        await goto(page, `/?preview=${template}`);
         await expect(page.getByRole('status', { name: 'Loading homepage' })).toHaveCount(0);
         const footer = page.getByRole('contentinfo', { name: template === 'B2B' ? 'WMPC wholesale footer' : 'WMPC footer' });
         if (template === 'B2B') {
@@ -421,13 +428,13 @@ test.describe('global navigation and private wallet boundaries', () => {
         body: JSON.stringify(attempts === 1 ? { error: { message: 'Temporarily unavailable' } } : { data: { matches: [{ product: products[0], similarity: 95 }] } }),
       });
     });
-    await page.goto('/?preview=MARKETPLACE');
+    await goto(page, '/?preview=MARKETPLACE');
     const upload = page.getByLabel('Upload image for visual search').last();
     const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
     await upload.setInputFiles(photo);
     await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
     await upload.setInputFiles(photo);
-    await expect(page).toHaveURL(/\/search\?image=1&match=101$/);
+    await expect(page).toHaveURL(/\/products\?image=1&match=101$/);
     await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
     expect(attempts).toBe(2);
     expect(dialogs).toEqual([]);
@@ -439,7 +446,7 @@ test.describe('global navigation and private wallet boundaries', () => {
       Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
       Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
     });
-    await page.goto('/?preview=MARKETPLACE');
+    await goto(page, '/?preview=MARKETPLACE');
     await page.getByRole('button', { name: 'Voice Search', exact: true }).click();
     await expect(page.getByRole('banner').getByRole('alert')).toContainText('You can type your search instead.');
     await page.getByRole('textbox', { name: 'Search marketplace', exact: true }).fill('handwoven');
@@ -452,7 +459,7 @@ test.describe('global navigation and private wallet boundaries', () => {
     page.on('pageerror', error => errors.push(error.message));
     await installCustomerApi(page);
     await page.addInitScript(() => localStorage.setItem('wmpc_customer_location_v1', JSON.stringify({ city: 'London', country: 'United Kingdom', source: 'manual' })));
-    await page.goto('/?preview=MARKETPLACE');
+    await goto(page, '/?preview=MARKETPLACE');
     await expect(page.getByRole('button', { name: 'Delivery location: London, United Kingdom' })).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -464,7 +471,7 @@ test.describe('global navigation and private wallet boundaries', () => {
       page.on('request', request => {
         if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
       });
-      await page.goto(path);
+      await goto(page, path);
       await expect(page.locator('main')).toBeVisible();
       await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
       await expect(page.getByText(/\bwallet\b/i)).toHaveCount(0);
@@ -479,7 +486,7 @@ test.describe('global navigation and private wallet boundaries', () => {
     page.on('request', request => {
       if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
     });
-    const response = await page.goto('/all-pages');
+    const response = await goto(page, '/all-pages');
     expect(await response!.text()).not.toMatch(/href="\/wallet(?:[/?#"])/);
     await expect(page.getByRole('heading', { name: 'Every WMPC page, in one place' })).toBeVisible();
     await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
@@ -490,7 +497,7 @@ test.describe('global navigation and private wallet boundaries', () => {
 
   test('opens and closes the shared page navigation using only the keyboard', async ({ page }) => {
     await installCustomerApi(page);
-    await page.goto('/all-pages');
+    await goto(page, '/all-pages');
     const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -512,7 +519,7 @@ test.describe('global navigation and private wallet boundaries', () => {
       privateRequests.push(route.request().url());
       await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     });
-    await page.goto('/wallet?reference=guest-must-not-verify');
+    await goto(page, '/wallet?reference=guest-must-not-verify');
     await expect(page).toHaveURL(/\/login\?redirect=%2Fwallet$/);
     expect(privateRequests).toEqual([]);
     await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
@@ -525,7 +532,7 @@ test.describe('global navigation and private wallet boundaries', () => {
       privateRequests.push(route.request().url());
       await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     });
-    await page.goto(`/products/${products[0].id}`);
+    await goto(page, `/products/${products[0].id}`);
     await expect(page.getByRole('heading', { name: products[0].name, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /show love/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in to like/i })).toBeVisible();
@@ -534,7 +541,7 @@ test.describe('global navigation and private wallet boundaries', () => {
     // guest purchase affordances, not the currency display.
     await expect(page.getByRole('button', { name: /^Buy now · / })).toBeVisible();
     await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
-    await page.goto('/cart');
+    await goto(page, '/cart');
     await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Proceed to checkout' }).click();
     await expect(page).toHaveURL(/\/login\?redirect=%2Fcheckout$/);
@@ -547,9 +554,9 @@ test.describe('global navigation and private wallet boundaries', () => {
     test.setTimeout(90_000);
     await authenticate(page);
     await installCustomerApi(page);
-    await page.goto('/all-pages');
+    await goto(page, '/all-pages');
     await expect(page.getByRole('contentinfo', { name: 'WMPC footer' }).locator('a[href="/wallet"]')).toHaveCount(1);
-    await page.goto('/?preview=B2B');
+    await goto(page, '/?preview=B2B');
     await expect(page.getByRole('status', { name: 'Loading homepage' })).toHaveCount(0);
     const account = page.locator('header button[aria-haspopup="menu"]').first();
     await expect(account).toBeVisible();
@@ -564,10 +571,10 @@ test.describe('global navigation and private wallet boundaries', () => {
 
   test('renders escrow, command center operational alert, AI workforce orchestration, and analytics measurement capability surfaces with authenticated console toggle', async ({ page }) => {
     await installCustomerApi(page);
-    await page.goto('/command-center');
+    await goto(page, '/command-center');
     await expect(page.getByRole('button', { name: /Open interactive console/i })).toHaveCount(0);
     await authenticate(page);
-    await page.goto('/command-center');
+    await goto(page, '/command-center');
     const toggle = page.getByRole('button', { name: 'Open interactive console', exact: true });
     await expect(toggle).toBeVisible();
   });

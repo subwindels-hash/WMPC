@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 877 tenant-bound tables, 177 already FORCE, 700 candidates', () => {
+  it('census matches reality: 879 tenant-bound tables, 179 already FORCE, 700 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -77,8 +77,14 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 20261127120000_post_purchase_reviews_alerts_push, moving `enabled` and
     // `forced` together while keeping the ENABLE-only candidate set at 701.
     // Licensing adds 21 forced tables and makes existing license_keys FORCE.
-    expect(enabled.size).toBe(877);
-    expect(forced.size).toBe(177);
+    // 877/177/700 -> 879/179/700 (2026-12-20, secure-payout / identity-security
+    // wave merged with 5c5b215 / PR #222): payout_account_change_verifications
+    // and payout_destination_changes ship ENABLE+FORCE from their migration,
+    // so they move `enabled` and `forced` together and the ENABLE-only
+    // candidate set stays at 700 (regenerated with
+    // `node scripts/force-rls-cutover.mjs` — byte-identical output).
+    expect(enabled.size).toBe(879);
+    expect(forced.size).toBe(179);
     expect(candidates.length).toBe(700);
     expect(forced.has('license_keys')).toBe(true);
     expect(rollback).not.toContain('ALTER TABLE "license_keys" NO FORCE');

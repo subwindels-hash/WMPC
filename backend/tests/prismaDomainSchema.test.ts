@@ -26,7 +26,7 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     }
   });
 
-  it('preserves all 904 models, 115 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
+  it('preserves all 906 models, 115 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
     const ctx = await loadSchemaContext({
       cwd: backendRoot,
       schemaPathFromConfig: path.join(backendRoot, 'prisma'),
@@ -40,12 +40,14 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
 
     // 882 -> 883 (2026-11-27): Post-purchase & push notifications adds PushSubscription.
     // 883 -> 904: 21 tenant-bound models across the licensing migrations.
-    expect(dmmf.datamodel.models.length).toBe(904);
+    // 904 -> 906: PayoutAccountChangeVerification + PayoutDestinationChange from
+    // the secure-payout / identity-security wave (5c5b215 / PR #222).
+    expect(dmmf.datamodel.models.length).toBe(906);
     expect(dmmf.datamodel.enums.length).toBe(115);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(904);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(906);
     expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(115);
   });
 });

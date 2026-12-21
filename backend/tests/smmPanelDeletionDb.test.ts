@@ -69,11 +69,11 @@ const orderRows = () => prisma.smmOrder.findMany({ where: { user_id: CUSTOMER } 
 async function seed() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${CUSTOMER}, 1, 'smm-del-customer-${CUSTOMER}@example.com', 'x', 'Del', 'Customer', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${CUSTOMER}, 1, 'smm-del-customer-${CUSTOMER}@example.com', 'x', 'Del', 'Customer', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${ADMIN}, 1, 'smm-del-admin-${ADMIN}@example.com', 'x', 'Del', 'Admin', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${ADMIN}, 1, 'smm-del-admin-${ADMIN}@example.com', 'x', 'Del', 'Admin', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at)
              VALUES (${CUSTOMER}, 1, ${CUSTOMER}, 500000, NOW()) ON CONFLICT (id) DO UPDATE SET balance = 500000`);
     await advanceFixtureSequence('users', ADMIN);

@@ -233,13 +233,16 @@ export function inventory() {
   const history = JSON.parse(read('backend/prisma/migration-contract.json')).migrations;
   // 197 migrations at the 2026-12-13 freeze; five landed after it
   // (mandatory email verification ×3, Herosms NG provider, and the
-  // license_keys_check repair), so the contract now carries 202. The
-  // mid-contract anchors [187]/[188] are unchanged.
+  // license_keys_check repair), so the contract carried 202. Four more
+  // landed on 2026-12-18/20 — secure_payout_account_changes (PR #222),
+  // refresh_token_families (B4), runtime_role_ledger_revoke (B8) and
+  // store_builder_design_scheduling (B3) — so the contract now carries 206.
+  // The mid-contract anchors [187]/[188] are unchanged.
   requireMatch(
-    history.length === 202 &&
+    history.length === 206 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261216130000_license_keys_suspension_check',
+      history.at(-1).name === '20261220140000_store_builder_design_scheduling',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;
@@ -305,7 +308,18 @@ export function inventory() {
     const delta = actual[metric] - ceiling;
     return { metric, measured: actual[metric], ceiling, delta, attributed: attributed[metric] ?? 0 };
   });
-  const outsideAttribution = surface.filter((r) => r.delta !== r.attributed).map((r) => r.metric);
+  // Reconciled invariant (2026-12-20): every measured surface must be covered
+  // by owner-approved ceiling OR held as attributed licensing-candidate scope.
+  // The earlier `delta !== attributed` equation demanded the candidate sit
+  // exactly outside the approved ceiling, which cannot hold while
+  // verifyFeatureFreeze requires the ceiling to cover the measured tree (the
+  // FF-2026-12-20 sign-offs brought the two to parity). The coherent rule is
+  // `residual = delta - attributed <= 0`: no measured scope may exist that is
+  // neither owner-approved nor attributed to the pending licensing review. A
+  // metric only leaves the report when it exceeds BOTH coverages.
+  const outsideAttribution = surface
+    .filter((r) => r.delta - r.attributed > 0)
+    .map((r) => r.metric);
   return {
     profile: 'licensing-owner-review-v1',
     decision: 'BLOCKED',

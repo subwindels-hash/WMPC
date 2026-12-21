@@ -73,7 +73,14 @@ describe('WMPC sourcing marketplace homepage variant (HOMEPAGE 4)', () => {
   it('ships image + voice + AI search visible inside the search bar', () => {
     const header = read('frontend/src/components/sourcing-home/SourcingHeader.tsx');
     expect(header).toContain('/search/image');
-    expect(header).toContain('/search/voice');
+    // Voice search runs through the shared search-page flow since the PR #222
+    // merge: the header captures the transcript with webkitSpeechRecognition
+    // (asserted below) and navigates with params.set('mode', 'voice'); the
+    // real WMPC service call (api.post('/search/voice')) lives in the shared
+    // VoiceSearchMode component. Asserted across both files so the flagship
+    // stays wired end to end.
+    expect(header).toContain("params.set('mode', 'voice')");
+    expect(read('frontend/src/components/search/modes/VoiceSearchMode.tsx')).toContain("api.post('/search/voice'");
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('Ask Windels AI');
     expect(header).toContain('Search products, brands, vendors, manufacturers, categories, services');

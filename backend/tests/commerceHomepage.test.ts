@@ -64,7 +64,14 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     expect(hook).toContain('useWalletBalance()');
     expect(hook).not.toContain("api.get('/wallet'");
     expect(header).toContain('/search/image');
-    expect(header).toContain('/search/voice');
+    // Voice search runs through the shared search-page flow since the PR #222
+    // merge: the header captures the transcript with webkitSpeechRecognition
+    // (asserted below) and navigates with params.set('mode', 'voice'); the
+    // real WMPC service call (api.post('/search/voice')) lives in the shared
+    // VoiceSearchMode component. Asserted across both files so the flagship
+    // stays wired end to end.
+    expect(header).toContain("params.set('mode', 'voice')");
+    expect(read('frontend/src/components/search/modes/VoiceSearchMode.tsx')).toContain("api.post('/search/voice'");
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('NotificationBell');
     expect(header).toContain('setCartOpen');

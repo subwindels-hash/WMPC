@@ -54,6 +54,16 @@ export default function Providers({
   /** Localization context resolved on the server for this request. */
   initialLocalization?: ServerContextPayload | null;
 }) {
+  // Deterministic E2E hydration marker. Client interactivity (controlled
+  // inputs, event handlers) exists only after this tree hydrates; the E2E
+  // suite waits on `html[data-hydrated="true"]` before interacting so a fast
+  // script can never type into the server-rendered input and have React reset
+  // it during hydration (see e2e/fixtures.ts waitForHydration).
+  useEffect(() => {
+    document.documentElement.setAttribute('data-hydrated', 'true');
+    return () => document.documentElement.removeAttribute('data-hydrated');
+  }, []);
+
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;

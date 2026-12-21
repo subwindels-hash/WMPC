@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { authenticate, installCustomerApi, products } from './fixtures';
+import { authenticate, goto, installCustomerApi, products } from './fixtures';
 
 // These tests are about the phone bar, so the browser has to look like a phone:
 // the bar is hidden by `[@media(hover:hover)_and_(pointer:fine)]:hidden` and a
@@ -30,11 +30,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('seven-icon navigation works with real route, assistant, menu, cart and account state', async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
+  // Generous ceiling: cold dev-server route compiles stack up beyond 120 s in CI.
+  test.setTimeout(480_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await authenticate(page);
   await installCustomerApi(page);
-  await page.goto('/');
+  await goto(page, '/');
   const nav = await expectMobileNavigation(page);
   await expect(page.getByRole('button', { name: 'Open WMPC AI Agent' })).toBeHidden();
 
@@ -45,10 +46,17 @@ test('seven-icon navigation works with real route, assistant, menu, cart and acc
   const initialBox = await nav.boundingBox();
   expect(initialBox).not.toBeNull();
   expect(initialBox!.y + initialBox!.height).toBeCloseTo(844, 0);
-  for (const icon of await nav.locator('svg').all()) {
-    const box = await icon.boundingBox();
-    expect(box?.width).toBe(28);
-    expect(box?.height).toBe(28);
+  // Re-locate each icon inside the poll: a transient React remount can detach
+  // a cached handle mid-measurement, and a stale handle never recovers.
+  const icons = nav.locator('svg');
+  const iconCount = await icons.count();
+  for (let i = 0; i < iconCount; i++) {
+    await expect
+      .poll(async () => {
+        const box = await nav.locator('svg').nth(i).boundingBox();
+        return box ? `${box.width}x${box.height}` : null;
+      }, { timeout: 10_000 })
+      .toBe('28x28');
   }
   await page.screenshot({ path: testInfo.outputPath('homepage-mobile.png'), animations: 'disabled' });
 
@@ -79,7 +87,7 @@ test('seven-icon navigation works with real route, assistant, menu, cart and acc
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Marketplace menu' })).toHaveCount(0);
 
-  await page.goto(`/products/${products[0].id}`);
+  await goto(page, `/products/${products[0].id}`);
   await expect(page.getByRole('heading', { name: products[0].name, exact: true })).toBeVisible();
   await expectMobileNavigation(page);
   await page.screenshot({ path: testInfo.outputPath('product-mobile.png'), animations: 'disabled' });
@@ -104,7 +112,9 @@ test('seven-icon navigation works with real route, assistant, menu, cart and acc
 });
 
 test('direct loads preserve one global bar across the customer route family', async ({ page }) => {
-  test.setTimeout(240_000);
+  // 23 routes × (load + hydration + assertions) can exceed 240 s when the dev
+  // server compiles routes cold (CI), so keep a generous ceiling.
+  test.setTimeout(420_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await authenticate(page);
   await installCustomerApi(page);
@@ -136,20 +146,21 @@ test('direct loads preserve one global bar across the customer route family', as
   ];
 
   for (const route of routes) {
-    await page.goto(route);
+    await goto(page, route);
     await expectMobileNavigation(page);
     await expect(page.getByTestId('mobile-bottom-navigation')).toHaveCount(1);
   }
 });
 
 test('narrow phones and tablets fit the bar, desktop hides it, and every application shell includes it', async ({ page }) => {
-  test.setTimeout(120_000);
+  // Generous ceiling: cold dev-server route compiles stack up beyond 120 s in CI.
+  test.setTimeout(480_000);
   await authenticate(page);
   await installCustomerApi(page);
 
   for (const width of [320, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/categories');
+    await goto(page, '/categories');
     const nav = await expectMobileNavigation(page);
     const box = await nav.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -162,13 +173,13 @@ test('narrow phones and tablets fit the bar, desktop hides it, and every applica
   }
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
+  await goto(page, '/');
   await expect(page.getByTestId('mobile-bottom-navigation')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Open WMPC AI Agent' })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ['/admin/login', '/vendor/login', '/dashboard', '/telegram-mini-app']) {
-    await page.goto(route);
+    await goto(page, route);
     await expectMobileNavigation(page);
     await expect(page.getByTestId('mobile-bottom-navigation')).toHaveCount(1);
   }

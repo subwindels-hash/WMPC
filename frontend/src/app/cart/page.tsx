@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSelector, useDispatch } from 'react-redux';
@@ -24,8 +25,15 @@ export default function CartPage() {
   const { items } = useSelector((state: RootState) => state.cart);
   const groups = groupCartByVendor(items);
   const total = selectCartTotal(items);
+  // Hydration guard: the cart lives in persisted client state, so SSR can only
+  // render the empty branch. Rendering the filled branch on the client's first
+  // pass would trigger React's tree regeneration (a hydration mismatch), which
+  // destabilises every journey that lands here. Keep both sides identical
+  // until the first client effect runs.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
-  if (items.length === 0) {
+  if (!hydrated || items.length === 0) {
     return (
       <main className="bg-slate-50 py-20">
         <div className="mx-auto max-w-md px-4 text-center">

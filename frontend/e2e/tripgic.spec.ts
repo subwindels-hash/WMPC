@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { authenticate, customer, json } from './fixtures';
+import { authenticate, customer, goto, json } from './fixtures';
 
 const superAdmin = {
   id: 1,
@@ -146,7 +146,7 @@ test('Super Admin TripGic control plane manages services, connection checks, red
     return json(route, { data: [] });
   });
 
-  await page.goto('/dashboard/super-admin/tripgic');
+  await goto(page, '/dashboard/super-admin/tripgic');
   await expect(page.getByRole('heading', { name: 'TripGic API', exact: true })).toBeVisible();
   await expect(page.getByText('Booking certification is pending.')).toBeVisible();
   await expect(page.getByText('Active: Sandbox')).toBeVisible();
@@ -182,6 +182,6 @@ test('Customer accounts cannot access Super Admin TripGic control plane', async 
     return json(route, { data: [] });
   });
 
-  await page.goto('/dashboard/super-admin/tripgic');
+  await goto(page, '/dashboard/super-admin/tripgic');
   await expect(page.getByRole('heading', { name: 'TripGic API', exact: true })).toHaveCount(0);
 });

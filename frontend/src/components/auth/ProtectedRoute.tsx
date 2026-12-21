@@ -20,6 +20,14 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
   );
   const router = useRouter();
   const [showTimeoutHelp, setShowTimeoutHelp] = useState(false);
+  // Hydration guard: the server can only render the "checking" splash (no
+  // session exists there), while the client may already have restored auth
+  // from storage before React hydrates. Rendering different branches on the
+  // two sides triggers React's tree regeneration (a hydration mismatch), which
+  // churns the DOM and made deterministic browser journeys flaky. Until the
+  // first client effect runs, render the exact markup the server produced.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const authenticated = isAuthenticated && Boolean(user);
   const allowed = Boolean(!allowedRoles || (user && allowedRoles.includes(user.roleName)));
 
@@ -38,10 +46,10 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
 
   // Do not mount children (or start their effects) until both session and
   // role have been verified. AuthSession restores the session once globally.
-  if (!hasInitialized || isLoading || !authenticated || !allowed) {
+  if (!hydrated || !hasInitialized || isLoading || !authenticated || !allowed) {
     // If we have resolved that user is not authenticated, show redirecting state
     // with a fallback link in case router.replace is blocked or slow.
-    if (hasInitialized && !isLoading && !authenticated) {
+    if (hydrated && hasInitialized && !isLoading && !authenticated) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
           <Loading size="lg" text="Redirecting to sign in…" />
@@ -54,7 +62,7 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
         </div>
       );
     }
-    if (hasInitialized && !isLoading && authenticated && !allowed) {
+    if (hydrated && hasInitialized && !isLoading && authenticated && !allowed) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
           <Loading size="lg" text="Checking permissions…" />

@@ -1,5 +1,45 @@
 import { Page, Route } from '@playwright/test';
 
+/**
+ * Wait until the client tree has hydrated (see Providers.tsx: it sets
+ * `data-hydrated` on <html> from its mount effect). Playwright actionability
+ * cannot see React hydration: a `fill` issued before hydration is wiped when
+ * React re-renders the controlled input with its initial state. Every page
+ * interaction in this suite must happen after this resolves — use the `goto`
+ * wrapper below and call `waitForHydration` after any other full navigation.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForSelector('html[data-hydrated="true"]', { state: 'attached', timeout: 60_000 });
+}
+
+/** Transient connection-level failures (dev-server resets under load) are
+ * retried once; anything else surfaces immediately. */
+async function navigateWithRetry<T>(op: () => Promise<T>): Promise<T> {
+  try {
+    return await op();
+  } catch (error) {
+    const message = String(error);
+    if (!/net::ERR_(CONNECTION_RESET|CONNECTION_REFUSED|CONNECTION_CLOSED|EMPTY_RESPONSE)/.test(message)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return op();
+  }
+}
+
+/** `page.goto` that also waits for client hydration before returning. */
+export async function goto(page: Page, url: string, options?: Parameters<Page['goto']>[1]) {
+  const response = await navigateWithRetry(() => page.goto(url, options));
+  await waitForHydration(page);
+  return response;
+}
+
+/** `page.reload` that also waits for client hydration before returning. */
+export async function reload(page: Page, options?: Parameters<Page['reload']>[0]) {
+  const response = await navigateWithRetry(() => page.reload(options));
+  await waitForHydration(page);
+  return response;
+}
+
+
 export const customer = {
   id: 41,
   email: 'customer.e2e@example.test',
@@ -42,6 +82,10 @@ export async function authenticate(page: Page) {
 }
 
 export async function installCustomerApi(page: Page, createdOrders: any[] = []) {
+  // Serve every optimized image as an instant 1×1 SVG: the real optimizer
+  // (sharp) starves the dev server on image-heavy marketing pages and pushed
+  // hydration past its timeout.
+  await page.route('**/_next/image?**', route => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>' }));
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());

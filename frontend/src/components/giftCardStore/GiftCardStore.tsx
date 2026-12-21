@@ -328,16 +328,20 @@ export default function GiftCardStore() {
       else if (chosenCurrency) params.set('currency', chosenCurrency);
       if (nextDisplayCurrency ?? displayCurrency) params.set('displayCurrency', (nextDisplayCurrency ?? displayCurrency)!);
       const data = await api<Catalogue>(`/catalogue?${params.toString()}`);
+      // A partial or empty payload (outage fallback, per-market catalogue still
+      // loading) must never crash the store: keep the built-in themes and fall
+      // back to the current country/currency rather than reading into undefined.
+      const list = Array.isArray(data?.denominations) ? data.denominations : [];
       setCatalogue(data);
-      setThemes(data.themes);
-      setCountry(data.buyer.country);
-      setCurrency(data.buyer.selected_currency);
+      setThemes(Array.isArray(data?.themes) && data.themes.length > 0 ? data.themes : FALLBACK_THEMES);
+      setCountry((prev) => data?.buyer?.country ?? prev);
+      setCurrency((prev) => data?.buyer?.selected_currency ?? prev);
       const requestedId = Number(requested.get('denominationId'));
-      setSelectedId((prev) => (data.denominations.some((d) => d.id === prev) ? prev : data.denominations.some(d => d.id === requestedId) ? requestedId : data.denominations[0]?.id ?? null));
+      setSelectedId((prev) => (list.some((d) => d.id === prev) ? prev : list.some(d => d.id === requestedId) ? requestedId : list[0]?.id ?? null));
       // A withdrawn or no-longer-approved finish is dropped, not silently kept.
       setFinishKey((prev) => {
         if (!prev) return prev;
-        const stillApproved = data.denominations.some(
+        const stillApproved = list.some(
           (d) => d.theme.key === prev || d.alternate_themes.some((t) => t.key === prev),
         );
         return stillApproved ? prev : null;
@@ -587,7 +591,7 @@ export default function GiftCardStore() {
             Currency
             <select
               aria-label="Gift card currency"
-              value={currency || catalogue?.buyer.selected_currency || ''}
+              value={currency || catalogue?.buyer?.selected_currency || ''}
               onChange={(e) => void changeCurrency(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
             >
@@ -599,7 +603,7 @@ export default function GiftCardStore() {
           <label className="text-[11px] font-bold text-slate-700">
             Show values in <span className="font-normal text-slate-500">(display only)</span>
             <select
-              value={displayCurrency || catalogue?.buyer.selected_currency || ''}
+              value={displayCurrency || catalogue?.buyer?.selected_currency || ''}
               onChange={(e) => void changeDisplayCurrency(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
             >
@@ -611,17 +615,17 @@ export default function GiftCardStore() {
         </div>
         {catalogue && (
           <ul className="mt-3 space-y-1 text-[11px] leading-5 text-slate-600">
-            {catalogue.restrictions.map((line) => <li key={line}>• {line}</li>)}
-            {catalogue.fx.display_rate && (
+            {(catalogue?.restrictions ?? []).map((line) => <li key={line}>• {line}</li>)}
+            {catalogue?.fx?.display_rate && (
               <li>
                 • Values shown in {catalogue.fx.display_currency} are converted at {catalogue.fx.display_rate.rate}{' '}
                 {catalogue.fx.display_rate.to} per {catalogue.fx.display_rate.from} (source: {catalogue.fx.display_rate.provider},
                 retrieved {new Date(catalogue.fx.display_rate.retrieved_at).toLocaleString()}). They are for reference only —
-                your card is issued and charged in {catalogue.buyer.selected_currency}.
+                your card is issued and charged in {catalogue.buyer?.selected_currency ?? currency}.
               </li>
             )}
-            {catalogue.fx.unavailable_currencies.length > 0 && (
-              <li className="font-semibold text-amber-700">• {catalogue.fx.notice}</li>
+            {(catalogue?.fx?.unavailable_currencies ?? []).length > 0 && (
+              <li className="font-semibold text-amber-700">• {catalogue?.fx?.notice}</li>
             )}
           </ul>
         )}

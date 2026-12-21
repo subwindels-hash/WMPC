@@ -42,11 +42,11 @@ async function walletBalanceOf(userId: number): Promise<number> {
 async function seed() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${CUSTOMER}, 1, 'smm-customer-${CUSTOMER}@example.com', 'x', 'Smm', 'Customer', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${CUSTOMER}, 1, 'smm-customer-${CUSTOMER}@example.com', 'x', 'Smm', 'Customer', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${ADMIN}, 1, 'smm-admin-${ADMIN}@example.com', 'x', 'Smm', 'Admin', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${ADMIN}, 1, 'smm-admin-${ADMIN}@example.com', 'x', 'Smm', 'Admin', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at)
              VALUES (${CUSTOMER}, 1, ${CUSTOMER}, 500000, NOW()) ON CONFLICT (id) DO UPDATE SET balance = 500000`);
     await advanceFixtureSequence('users', ADMIN);

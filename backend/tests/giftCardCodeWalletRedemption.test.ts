@@ -18,10 +18,10 @@ const OTHER = 810002;
 async function seedUsers() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
     for (const [id, email] of [[OWNER, 'gc-code-owner@example.com'], [OTHER, 'gc-code-other@example.com']] as const) {
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-               VALUES (${id}, 1, '${email}', 'x', 'Gift', 'Code', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+               VALUES (${id}, 1, '${email}', 'x', 'Gift', 'Code', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     }
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at) VALUES (810001, 1, ${OWNER}, 0, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at) VALUES (810002, 1, ${OTHER}, 0, NOW()) ON CONFLICT (id) DO NOTHING`);

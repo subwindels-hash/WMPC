@@ -23,8 +23,10 @@ it('reconciles the ticket without granting release or converting six waves into 
     { operation: 'POST /api/v1/licensing/admin/licenses/{id}/payments', attributedWave: 'B' },
   ]);
   // 188–197 were the ticket's E/F/G groups; 198–202 are the five
-  // post-freeze migrations, which fall to the unattributed G bucket.
-  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGG']);
+  // post-freeze migrations, and 203–206 four more (secure payout account
+  // changes, refresh-token families, runtime-role ledger revoke, store
+  // builder design/scheduling) — all fall to the unattributed G bucket.
+  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGGGGGG']);
 });
 it('rejects double counting, missing operations, dropped migrations and changed ticket counts', () => {
   const copy = structuredClone(waves);

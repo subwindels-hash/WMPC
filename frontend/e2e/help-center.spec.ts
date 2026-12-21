@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { authenticate, customer, json } from './fixtures';
+import { authenticate, customer, goto, json } from './fixtures';
 
 // Public help is hand-authored, so no live database is needed for these
 // browser contracts. Internal API authorization has its own backend tests.
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]] as const) {
   test(`help search and controls fit ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/help');
+    await goto(page, '/help');
     const search = page.getByRole('searchbox', { name: 'Search help articles' });
     await expect(search).toBeVisible();
     expect(await search.evaluate((el) => {
@@ -31,7 +31,7 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
 }
 
 test('category navigation, combined filtering and article pages work', async ({ page }) => {
-  await page.goto('/help');
+  await goto(page, '/help');
   await page.getByRole('button', { name: 'Selling on WMPC', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Getting started', exact: true })).toHaveCount(0);
   await page.getByRole('searchbox').fill('password');
@@ -56,7 +56,7 @@ test('legacy routes never return engineering content and unknown help slugs 404'
 
 test('help remains available with a verified signed-in identity', async ({ page }) => {
   await authenticate(page);
-  await page.goto('/help');
+  await goto(page, '/help');
   await expect(page.getByRole('heading', { name: 'WMPC Help Center', exact: true })).toBeVisible();
   await page.getByRole('searchbox').fill('vendor payout');
   await expect(page.getByRole('link', { name: /Vendor commissions, payouts and settlement/ })).toBeVisible();

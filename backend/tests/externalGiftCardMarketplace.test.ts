@@ -45,14 +45,14 @@ const ADMIN_CTX = { tenantId: null, userId: ADMIN, platformRole: 'SUPER_ADMIN' a
 async function seedFixtures() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${CUSTOMER_T1}, 1, 'egc-t1@example.com', 'x', 'Egc', 'One', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${CUSTOMER_T1}, 1, 'egc-t1@example.com', 'x', 'Egc', 'One', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${CUSTOMER_T2}, 2, 'egc-t2@example.com', 'x', 'Egc', 'Two', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${CUSTOMER_T2}, 2, 'egc-t2@example.com', 'x', 'Egc', 'Two', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${ADMIN}, 1, 'egc-admin@example.com', 'x', 'Egc', 'Admin', 9003, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${ADMIN}, 1, 'egc-admin@example.com', 'x', 'Egc', 'Admin', (SELECT id FROM roles WHERE name = 'ADMIN' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`DELETE FROM secret_entries WHERE key LIKE 'egc_provider_%'`);
     await advanceFixtureSequence('users', ADMIN);
     await advanceFixtureSequence('roles', 9003);

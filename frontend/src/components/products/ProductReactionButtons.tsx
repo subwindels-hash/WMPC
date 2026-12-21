@@ -63,8 +63,8 @@ export default function ProductReactionButtons({ product, className = '' }: { pr
   if (!validProduct) return null;
   const disabled = pending || Boolean(entry?.loading) || !summary;
   return (
-    <div className={`min-w-0 ${className}`.trim()}>
-      <div role="group" aria-label={`Product reactions — ${product.name}`} aria-busy={loading || pending} className="flex max-w-full items-center gap-1">
+    <div className={`shrink-0 ${className}`.trim()}>
+      <div role="group" aria-label={`Product reactions — ${product.name}`} aria-busy={loading || pending} className="flex max-w-full flex-nowrap items-center gap-1">
         {(['LIKE', 'UNLIKE'] as const).map((reaction) => {
           const selected = summary?.user_reaction === reaction;
           const count = summary ? reaction === 'LIKE' ? summary.like_count : summary.unlike_count : null;
@@ -79,12 +79,12 @@ export default function ProductReactionButtons({ product, className = '' }: { pr
               title={`${selected ? `Remove ${label.toLowerCase()}` : `${label} this product`}${count !== null ? ` · ${exactCount.format(count)} ${label.toLowerCase()}s` : ''}`}
               disabled={disabled}
               onClick={(event) => { event.preventDefault(); event.stopPropagation(); react(reaction); }}
-              className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 rounded border px-1 py-1 font-sans text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${selected
+              className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 overflow-hidden rounded border px-1 py-1 font-sans text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${selected
                 ? reaction === 'LIKE' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-rose-600 bg-rose-50 text-rose-800'
                 : 'border-gray-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50'}`}
             >
-              <span aria-hidden="true">{reaction === 'LIKE' ? '👍' : '👎'}</span>
-              <span aria-hidden="true">{count === null ? '—' : compactCount(count)}</span>
+              <span aria-hidden="true" className="shrink-0">{reaction === 'LIKE' ? '👍' : '👎'}</span>
+              <span aria-hidden="true" className="min-w-0 truncate">{count === null ? '—' : compactCount(count)}</span>
             </button>
           );
         })}

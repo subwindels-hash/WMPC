@@ -65,8 +65,19 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     // Image search
     expect(header).toContain('/search/image');
     // Voice search
-    expect(header).toContain('/search/voice');
-    expect(header).toContain('webkitSpeechRecognition');
+    // Voice search runs through the shared search-page flow since the PR #222
+    // merge: the header captures the transcript with webkitSpeechRecognition
+    // (asserted below) and navigates with params.set('mode', 'voice'); the
+    // real WMPC service call (api.post('/search/voice')) lives in the shared
+    // VoiceSearchMode component. Asserted across both files so the flagship
+    // stays wired end to end.
+    expect(header).toContain("params.set('mode', 'voice')");
+    expect(read('frontend/src/components/search/modes/VoiceSearchMode.tsx')).toContain("api.post('/search/voice'");
+    // Enterprise delegates transcription to the shared browser helper
+    // (transcribeWithBrowser in lib/voiceSearch.ts), which wraps the Web
+    // Speech API — pinned at the helper, where the API reference lives.
+    expect(header).toContain('transcribeWithBrowser');
+    expect(read('frontend/src/lib/voiceSearch.ts')).toContain('webkitSpeechRecognition');
     expect(header).toContain('parseNaturalLanguage');
     // Livestreams
     expect(hook).toContain('/livestreams');

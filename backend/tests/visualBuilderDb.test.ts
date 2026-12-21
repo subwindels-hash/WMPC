@@ -63,8 +63,8 @@ function treeWith(headingText: string) {
 async function seed() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (name) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'CUSTOMER', NOW()) ON CONFLICT (name) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
     for (const [userId, vendorId, email] of [[OWNER, VENDOR_A, 'builder-owner'], [INTRUDER, VENDOR_B, 'builder-intruder']] as Array<[number, number, string]>) {
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
                VALUES (${userId}, 1, '${email}-${userId}@example.com', 'x', 'Build', 'Er', (SELECT id FROM roles WHERE name = 'VENDOR'), NOW()) ON CONFLICT (id) DO NOTHING`);

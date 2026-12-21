@@ -374,9 +374,9 @@ async function seedFixtures() {
     // Proven 2026-10-16 — an `ON CONFLICT (name)` variant of this fixture
     // passed on its own and failed giftCardWalletRedemption + webrtcCall in a
     // full-suite run.
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT DO NOTHING`);
     const roleId = async (name: string, fallback: number): Promise<number> => {
       const rows = (await run(`SELECT id FROM roles WHERE name = '${name}' LIMIT 1`)) as Array<{ id: number }>;
       return rows[0]?.id ?? fallback;

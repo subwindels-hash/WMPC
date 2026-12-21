@@ -49,8 +49,8 @@ async function seedFixtures() {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
     const run = async (sql: string) =>
       ((tx as unknown as { $queryRawUnsafe: (s: string) => Promise<Array<Record<string, unknown>>> }).$queryRawUnsafe.bind(tx)(sql) as unknown);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
     const vendorRole = ((await run(`SELECT id FROM roles WHERE name = 'VENDOR' LIMIT 1`)) as Array<{ id: number }>)[0]?.id ?? 9002;
     const customerRole = ((await run(`SELECT id FROM roles WHERE name = 'CUSTOMER' LIMIT 1`)) as Array<{ id: number }>)[0]?.id ?? 9001;
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
@@ -60,9 +60,9 @@ async function seedFixtures() {
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
              VALUES (${AFFILIATE}, 1, 'm5-affiliate@example.com', 'x', 'M5', 'Affiliate', ${customerRole}, NOW()) ON CONFLICT (id) DO NOTHING`);
     // Admin (refund approver — refunds.processed_by has a User FK).
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT (id) DO NOTHING`);
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9003, 'ADMIN', NOW()) ON CONFLICT DO NOTHING`);
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-             VALUES (${ADMIN}, 1, 'm5-admin@example.com', 'x', 'M5', 'Admin', 9003, NOW()) ON CONFLICT (id) DO NOTHING`);
+             VALUES (${ADMIN}, 1, 'm5-admin@example.com', 'x', 'M5', 'Admin', (SELECT id FROM roles WHERE name = 'ADMIN' ORDER BY id LIMIT 1), NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at) VALUES (${VENDOR}, 1, ${VENDOR}, 0, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at) VALUES (${CUSTOMER}, 1, ${CUSTOMER}, ${WALLET_TOP_UP}, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at) VALUES (${AFFILIATE}, 1, ${AFFILIATE}, 0, NOW()) ON CONFLICT (id) DO NOTHING`);

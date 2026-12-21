@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { goto, reload } from './fixtures';
 
 const fixturePost = {
   id: 9001, title: 'Browser navigation fixture', slug: 'browser-navigation-fixture',
@@ -12,7 +13,7 @@ async function showArticle(page: import('@playwright/test').Page) {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ data: [fixturePost], meta: { pagination: { page: 1, limit: 9, total: 1, totalPages: 1 } } }),
   }));
-  await page.goto('/blog');
+  await goto(page, '/blog');
   await page.getByLabel('Search articles').fill('browser navigation fixture');
   await expect(page.getByTestId('article-card').getByRole('link', { name: fixturePost.title })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -64,10 +65,10 @@ for (const [label, width] of [['desktop', 1440], ['mobile', 390]] as const) {
 }
 
 test('opening and refreshing a shared blog search preserves its filters', async ({ page }) => {
-  await page.goto('/blog?q=wallet&category=buying-guides&page=2');
+  await goto(page, '/blog?q=wallet&category=buying-guides&page=2');
   await expect(page.getByLabel('Search articles')).toHaveValue('wallet');
   await expect(page).toHaveURL(/q=wallet.*category=buying-guides.*page=2/);
-  await page.reload();
+  await reload(page);
   await expect(page.getByLabel('Search articles')).toHaveValue('wallet');
   await expect(page).toHaveURL(/q=wallet.*category=buying-guides.*page=2/);
   await page.getByRole('button', { name: 'Open menu', exact: true }).click();
@@ -122,7 +123,7 @@ test('desktop primary links and every product preview toggle receive their own c
 
 test('enterprise mega menu preserves its selected department across hover and click', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?preview=ENTERPRISE');
+  await goto(page, '/?preview=ENTERPRISE');
   const nav = page.getByRole('navigation', { name: 'Primary marketplace navigation' });
   for (const name of ['Shop', 'Categories']) {
     const trigger = nav.getByRole('button', { name, exact: true });

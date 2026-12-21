@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { useRouter } from 'next/navigation';
@@ -26,6 +26,10 @@ export default function PortalGuard({ children, requiredRole, fallbackRoute }: P
       : [requiredRole];
   const primaryRole = Array.isArray(requiredRole) ? requiredRole[0] : requiredRole;
   const allowed = Boolean(user?.roleName && allowedRoles.includes(user.roleName));
+  // Hydration guard (see ProtectedRoute): first client render must match the
+  // server's busy splash even when auth was restored before hydration.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   useEffect(() => {
     if (!hasInitialized || isLoading) return;
@@ -37,7 +41,7 @@ export default function PortalGuard({ children, requiredRole, fallbackRoute }: P
     }
   }, [hasInitialized, isLoading, authenticated, allowed, user, primaryRole, fallbackRoute, router]);
 
-  if (!hasInitialized || isLoading || !authenticated || !allowed) {
+  if (!hydrated || !hasInitialized || isLoading || !authenticated || !allowed) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50" aria-busy="true">
         <Loading size="lg" text={`Checking ${ROLE_LABELS[primaryRole] || primaryRole} access…`} />

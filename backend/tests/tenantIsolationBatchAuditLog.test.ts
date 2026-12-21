@@ -139,7 +139,14 @@ describe('batch auditLog stamps', () => {
     // branch head: all five carry withTenantId()/explicit tenant_id:, so the
     // property assertions below are unchanged — 0 unattributed sites and the
     // same 3 out-of-request writers.
-    expect(sites.length).toBe(77);
+    // 77 -> 79 (2026-12-20): the secure-payout / identity-security wave
+    // (5c5b215 / PR #222) and B4's refresh-token family revocation
+    // (48fb447) add one writer each. Both stamp an explicit tenant_id:
+    // (paymentGateway.service.ts stamps tx.tenant_id for the out-of-request
+    // webhook path; the family-revocation writer stamps inside its
+    // tenant-scoped transaction). Property unchanged: 0 unattributed
+    // sites; out-of-request writers recounted below.
+    expect(sites.length).toBe(79);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

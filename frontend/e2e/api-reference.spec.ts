@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { authenticate, customer, json } from './fixtures';
+import { authenticate, customer, goto, json } from './fixtures';
 
 // The number of published operations is a property of the committed reference,
 // not of this spec. It used to be hardcoded here as 19 and silently rotted when
@@ -27,10 +27,15 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     const mutations: string[] = [];
     const integrationCalls: string[] = [];
     page.on('request', (request) => {
-      if (request.method() !== 'GET' && request.url().includes('/api/v1/')) mutations.push(request.url());
+      // Visitor Intelligence telemetry is a documented fire-and-forget beacon
+      // on every page (the server's track response is the source of truth for
+      // whether recording continues — see the privacy contract in
+      // frontend/src/lib/visitorTracker.ts). It is not a contract mutation:
+      // allow exactly that beacon and nothing else.
+      if (request.method() !== 'GET' && request.url().includes('/api/v1/') && !request.url().includes('/api/v1/visitor-intelligence/track')) mutations.push(request.url());
       if (/\/api\/v1\/(auth|wallet|orders|payments|shipments|creator|appointments|events)(\/|\?|$)/.test(request.url())) integrationCalls.push(request.url());
     });
-    await page.goto('/developer/api');
+    await goto(page, '/developer/api');
     await expect(page.getByRole('heading', { name: 'API Documentation', exact: true })).toBeVisible();
     const search = page.getByRole('searchbox', { name: 'Search endpoints' });
     await search.fill('wallet');
@@ -84,7 +89,7 @@ for (const role of ['CUSTOMER', 'VENDOR', 'ADMIN']) {
     await page.route('**/api/v1/users/profile', (route) => json(route, { data: { ...customer, roleName: role } }));
     await authenticate(page);
     const total = await publishedOperationCount(request);
-    await page.goto('/developer/api');
+    await goto(page, '/developer/api');
     await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search endpoints' }).fill('/admin/');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
@@ -97,7 +102,7 @@ test('licensing SDK examples and diagnostics stay local across desktop and mobil
   page.on('request', request => {
     if (request.url().includes('/api/v1/licensing/')) calls.push(request.url());
   });
-  await page.goto('/developer/licensing/v1');
+  await goto(page, '/developer/licensing/v1');
   const sdk = page.locator('#sdk');
   await sdk.getByRole('button', { name: 'Java', exact: true }).click();
   await expect(sdk.getByText(/javac --release 17/)).toBeVisible();

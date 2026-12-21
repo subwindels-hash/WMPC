@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { authenticate, customer, json, products } from './fixtures';
+import { authenticate, customer, goto, json, products, reload } from './fixtures';
 import type { ProductReaction, ProductReactionSummary } from '../src/types/product.types';
 
 /** Real browser/UI contracts. PostgreSQL/auth/concurrency are independently
@@ -54,7 +54,7 @@ for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
   test(`reaction controls remain horizontal and contained at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1100 });
     await installReactions(page);
-    await page.goto('/products');
+    await goto(page, '/products');
     for (const product of products) {
       const group = page.getByRole('group', { name: `Product reactions — ${product.name}` });
       await expect(group).toBeVisible();
@@ -88,7 +88,7 @@ for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
 test('large totals fit narrow card bodies while exact numbers remain accessible', async ({ page }) => {
   const api = await installReactions(page);
   api.states[0].like_count = 999000; api.states[0].unlike_count = 123456789;
-  await page.goto('/products');
+  await goto(page, '/products');
   const group = page.getByRole('group', { name: `Product reactions — ${products[0].name}` });
   await expect(group).toBeVisible();
   const geometry = await group.evaluate(element => {
@@ -109,7 +109,7 @@ test('like, unlike, switch, remove, keyboard, refresh and independent cards', as
   const api = await installReactions(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/products');
+  await goto(page, '/products');
   const like = page.getByRole('button', { name: `Like this product — ${products[0].name}`, exact: true });
   const unlike = page.getByRole('button', { name: `Unlike this product — ${products[0].name}`, exact: true });
   await expect(like).toHaveText('👍24');
@@ -129,7 +129,7 @@ test('like, unlike, switch, remove, keyboard, refresh and independent cards', as
   await like.click();
   await expect(like).toHaveAttribute('aria-pressed', 'true'); await expect(unlike).toHaveText('👎3');
   await expect(like).toBeEnabled();
-  await page.reload();
+  await reload(page);
   await expect(like).toHaveText('👍25'); await expect(like).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: `Like this product — ${products[1].name}`, exact: true })).toHaveAttribute('aria-pressed', 'false');
   expect(api.writes).toEqual([
@@ -142,7 +142,7 @@ test('like, unlike, switch, remove, keyboard, refresh and independent cards', as
 
 test('failed saves roll back and retry reloads the authoritative counts', async ({ page }) => {
   const api = await installReactions(page);
-  await page.goto('/products');
+  await goto(page, '/products');
   const like = page.getByRole('button', { name: `Like this product — ${products[0].name}`, exact: true });
   await expect(like).toBeEnabled();
   api.fail(); await like.click();
@@ -157,7 +157,7 @@ test('guests see public counts and are asked to log in without creating a reacti
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const guest = await installReactions(page, false);
-  await page.goto('/products');
+  await goto(page, '/products');
   const like = page.getByRole('button', { name: `Like this product — ${products[0].name}`, exact: true });
   await expect(like).toHaveText('👍24');
   await expect(like).toBeEnabled();

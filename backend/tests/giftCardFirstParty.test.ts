@@ -170,9 +170,9 @@ describeDb('WMPC Gift Card — lock/unlock, cancellation & refund', () => {
     // role + owner user + wallet fixtures (users FKs require a role row)
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       const q = (tx as any).$executeRawUnsafe.bind(tx);
-      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
+      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-               VALUES (9001, 1, 'gc-owner-9001@example.com', 'x', 'Gift', 'Owner', 9001, NOW())
+               VALUES (9001, 1, 'gc-owner-9001@example.com', 'x', 'Gift', 'Owner', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW())
                ON CONFLICT (id) DO NOTHING`);
       await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at)
                VALUES (9001, 1, 9001, 0, NOW()) ON CONFLICT (id) DO NOTHING`);
@@ -289,13 +289,13 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
     await prisma.wallet.deleteMany({ where: { tenant_id: 1, user_id: 9001 } });
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       const q = (tx as any).$executeRawUnsafe.bind(tx);
-      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT (id) DO NOTHING`);
-      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (id) DO NOTHING`);
+      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW()) ON CONFLICT DO NOTHING`);
+      await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-               VALUES (9001, 1, 'gc-buyer-9001@example.com', 'x', 'Gift', 'Buyer', 9001, NOW())
+               VALUES (9001, 1, 'gc-buyer-9001@example.com', 'x', 'Gift', 'Buyer', (SELECT id FROM roles WHERE name = 'CUSTOMER' ORDER BY id LIMIT 1), NOW())
                ON CONFLICT (id) DO NOTHING`);
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
-               VALUES (9002, 1, 'gc-seller-9002@example.com', 'x', 'WMPC', 'Store', 9002, NOW())
+               VALUES (9002, 1, 'gc-seller-9002@example.com', 'x', 'WMPC', 'Store', (SELECT id FROM roles WHERE name = 'VENDOR' ORDER BY id LIMIT 1), NOW())
                ON CONFLICT (id) DO NOTHING`);
       await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at)
                VALUES (9001, 1, 9001, 100000, NOW()) ON CONFLICT (id) DO NOTHING`);

@@ -32,8 +32,10 @@ export default defineConfig({
       },
     } : {}),
   },
-  expect: { timeout: 10_000 },
-  timeout: 45_000,
+  // Loaded CI/dev boxes serve cold route chunks slowly; polls return as soon
+  // as the condition holds, so a generous ceiling only slows real failures.
+  expect: { timeout: 30_000 },
+  timeout: 120_000,
   projects: [
     {
       name: staging ? 'staging-chromium' : 'mocked-chromium',

@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (904 models).
+' Machine-derived from prisma/schema.prisma (906 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -71,6 +71,9 @@ entity "refresh_tokens" as RefreshToken {
   * device_info : String
   * ip_address : String
   * created_at : DateTime
+  * family_id : String
+  * rotated_at : DateTime
+  * revoked_reason : String
 }
 entity "password_reset_tokens" as PasswordResetToken {
   * id : Int
@@ -1527,6 +1530,8 @@ entity "builder_documents" as BuilderDocument {
   * created_by : Int
   * published_by : Int
   * published_at : DateTime
+  * scheduled_at : DateTime
+  * scheduled_by : Int
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -8806,11 +8811,37 @@ entity "vendor_settlement_accounts" as VendorSettlementAccount {
   * settlement_currency : String
   * bank_country : String
   * bank_name : String
+  * bank_code : String
   * bank_account_identifier : String
+  * account_number_hash : String
+  * encrypted_account_number : String
+  * masked_account_number : String
   * account_holder_name : String
   * verification_status : String
   * provider_connection : String
   * is_active : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "vendor_payout_accounts" as VendorPayoutAccount {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * bank_code : String
+  * bank_name : String
+  * bank_country : String
+  * account_number_hash : String
+  * encrypted_account_number : String
+  * masked_account_number : String
+  * account_holder_name : String
+  * verification_provider : String
+  * verification_status : String
+  * payout_status : String
+  * recipient_code : String
+  * is_active : Boolean
+  * verified_at : DateTime
+  * payout_verified_at : DateTime
+  * payout_verified_by : Int
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -10470,6 +10501,7 @@ entity "support_verification_challenges" as SupportVerificationChallenge {
   * max_attempts : Int
   * expires_at : DateTime
   * verified_at : DateTime
+  * consumed_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -10480,6 +10512,7 @@ entity "support_access_sessions" as SupportAccessSession {
   * admin_id : Int
   * admin_role : String
   * target_user_id : Int
+  * verification_challenge_id : Int
   * case_ref : String
   * reason : String
   * scope : Json
@@ -10497,6 +10530,25 @@ entity "support_access_sessions" as SupportAccessSession {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "payout_account_change_verifications" as PayoutAccountChangeVerification {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * account_type : String
+  * previous_account_id : Int
+  * status : String
+  * failed_attempts : Int
+  * locked_until : DateTime
+  * last_failed_at : DateTime
+  * verified_at : DateTime
+  * consumed_at : DateTime
+  * expires_at : DateTime
+  * token_hash : String
+  * request_ip_address : String
+  * verified_ip_address : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 entity "payout_destination_changes" as PayoutDestinationChange {
   * id : Int
   * change_uid : String
@@ -10507,6 +10559,7 @@ entity "payout_destination_changes" as PayoutDestinationChange {
   * account_type : String
   * change_type : String
   * previous_account_id : Int
+  * previous_account_verification_id : Int
   * previous_bank_name : String
   * previous_masked_account : String
   * new_bank_code : String

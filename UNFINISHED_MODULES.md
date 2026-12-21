@@ -237,4 +237,8 @@ re-pins — recorded in `docs/ops/feature-freeze-baseline.json` + `docs/ops/owne
 audit-log hardening was held and remains the only pending sign-off**) · ~~full sharded backend
 typecheck never completed in-session~~ (**closed 2026-12-20**: 274/274 projects pass with 0 type errors —
 `docs/ops/backend-typecheck-completion-2026-12-20.md`; checkout/payment SCC re-measured at 3072 MiB and
-the typecheck heap tiers updated) · no CI run (Actions still dead on billing).
+the typecheck heap tiers updated) · ~~no CI run~~ (**closed 2026-12-20**: Actions are live again —
+PR #223 runs the full pipeline; the DB-gated suites, licence drift gate and the deterministic browser
+journeys (`frontend/e2e`, 92 tests) were brought green in-session: hydration-mismatch fixes
+(ProtectedRoute/PortalGuard/CartPage/GiftCardStore guards), the licence drift residual rule and the
+race-cluster role seeding. See the PR for the run evidence).

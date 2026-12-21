@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { goto, reload } from './fixtures';
 
 test.describe('Mixed-media promotional carousel', () => {
   test('sits directly below Popular Categories, above discovery, and mixes image/video campaigns', async ({ page }) => {
-    await page.goto('/');
+    await goto(page, '/');
 
     const discover = page.getByRole('heading', { name: 'Discover your next best seller' });
     const more = page.getByRole('heading', { name: 'More products to explore' });
@@ -43,7 +44,7 @@ test.describe('Mixed-media promotional carousel', () => {
   });
 
   test('supports accessible video playback with lazy loading and captions', async ({ page }) => {
-    await page.goto('/');
+    await goto(page, '/');
     const promo = page.getByTestId('promotional-carousel');
     await promo.scrollIntoViewIfNeeded();
 
@@ -68,7 +69,7 @@ test.describe('Mixed-media promotional carousel', () => {
   });
 
   test('muted autoplay is silent, visible-only and respects reduced motion', async ({ page }) => {
-    await page.goto('/');
+    await goto(page, '/');
     const promo = page.getByTestId('promotional-carousel');
     await promo.scrollIntoViewIfNeeded();
 
@@ -81,7 +82,7 @@ test.describe('Mixed-media promotional carousel', () => {
     await expect.poll(() => promo.locator('[data-testid="promo-video-style-motion"]').count()).toBe(0);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.reload();
+    await reload(page);
     const reducedPromo = page.getByTestId('promotional-carousel');
     await reducedPromo.scrollIntoViewIfNeeded();
     await expect(reducedPromo.locator('[data-testid="promo-video-style-motion"]')).toHaveCount(0);
