@@ -48,34 +48,109 @@ export const DB_TESTS_ENABLED = process.env.WMPC_RUN_DB_TESTS === '1';
 const pgForLock = createRequire(import.meta.url)('pg') as typeof import('pg');
 
 /**
- * Cross-process mutex for DB suites that mutate shared schema-level state
- * (grants/RLS) or depend on rows seeded by another suite. Vitest's forks
- * pool runs test files in parallel workers against ONE database, so
- * migrationPrivilegeRegression (REVOKE/GRANT drift dance on the
- * global_logistics_* tables) otherwise races globalLogisticsRegistry:
- * the registry suite hits "permission denied" during the drift window and
- * the privilege suite dereferences an empty audit table when it runs first.
- * A session-level advisory lock serializes the suites that opt in without
- * relaxing file parallelism for the rest of the backend suite. The
- * payout/funding suites (vendorPayout*, marketplaceFunding,
- * giftCardInstantWithdrawalDb) opt in as well: they share one global
- * funding ledger and payout-policy row, so one suite's
- * resetLedger/resetPolicy must never land mid-scenario in another.
+ * Cross-process mutex serializing ALL DB suites against the one shared
+ * database. Vitest's forks pool runs test files in parallel workers, and
+ * the suites were authored against a private seeded engine: many wipe
+ * whole tables (`giftCard.deleteMany({})`, `user.deleteMany({})`, …) or
+ * mutate global singletons (the payout funding ledger / policy row) in
+ * setup and cleanup. Running two such suites concurrently lets one
+ * suite's wipe land mid-scenario in another — observed as phantom
+ * NOT_FOUND / ALREADY_REVERSED mismatches, vanished fixture users, and
+ * pool-balance drift that no single suite can reproduce alone.
+ * `describeDb` therefore acquires this lock around every suite (see the
+ * wrapper below); `acquireDbSuiteLock` remains available for suites that
+ * need an explicit extra hold and is reference-counted, so nested or
+ * additional acquires are harmless no-ops beyond the count. The lock is
+ * a session-level pg_advisory_lock on a dedicated client: if a worker
+ * dies while holding it, PostgreSQL releases it with the session.
+ * Waiting uses pg_try_advisory_lock polling with a loud deadline instead
+ * of one unbounded blocking query.
  */
-export async function acquireDbSuiteLock(): Promise<() => Promise<void>> {
+const SUITE_LOCK_WAIT_MS = 25 * 60_000;
+const SUITE_LOCK_POLL_MS = 250;
+const SUITE_LOCK_HOOK_TIMEOUT_MS = 30 * 60_000;
+
+let suiteLockDepth = 0;
+let suiteLockClient: pgForLock.Client | null = null;
+let suiteLockChain: Promise<void> = Promise.resolve();
+let describeDbActiveDepth = 0;
+
+function enqueueSuiteLockOp<T>(op: () => Promise<T>): Promise<T> {
+  const run = suiteLockChain.then(op, op);
+  suiteLockChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function acquireSessionAdvisoryLock(): Promise<void> {
   const client = new pgForLock.Client(process.env.DATABASE_URL);
   await client.connect();
-  await client.query(`SELECT pg_advisory_lock(hashtext('wmpc-db-suite-serial'), 1)`);
-  let released = false;
-  return async () => {
-    if (released) return;
-    released = true;
-    try {
-      await client.query(`SELECT pg_advisory_unlock(hashtext('wmpc-db-suite-serial'), 1)`);
-    } finally {
-      await client.end().catch(() => undefined);
+  const deadline = Date.now() + SUITE_LOCK_WAIT_MS;
+  for (;;) {
+    const res = await client.query(
+      `SELECT pg_try_advisory_lock(hashtext('wmpc-db-suite-serial'), 1) AS locked`,
+    );
+    if (res.rows[0]?.locked) {
+      suiteLockClient = client;
+      return;
     }
-  };
+    if (Date.now() >= deadline) {
+      await client.end().catch(() => undefined);
+      throw new Error(
+        `Timed out after ${SUITE_LOCK_WAIT_MS}ms waiting for the shared DB suite lock ` +
+          `(wmpc-db-suite-serial); another DB suite appears wedged while holding it.`,
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, SUITE_LOCK_POLL_MS));
+  }
+}
+
+async function releaseSessionAdvisoryLock(): Promise<void> {
+  const client = suiteLockClient;
+  suiteLockClient = null;
+  if (!client) return;
+  try {
+    await client.query(`SELECT pg_advisory_unlock(hashtext('wmpc-db-suite-serial'), 1)`);
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
+/** Reference-counted acquire of the shared DB-suite lock. Pair every acquire with its release. */
+export async function acquireDbSuiteLock(): Promise<() => Promise<void>> {
+  return enqueueSuiteLockOp(async () => {
+    suiteLockDepth += 1;
+    if (suiteLockDepth === 1) {
+      try {
+        await acquireSessionAdvisoryLock();
+      } catch (error) {
+        suiteLockDepth = 0;
+        throw error;
+      }
+    }
+    let released = false;
+    return async () => {
+      if (released) return;
+      released = true;
+      await enqueueSuiteLockOp(async () => {
+        suiteLockDepth = Math.max(0, suiteLockDepth - 1);
+        if (suiteLockDepth === 0) await releaseSessionAdvisoryLock();
+      });
+    };
+  });
+}
+
+async function forceReleaseSuiteLock(): Promise<void> {
+  await enqueueSuiteLockOp(async () => {
+    if (suiteLockDepth === 0) return;
+    console.warn(
+      `[dbGate] force-releasing DB suite lock: ${suiteLockDepth} unpaired acquire(s) leaked by a suite`,
+    );
+    suiteLockDepth = 0;
+    await releaseSessionAdvisoryLock();
+  });
 }
 
 /** Non-super tenant context — exercises real tenant attribution end-to-end. */
@@ -110,8 +185,35 @@ export function runInTenant<T>(
   return runWithTenantContext(ctx, fn);
 }
 
-/** Same as `describe`, skipped unless WMPC_RUN_DB_TESTS=1. */
-export const describeDb = DB_TESTS_ENABLED ? describe : describe.skip;
+/**
+ * `describe`, skipped unless WMPC_RUN_DB_TESTS=1. When enabled, the suite
+ * holds the shared DB-suite lock for its whole lifetime: acquired in a
+ * `beforeAll` registered before any suite hook (so it precedes suite
+ * setup) and released in an `afterAll` registered first — Vitest runs
+ * `afterAll` hooks LIFO, so the release lands after every suite cleanup.
+ * If an explicit in-suite acquire was never paired, the outermost
+ * describeDb reclaims the lock loudly instead of wedging later suites.
+ */
+export const describeDb: typeof describe = DB_TESTS_ENABLED
+  ? ((name: string, fn: () => void) => {
+      describe(name, () => {
+        let releaseSuiteLock: (() => Promise<void>) | undefined;
+        beforeAll(async () => {
+          describeDbActiveDepth += 1;
+          releaseSuiteLock = await acquireDbSuiteLock();
+        }, SUITE_LOCK_HOOK_TIMEOUT_MS);
+        afterAll(async () => {
+          await releaseSuiteLock?.();
+          releaseSuiteLock = undefined;
+          describeDbActiveDepth -= 1;
+          if (describeDbActiveDepth === 0 && suiteLockDepth > 0) {
+            await forceReleaseSuiteLock();
+          }
+        }, SUITE_LOCK_HOOK_TIMEOUT_MS);
+        fn();
+      });
+    }) as typeof describe
+  : describe.skip;
 
 /** `it` that runs its body inside `runInTenant(TEST_TENANT_CONTEXT)`. */
 export function itDb(name: string, fn: () => void | Promise<void>, timeout?: number) {
