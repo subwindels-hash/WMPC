@@ -10937,6 +10937,28 @@ type PaymentTransaction {
   invoice: Invoice
   tenant_id: Int
 }
+"""Prisma model `PayoutAccountChangeVerification` — see prisma/schema.prisma for constraints.
+Maps to table `payout_account_change_verifications`.
+"""
+type PayoutAccountChangeVerification {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  account_type: String!
+  previous_account_id: Int!
+  status: String!
+  failed_attempts: Int!
+  locked_until: DateTime
+  last_failed_at: DateTime
+  verified_at: DateTime
+  consumed_at: DateTime
+  expires_at: DateTime!
+  token_hash: String
+  request_ip_address: String
+  verified_ip_address: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `PayoutDestinationChange` — see prisma/schema.prisma for constraints.
 Maps to table `payout_destination_changes`.
 """
@@ -10950,6 +10972,7 @@ type PayoutDestinationChange {
   account_type: String!
   change_type: String!
   previous_account_id: Int
+  previous_account_verification_id: Int
   previous_bank_name: String
   previous_masked_account: String
   new_bank_code: String!
@@ -15140,6 +15163,7 @@ type SupportAccessSession {
   admin_id: Int!
   admin_role: String!
   target_user_id: Int!
+  verification_challenge_id: Int
   case_ref: String!
   reason: String!
   scope: JSON
@@ -15218,6 +15242,7 @@ type SupportVerificationChallenge {
   max_attempts: Int!
   expires_at: DateTime!
   verified_at: DateTime
+  consumed_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
 }
@@ -16147,6 +16172,31 @@ type VendorLearningProgress {
   completed: Boolean!
   updated_at: DateTime!
 }
+"""Prisma model `VendorPayoutAccount` — see prisma/schema.prisma for constraints.
+Maps to table `vendor_payout_accounts`.
+"""
+type VendorPayoutAccount {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  bank_code: String
+  bank_name: String!
+  bank_country: String!
+  account_number_hash: String
+  encrypted_account_number: String
+  masked_account_number: String
+  account_holder_name: String
+  verification_provider: String
+  verification_status: String!
+  payout_status: String!
+  recipient_code: String
+  is_active: Boolean!
+  verified_at: DateTime
+  payout_verified_at: DateTime
+  payout_verified_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `VendorPayoutExecution` — see prisma/schema.prisma for constraints.
 Maps to table `vendor_payout_executions`.
 """
@@ -16275,7 +16325,11 @@ type VendorSettlementAccount {
   settlement_currency: String!
   bank_country: String
   bank_name: String
+  bank_code: String
   bank_account_identifier: String
+  account_number_hash: String
+  encrypted_account_number: String
+  masked_account_number: String
   account_holder_name: String
   verification_status: String!
   provider_connection: String
@@ -16993,6 +17047,8 @@ type Query {
   accountSecurity_myDestinationChange(changeUid: String!): JSON
   """GET /api/v1/account-security/pin · operationId `accountSecurity_myPinStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_myPinStatus: JSON
+  """GET /api/v1/account-security/previous-payout-account · operationId `accountSecurity_myPreviousPayoutAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  accountSecurity_myPreviousPayoutAccount: JSON
   """GET /api/v1/account-security/status · operationId `accountSecurity_mySecurityStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_mySecurityStatus: JSON
   """GET /api/v1/admin-products · operationId `adminProduct_list` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19195,6 +19251,8 @@ type Query {
   vendorProduct_listTransfers: JSON
   """GET /api/v1/vendor-settlements/accounts · operationId `vendorSettlement_listAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_listAccounts: JSON
+  """GET /api/v1/vendor-settlements/accounts/pending · operationId `vendorSettlement_listPendingAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorSettlement_listPendingAccounts: JSON
   """GET /api/v1/vendor-settlements/audit · operationId `vendorSettlement_listAudit` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_listAudit: JSON
   """GET /api/v1/vendor-settlements/batches · operationId `vendorSettlement_listBatches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19314,6 +19372,8 @@ type Mutation {
   accountSecurity_revealMyPin(input: JSON!): JSON
   """POST /api/v1/account-security/pin/verify · operationId `accountSecurity_verifyMyPin` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_verifyMyPin(input: JSON!): JSON
+  """POST /api/v1/account-security/previous-payout-account/verify · operationId `accountSecurity_verifyMyPreviousPayoutAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  accountSecurity_verifyMyPreviousPayoutAccount(input: JSON!): JSON
   """POST /api/v1/account-security/step-up · operationId `accountSecurity_issueStepUp` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_issueStepUp(input: JSON!): JSON
   """POST /api/v1/account-security/username · operationId `accountSecurity_changeMyUsername` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20500,6 +20560,8 @@ type Mutation {
   externalGiftCardMarketplace_adminUpsertPricing(input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers · operationId `externalGiftCardMarketplace_adminUpsertProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   externalGiftCardMarketplace_adminUpsertProvider(input: JSON!): JSON
+  """PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId `externalGiftCardMarketplace_adminProviderCommercialApproval` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  externalGiftCardMarketplace_adminProviderCommercialApproval(id: String!, input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId `externalGiftCardMarketplace_adminProviderCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   externalGiftCardMarketplace_adminProviderCredentials(id: String!, input: JSON!): JSON
   """POST /api/v1/external-gift-cards/admin/providers/{id}/sync · operationId `externalGiftCardMarketplace_adminSyncCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

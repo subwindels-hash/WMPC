@@ -77,8 +77,13 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 20261127120000_post_purchase_reviews_alerts_push, moving `enabled` and
     // `forced` together while keeping the ENABLE-only candidate set at 701.
     // Licensing adds 21 forced tables and makes existing license_keys FORCE.
-    expect(enabled.size).toBe(877);
-    expect(forced.size).toBe(177);
+    // 877/177/700 -> 879/179/700 (2026-12-18): secure payout account changes
+    // add vendor_payout_accounts and payout_account_change_verifications,
+    // each shipped ENABLE+FORCE by 20261218000000_secure_payout_account_changes,
+    // so `enabled` and `forced` move together and the ENABLE-only candidate
+    // set is unchanged (checked-in cutover/rollback scripts remain correct).
+    expect(enabled.size).toBe(879);
+    expect(forced.size).toBe(179);
     expect(candidates.length).toBe(700);
     expect(forced.has('license_keys')).toBe(true);
     expect(rollback).not.toContain('ALTER TABLE "license_keys" NO FORCE');

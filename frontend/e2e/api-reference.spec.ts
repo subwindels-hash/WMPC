@@ -27,7 +27,10 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     const mutations: string[] = [];
     const integrationCalls: string[] = [];
     page.on('request', (request) => {
-      if (request.method() !== 'GET' && request.url().includes('/api/v1/')) mutations.push(request.url());
+      // The layout-wide visitor-intelligence beacon fires on every page (and is
+      // stubbed by the beforeEach route); it is analytics, not a mutation made
+      // by this page, so it is excluded from the no-mutation assertion.
+      if (request.method() !== 'GET' && request.url().includes('/api/v1/') && !request.url().includes('/visitor-intelligence/track')) mutations.push(request.url());
       if (/\/api\/v1\/(auth|wallet|orders|payments|shipments|creator|appointments|events)(\/|\?|$)/.test(request.url())) integrationCalls.push(request.url());
     });
     await page.goto('/developer/api');

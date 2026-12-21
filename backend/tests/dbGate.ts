@@ -1,4 +1,5 @@
 import { describe, it, beforeAll, afterAll } from 'vitest';
+import { createRequire } from 'node:module';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import {
@@ -43,6 +44,35 @@ import {
  */
 
 export const DB_TESTS_ENABLED = process.env.WMPC_RUN_DB_TESTS === '1';
+
+const pgForLock = createRequire(import.meta.url)('pg') as typeof import('pg');
+
+/**
+ * Cross-process mutex for DB suites that mutate shared schema-level state
+ * (grants/RLS) or depend on rows seeded by another suite. Vitest's forks
+ * pool runs test files in parallel workers against ONE database, so
+ * migrationPrivilegeRegression (REVOKE/GRANT drift dance on the
+ * global_logistics_* tables) otherwise races globalLogisticsRegistry:
+ * the registry suite hits "permission denied" during the drift window and
+ * the privilege suite dereferences an empty audit table when it runs first.
+ * A session-level advisory lock serializes the suites that opt in without
+ * relaxing file parallelism for the rest of the backend suite.
+ */
+export async function acquireDbSuiteLock(): Promise<() => Promise<void>> {
+  const client = new pgForLock.Client(process.env.DATABASE_URL);
+  await client.connect();
+  await client.query(`SELECT pg_advisory_lock(hashtext('wmpc-db-suite-serial'), 1)`);
+  let released = false;
+  return async () => {
+    if (released) return;
+    released = true;
+    try {
+      await client.query(`SELECT pg_advisory_unlock(hashtext('wmpc-db-suite-serial'), 1)`);
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  };
+}
 
 /** Non-super tenant context — exercises real tenant attribution end-to-end. */
 export const TEST_TENANT_CONTEXT: RequestContext = {

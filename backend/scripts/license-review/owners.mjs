@@ -233,13 +233,15 @@ export function inventory() {
   const history = JSON.parse(read('backend/prisma/migration-contract.json')).migrations;
   // 197 migrations at the 2026-12-13 freeze; five landed after it
   // (mandatory email verification ×3, Herosms NG provider, and the
-  // license_keys_check repair), so the contract now carries 202. The
-  // mid-contract anchors [187]/[188] are unchanged.
+  // license_keys_check repair), so the contract carried 202. One more
+  // appended after it (secure payout account changes, 2026-12-18), so the
+  // contract now carries 203. The mid-contract anchors [187]/[188] are
+  // unchanged (append-only growth).
   requireMatch(
-    history.length === 202 &&
+    history.length === 203 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261216130000_license_keys_suspension_check',
+      history.at(-1).name === '20261218000000_secure_payout_account_changes',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;

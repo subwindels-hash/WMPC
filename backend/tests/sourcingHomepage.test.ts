@@ -73,7 +73,9 @@ describe('WMPC sourcing marketplace homepage variant (HOMEPAGE 4)', () => {
   it('ships image + voice + AI search visible inside the search bar', () => {
     const header = read('frontend/src/components/sourcing-home/SourcingHeader.tsx');
     expect(header).toContain('/search/image');
-    expect(header).toContain('/search/voice');
+    // Voice search is browser SpeechRecognition here, routed to
+    // /search?mode=voice (see b2bHomepage note on the shared voiceSearch lib).
+    expect(header).toContain("params.set('mode', 'voice')");
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('Ask Windels AI');
     expect(header).toContain('Search products, brands, vendors, manufacturers, categories, services');

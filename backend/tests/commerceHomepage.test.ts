@@ -64,7 +64,9 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     expect(hook).toContain('useWalletBalance()');
     expect(hook).not.toContain("api.get('/wallet'");
     expect(header).toContain('/search/image');
-    expect(header).toContain('/search/voice');
+    // Voice search is browser SpeechRecognition here, routed to
+    // /search?mode=voice (see b2bHomepage note on the shared voiceSearch lib).
+    expect(header).toContain("params.set('mode', 'voice')");
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('NotificationBell');
     expect(header).toContain('setCartOpen');

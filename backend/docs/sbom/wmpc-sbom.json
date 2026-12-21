@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:7a49590b233a",
+  "serialNumber": "urn:uuid:791f51da2b40",
   "metadata": {
     "component": {
       "type": "application",
@@ -1233,6 +1233,18 @@
     },
     {
       "type": "library",
+      "name": "@isaacs/nonrecursive-glob-match",
+      "version": "1.1.9",
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.9",
+      "licenses": [
+        {
+          "license": "BlueOak-1.0.0"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "@jridgewell/resolve-uri",
       "version": "3.1.2",
       "purl": "pkg:npm/%40jridgewell/resolve-uri@3.1.2",
@@ -1270,8 +1282,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-darwin-arm64",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1282,8 +1294,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-darwin-x64",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-darwin-x64@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-darwin-x64@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1294,8 +1306,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-linux-arm",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-arm@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-arm@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1306,8 +1318,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-linux-arm64",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-arm64@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-arm64@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1318,8 +1330,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-linux-x64",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-x64@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-linux-x64@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1330,8 +1342,8 @@
     {
       "type": "library",
       "name": "@msgpackr-extract/msgpackr-extract-win32-x64",
-      "version": "3.0.4",
-      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-win32-x64@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/%40msgpackr-extract/msgpackr-extract-win32-x64@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -1426,8 +1438,8 @@
     {
       "type": "library",
       "name": "@oxc-project/types",
-      "version": "0.154.0",
-      "purl": "pkg:npm/%40oxc-project/types@0.154.0",
+      "version": "0.163.0",
+      "purl": "pkg:npm/%40oxc-project/types@0.163.0",
       "licenses": [
         {
           "license": "MIT"
@@ -1630,8 +1642,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1642,8 +1654,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-android-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-android-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-android-arm64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1654,8 +1666,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-darwin-arm64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1666,8 +1678,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-darwin-x64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-darwin-x64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1678,8 +1690,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-freebsd-x64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1690,8 +1702,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1702,8 +1714,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1714,8 +1726,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1726,8 +1738,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1738,8 +1750,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1750,8 +1762,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1762,8 +1774,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1774,8 +1786,20 @@
     {
       "type": "library",
       "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.5.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "@rolldown/binding-wasm32-wasi",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-wasm32-wasi@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1786,8 +1810,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1798,8 +1822,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -1810,8 +1834,8 @@
     {
       "type": "library",
       "name": "@rolldown/pluginutils",
-      "version": "1.0.1",
-      "purl": "pkg:npm/%40rolldown/pluginutils@1.0.1",
+      "version": "1.1.2",
+      "purl": "pkg:npm/%40rolldown/pluginutils@1.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -2362,8 +2386,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/eslint-plugin@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/eslint-plugin@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2374,8 +2398,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/parser",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/parser@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/parser@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2386,8 +2410,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/project-service",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/project-service@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/project-service@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2398,8 +2422,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/scope-manager",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/scope-manager@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/scope-manager@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2410,8 +2434,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/tsconfig-utils",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/tsconfig-utils@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/tsconfig-utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2422,8 +2446,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/type-utils",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/type-utils@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/type-utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2434,8 +2458,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/types",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/types@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/types@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2446,8 +2470,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/typescript-estree",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2458,8 +2482,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/utils",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/utils@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2470,8 +2494,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/visitor-keys",
-      "version": "8.71.2",
-      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2697,18 +2721,6 @@
     },
     {
       "type": "library",
-      "name": "arraybuffer.prototype.slice",
-      "version": "1.0.4",
-      "purl": "pkg:npm/arraybuffer.prototype.slice@1.0.4",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "assertion-error",
       "version": "2.0.1",
       "purl": "pkg:npm/assertion-error@2.0.1",
@@ -2736,18 +2748,6 @@
       "name": "async-exit-hook",
       "version": "2.0.1",
       "purl": "pkg:npm/async-exit-hook@2.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "async-function",
-      "version": "1.0.0",
-      "purl": "pkg:npm/async-function@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -2853,30 +2853,6 @@
     },
     {
       "type": "library",
-      "name": "big-integer",
-      "version": "1.6.52",
-      "purl": "pkg:npm/big-integer@1.6.52",
-      "licenses": [
-        {
-          "license": "Unlicense"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "binary",
-      "version": "0.3.0",
-      "purl": "pkg:npm/binary@0.3.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "bl",
       "version": "4.1.0",
       "purl": "pkg:npm/bl@4.1.0",
@@ -2890,8 +2866,8 @@
     {
       "type": "library",
       "name": "bluebird",
-      "version": "3.4.7",
-      "purl": "pkg:npm/bluebird@3.4.7",
+      "version": "3.7.2",
+      "purl": "pkg:npm/bluebird@3.7.2",
       "licenses": [
         {
           "license": "MIT"
@@ -2926,8 +2902,8 @@
     {
       "type": "library",
       "name": "brace-expansion",
-      "version": "5.0.12",
-      "purl": "pkg:npm/brace-expansion@5.0.12",
+      "version": "5.1.6",
+      "purl": "pkg:npm/brace-expansion@5.1.6",
       "licenses": [
         {
           "license": "MIT"
@@ -3021,28 +2997,9 @@
     },
     {
       "type": "library",
-      "name": "buffer-indexof-polyfill",
-      "version": "1.0.2",
-      "purl": "pkg:npm/buffer-indexof-polyfill@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "buffers",
-      "version": "0.1.1",
-      "purl": "pkg:npm/buffers@0.1.1",
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "bullmq",
-      "version": "6.0.6",
-      "purl": "pkg:npm/bullmq@6.0.6",
+      "version": "6.9.0",
+      "purl": "pkg:npm/bullmq@6.9.0",
       "licenses": [
         {
           "license": "MIT"
@@ -3173,18 +3130,6 @@
       "licenses": [
         {
           "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "chainsaw",
-      "version": "0.1.0",
-      "purl": "pkg:npm/chainsaw@0.1.0",
-      "licenses": [
-        {
-          "license": "MIT/X11"
         }
       ],
       "group": "wmpc-backend"
@@ -3480,8 +3425,8 @@
     {
       "type": "library",
       "name": "cron-parser",
-      "version": "5.7.0",
-      "purl": "pkg:npm/cron-parser@5.7.0",
+      "version": "5.10.7",
+      "purl": "pkg:npm/cron-parser@5.10.7",
       "licenses": [
         {
           "license": "MIT"
@@ -3492,8 +3437,8 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "version": "7.1.2",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -3506,42 +3451,6 @@
       "name": "crypto-js",
       "version": "4.2.0",
       "purl": "pkg:npm/crypto-js@4.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "data-view-buffer",
-      "version": "1.0.2",
-      "purl": "pkg:npm/data-view-buffer@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "data-view-byte-length",
-      "version": "1.0.2",
-      "purl": "pkg:npm/data-view-byte-length@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "data-view-byte-offset",
-      "version": "1.0.1",
-      "purl": "pkg:npm/data-view-byte-offset@1.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -3936,8 +3845,8 @@
     {
       "type": "library",
       "name": "effect",
-      "version": "3.21.0",
-      "purl": "pkg:npm/effect@3.21.0",
+      "version": "3.22.6",
+      "purl": "pkg:npm/effect@3.22.6",
       "licenses": [
         {
           "license": "MIT"
@@ -4008,8 +3917,8 @@
     {
       "type": "library",
       "name": "engine.io",
-      "version": "6.6.11",
-      "purl": "pkg:npm/engine.io@6.6.11",
+      "version": "6.6.13",
+      "purl": "pkg:npm/engine.io@6.6.13",
       "licenses": [
         {
           "license": "MIT"
@@ -4020,8 +3929,8 @@
     {
       "type": "library",
       "name": "engine.io-client",
-      "version": "6.6.7",
-      "purl": "pkg:npm/engine.io-client@6.6.7",
+      "version": "6.6.9",
+      "purl": "pkg:npm/engine.io-client@6.6.9",
       "licenses": [
         {
           "license": "MIT"
@@ -4049,30 +3958,6 @@
       "licenses": [
         {
           "license": "BSD-2-Clause"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "es-abstract",
-      "version": "1.24.2",
-      "purl": "pkg:npm/es-abstract@1.24.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "es-abstract-get",
-      "version": "1.0.0",
-      "purl": "pkg:npm/es-abstract-get@1.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
         }
       ],
       "group": "wmpc-backend"
@@ -4130,30 +4015,6 @@
       "name": "es-object-atoms",
       "version": "1.1.2",
       "purl": "pkg:npm/es-object-atoms@1.1.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "es-set-tostringtag",
-      "version": "2.1.0",
-      "purl": "pkg:npm/es-set-tostringtag@2.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "es-to-primitive",
-      "version": "1.3.4",
-      "purl": "pkg:npm/es-to-primitive@1.3.4",
       "licenses": [
         {
           "license": "MIT"
@@ -4643,6 +4504,18 @@
     },
     {
       "type": "library",
+      "name": "fs-extra",
+      "version": "11.3.1",
+      "purl": "pkg:npm/fs-extra@11.3.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "fs.realpath",
       "version": "1.0.0",
       "purl": "pkg:npm/fs.realpath@1.0.0",
@@ -4667,18 +4540,6 @@
     },
     {
       "type": "library",
-      "name": "fstream",
-      "version": "1.0.12",
-      "purl": "pkg:npm/fstream@1.0.12",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "function-bind",
       "version": "1.1.2",
       "purl": "pkg:npm/function-bind@1.1.2",
@@ -4691,33 +4552,9 @@
     },
     {
       "type": "library",
-      "name": "function.prototype.name",
-      "version": "1.2.0",
-      "purl": "pkg:npm/function.prototype.name@1.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "functions-have-names",
       "version": "1.2.3",
       "purl": "pkg:npm/functions-have-names@1.2.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "generator-function",
-      "version": "2.0.1",
-      "purl": "pkg:npm/generator-function@2.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -4754,18 +4591,6 @@
       "name": "get-proto",
       "version": "1.0.1",
       "purl": "pkg:npm/get-proto@1.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "get-symbol-description",
-      "version": "1.1.0",
-      "purl": "pkg:npm/get-symbol-description@1.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -4814,18 +4639,6 @@
       "name": "globals",
       "version": "14.0.0",
       "purl": "pkg:npm/globals@14.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "globalthis",
-      "version": "1.0.4",
-      "purl": "pkg:npm/globalthis@1.0.4",
       "licenses": [
         {
           "license": "MIT"
@@ -4898,18 +4711,6 @@
       "name": "has-property-descriptors",
       "version": "1.0.2",
       "purl": "pkg:npm/has-property-descriptors@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "has-proto",
-      "version": "1.2.0",
-      "purl": "pkg:npm/has-proto@1.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -5016,8 +4817,8 @@
     {
       "type": "library",
       "name": "ignore",
-      "version": "7.0.12",
-      "purl": "pkg:npm/ignore@7.0.12",
+      "version": "7.0.18",
+      "purl": "pkg:npm/ignore@7.0.18",
       "licenses": [
         {
           "license": "MIT"
@@ -5171,18 +4972,6 @@
     },
     {
       "type": "library",
-      "name": "is-async-function",
-      "version": "2.1.1",
-      "purl": "pkg:npm/is-async-function@2.1.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "is-bigint",
       "version": "1.1.0",
       "purl": "pkg:npm/is-bigint@1.1.0",
@@ -5219,33 +5008,9 @@
     },
     {
       "type": "library",
-      "name": "is-data-view",
-      "version": "1.0.2",
-      "purl": "pkg:npm/is-data-view@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "is-date-object",
       "version": "1.1.0",
       "purl": "pkg:npm/is-date-object@1.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "is-document.all",
-      "version": "1.0.0",
-      "purl": "pkg:npm/is-document.all@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -5267,33 +5032,9 @@
     },
     {
       "type": "library",
-      "name": "is-finalizationregistry",
-      "version": "1.1.1",
-      "purl": "pkg:npm/is-finalizationregistry@1.1.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "is-fullwidth-code-point",
       "version": "3.0.0",
       "purl": "pkg:npm/is-fullwidth-code-point@3.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "is-generator-function",
-      "version": "1.1.2",
-      "purl": "pkg:npm/is-generator-function@1.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -5318,18 +5059,6 @@
       "name": "is-map",
       "version": "2.0.3",
       "purl": "pkg:npm/is-map@2.0.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "is-negative-zero",
-      "version": "2.0.3",
-      "purl": "pkg:npm/is-negative-zero@2.0.3",
       "licenses": [
         {
           "license": "MIT"
@@ -5423,33 +5152,9 @@
     },
     {
       "type": "library",
-      "name": "is-typed-array",
-      "version": "1.1.15",
-      "purl": "pkg:npm/is-typed-array@1.1.15",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "is-weakmap",
       "version": "2.0.2",
       "purl": "pkg:npm/is-weakmap@2.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "is-weakref",
-      "version": "1.1.1",
-      "purl": "pkg:npm/is-weakref@1.1.1",
       "licenses": [
         {
           "license": "MIT"
@@ -5498,18 +5203,6 @@
       "name": "isarray",
       "version": "2.0.5",
       "purl": "pkg:npm/isarray@2.0.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "isarray",
-      "version": "1.0.0",
-      "purl": "pkg:npm/isarray@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -5927,18 +5620,6 @@
     },
     {
       "type": "library",
-      "name": "listenercount",
-      "version": "1.0.1",
-      "purl": "pkg:npm/listenercount@1.0.1",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "locate-path",
       "version": "6.0.0",
       "purl": "pkg:npm/locate-path@6.0.0",
@@ -6324,8 +6005,8 @@
     {
       "type": "library",
       "name": "minimatch",
-      "version": "10.2.6",
-      "purl": "pkg:npm/minimatch@10.2.6",
+      "version": "11.0.20",
+      "purl": "pkg:npm/minimatch@11.0.20",
       "licenses": [
         {
           "license": "BlueOak-1.0.0"
@@ -6353,30 +6034,6 @@
       "licenses": [
         {
           "license": "ISC"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "minimist",
-      "version": "1.2.8",
-      "purl": "pkg:npm/minimist@1.2.8",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "mkdirp",
-      "version": "0.5.6",
-      "purl": "pkg:npm/mkdirp@0.5.6",
-      "licenses": [
-        {
-          "license": "MIT"
         }
       ],
       "group": "wmpc-backend"
@@ -6480,8 +6137,8 @@
     {
       "type": "library",
       "name": "msgpackr",
-      "version": "2.0.5",
-      "purl": "pkg:npm/msgpackr@2.0.5",
+      "version": "2.1.4",
+      "purl": "pkg:npm/msgpackr@2.1.4",
       "licenses": [
         {
           "license": "MIT"
@@ -6492,8 +6149,8 @@
     {
       "type": "library",
       "name": "msgpackr-extract",
-      "version": "3.0.4",
-      "purl": "pkg:npm/msgpackr-extract@3.0.4",
+      "version": "3.0.7",
+      "purl": "pkg:npm/msgpackr-extract@3.0.7",
       "licenses": [
         {
           "license": "MIT"
@@ -6518,6 +6175,18 @@
       "name": "nanoid",
       "version": "3.3.20",
       "purl": "pkg:npm/nanoid@3.3.20",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "napi-windows-process-start-time",
+      "version": "0.1.0",
+      "purl": "pkg:npm/napi-windows-process-start-time@0.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -6590,6 +6259,18 @@
       "name": "node-gyp-build-optional-packages",
       "version": "5.2.2",
       "purl": "pkg:npm/node-gyp-build-optional-packages@5.2.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "node-int64",
+      "version": "0.4.0",
+      "purl": "pkg:npm/node-int64@0.4.0",
       "licenses": [
         {
           "license": "MIT"
@@ -6794,18 +6475,6 @@
       "name": "otplib",
       "version": "13.4.1",
       "purl": "pkg:npm/otplib@13.4.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "own-keys",
-      "version": "1.0.2",
-      "purl": "pkg:npm/own-keys@1.0.2",
       "licenses": [
         {
           "license": "MIT"
@@ -7183,8 +6852,8 @@
     {
       "type": "library",
       "name": "postcss",
-      "version": "8.5.31",
-      "purl": "pkg:npm/postcss@8.5.31",
+      "version": "8.5.35",
+      "purl": "pkg:npm/postcss@8.5.35",
       "licenses": [
         {
           "license": "MIT"
@@ -7458,18 +7127,6 @@
     },
     {
       "type": "library",
-      "name": "readable-stream",
-      "version": "2.3.8",
-      "purl": "pkg:npm/readable-stream@2.3.8",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "readdir-glob",
       "version": "1.1.3",
       "purl": "pkg:npm/readdir-glob@1.1.3",
@@ -7509,18 +7166,6 @@
       "name": "redis-errors",
       "version": "1.2.0",
       "purl": "pkg:npm/redis-errors@1.2.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "reflect.getprototypeof",
-      "version": "1.0.10",
-      "purl": "pkg:npm/reflect.getprototypeof@1.0.10",
       "licenses": [
         {
           "license": "MIT"
@@ -7602,33 +7247,9 @@
     },
     {
       "type": "library",
-      "name": "rimraf",
-      "version": "2.7.1",
-      "purl": "pkg:npm/rimraf@2.7.1",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "rolldown",
-      "version": "1.2.14",
-      "purl": "pkg:npm/rolldown@1.2.14",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "safe-array-concat",
-      "version": "1.1.4",
-      "purl": "pkg:npm/safe-array-concat@1.1.4",
+      "version": "1.5.1",
+      "purl": "pkg:npm/rolldown@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -7710,30 +7331,6 @@
     },
     {
       "type": "library",
-      "name": "safe-buffer",
-      "version": "5.1.2",
-      "purl": "pkg:npm/safe-buffer@5.1.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "safe-push-apply",
-      "version": "1.0.0",
-      "purl": "pkg:npm/safe-push-apply@1.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "safe-regex-test",
       "version": "1.1.0",
       "purl": "pkg:npm/safe-regex-test@1.1.0",
@@ -7783,8 +7380,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -7845,18 +7442,6 @@
       "name": "set-function-name",
       "version": "2.0.2",
       "purl": "pkg:npm/set-function-name@2.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "set-proto",
-      "version": "1.0.0",
-      "purl": "pkg:npm/set-proto@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -7999,8 +7584,8 @@
     {
       "type": "library",
       "name": "socket.io-adapter",
-      "version": "2.5.8",
-      "purl": "pkg:npm/socket.io-adapter@2.5.8",
+      "version": "2.5.9",
+      "purl": "pkg:npm/socket.io-adapter@2.5.9",
       "licenses": [
         {
           "license": "MIT"
@@ -8035,8 +7620,8 @@
     {
       "type": "library",
       "name": "source-map-js",
-      "version": "1.2.2",
-      "purl": "pkg:npm/source-map-js@1.2.2",
+      "version": "1.3.0",
+      "purl": "pkg:npm/source-map-js@1.3.0",
       "licenses": [
         {
           "license": "BSD-3-Clause"
@@ -8185,57 +7770,9 @@
     },
     {
       "type": "library",
-      "name": "string_decoder",
-      "version": "1.1.1",
-      "purl": "pkg:npm/string_decoder@1.1.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "string-width",
       "version": "4.2.3",
       "purl": "pkg:npm/string-width@4.2.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "string.prototype.trim",
-      "version": "1.2.11",
-      "purl": "pkg:npm/string.prototype.trim@1.2.11",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "string.prototype.trimend",
-      "version": "1.0.10",
-      "purl": "pkg:npm/string.prototype.trimend@1.0.10",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "string.prototype.trimstart",
-      "version": "1.0.8",
-      "purl": "pkg:npm/string.prototype.trimstart@1.0.8",
       "licenses": [
         {
           "license": "MIT"
@@ -8377,18 +7914,6 @@
     },
     {
       "type": "library",
-      "name": "traverse",
-      "version": "0.3.10",
-      "purl": "pkg:npm/traverse@0.3.10",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "ts-api-utils",
       "version": "2.5.0",
       "purl": "pkg:npm/ts-api-utils@2.5.0",
@@ -8402,8 +7927,8 @@
     {
       "type": "library",
       "name": "tslib",
-      "version": "2.8.1",
-      "purl": "pkg:npm/tslib@2.8.1",
+      "version": "2.9.1",
+      "purl": "pkg:npm/tslib@2.9.1",
       "licenses": [
         {
           "license": "0BSD"
@@ -8461,66 +7986,6 @@
     },
     {
       "type": "library",
-      "name": "typed-array-buffer",
-      "version": "1.0.3",
-      "purl": "pkg:npm/typed-array-buffer@1.0.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "typed-array-byte-length",
-      "version": "1.0.3",
-      "purl": "pkg:npm/typed-array-byte-length@1.0.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "typed-array-byte-offset",
-      "version": "1.0.5",
-      "purl": "pkg:npm/typed-array-byte-offset@1.0.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "typed-array-length",
-      "version": "1.0.8",
-      "purl": "pkg:npm/typed-array-length@1.0.8",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "typedarray.prototype.slice",
-      "version": "1.0.6",
-      "purl": "pkg:npm/typedarray.prototype.slice@1.0.6",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
       "name": "typescript",
       "version": "5.7.3",
       "purl": "pkg:npm/typescript@5.7.3",
@@ -8534,8 +7999,8 @@
     {
       "type": "library",
       "name": "typescript-eslint",
-      "version": "8.71.2",
-      "purl": "pkg:npm/typescript-eslint@8.71.2",
+      "version": "8.76.0",
+      "purl": "pkg:npm/typescript-eslint@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -8548,18 +8013,6 @@
       "name": "uid2",
       "version": "1.0.0",
       "purl": "pkg:npm/uid2@1.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "unbox-primitive",
-      "version": "1.1.0",
-      "purl": "pkg:npm/unbox-primitive@1.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -8630,8 +8083,8 @@
     {
       "type": "library",
       "name": "unzipper",
-      "version": "0.10.14",
-      "purl": "pkg:npm/unzipper@0.10.14",
+      "version": "0.12.5",
+      "purl": "pkg:npm/unzipper@0.12.5",
       "licenses": [
         {
           "license": "MIT"
@@ -8702,8 +8155,8 @@
     {
       "type": "library",
       "name": "vite",
-      "version": "8.3.4",
-      "purl": "pkg:npm/vite@8.3.4",
+      "version": "8.4.5",
+      "purl": "pkg:npm/vite@8.4.5",
       "licenses": [
         {
           "license": "MIT"
@@ -8740,18 +8193,6 @@
       "name": "which-boxed-primitive",
       "version": "1.1.1",
       "purl": "pkg:npm/which-boxed-primitive@1.1.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "which-builtin-type",
-      "version": "1.2.1",
-      "purl": "pkg:npm/which-builtin-type@1.2.1",
       "licenses": [
         {
           "license": "MIT"
@@ -8846,8 +8287,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "8.21.1",
-      "purl": "pkg:npm/ws@8.21.1",
+      "version": "8.23.4",
+      "purl": "pkg:npm/ws@8.23.4",
       "licenses": [
         {
           "license": "MIT"
@@ -9620,6 +9061,18 @@
     },
     {
       "type": "library",
+      "name": "@isaacs/nonrecursive-glob-match",
+      "version": "1.1.9",
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.9",
+      "licenses": [
+        {
+          "license": "BlueOak-1.0.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "@jridgewell/gen-mapping",
       "version": "0.3.13",
       "purl": "pkg:npm/%40jridgewell/gen-mapping@0.3.13",
@@ -9681,8 +9134,8 @@
     {
       "type": "library",
       "name": "@next/env",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/env@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/env@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9705,8 +9158,8 @@
     {
       "type": "library",
       "name": "@next/swc-darwin-arm64",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9717,8 +9170,8 @@
     {
       "type": "library",
       "name": "@next/swc-darwin-x64",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-darwin-x64@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-darwin-x64@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9729,8 +9182,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9741,8 +9194,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-musl",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9753,8 +9206,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-x64-gnu",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9765,8 +9218,8 @@
     {
       "type": "library",
       "name": "@next/swc-linux-x64-musl",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-linux-x64-musl@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-linux-x64-musl@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9777,8 +9230,8 @@
     {
       "type": "library",
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9789,8 +9242,8 @@
     {
       "type": "library",
       "name": "@next/swc-win32-x64-msvc",
-      "version": "15.5.28",
-      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -9849,8 +9302,8 @@
     {
       "type": "library",
       "name": "@oxc-project/types",
-      "version": "0.154.0",
-      "purl": "pkg:npm/%40oxc-project/types@0.154.0",
+      "version": "0.163.0",
+      "purl": "pkg:npm/%40oxc-project/types@0.163.0",
       "licenses": [
         {
           "license": "MIT"
@@ -9885,8 +9338,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9897,8 +9350,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-android-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-android-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-android-arm64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9909,8 +9362,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-darwin-arm64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9921,8 +9374,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-darwin-x64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-darwin-x64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9933,8 +9386,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-freebsd-x64@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9945,8 +9398,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9957,8 +9410,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9969,8 +9422,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9981,8 +9434,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -9993,8 +9446,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10005,8 +9458,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10017,8 +9470,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10029,8 +9482,20 @@
     {
       "type": "library",
       "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.5.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@rolldown/binding-wasm32-wasi",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-wasm32-wasi@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10041,8 +9506,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10053,8 +9518,8 @@
     {
       "type": "library",
       "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.2.14",
-      "purl": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10485,8 +9950,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/eslint-plugin@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/eslint-plugin@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10497,8 +9962,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/parser",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/parser@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/parser@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10509,8 +9974,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/project-service",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/project-service@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/project-service@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10521,8 +9986,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/scope-manager",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/scope-manager@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/scope-manager@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10533,8 +9998,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/tsconfig-utils",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/tsconfig-utils@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/tsconfig-utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10545,8 +10010,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/type-utils",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/type-utils@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/type-utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10557,8 +10022,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/types",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/types@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/types@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10569,8 +10034,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/typescript-estree",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/typescript-estree@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10581,8 +10046,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/utils",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/utils@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/utils@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10593,8 +10058,8 @@
     {
       "type": "library",
       "name": "@typescript-eslint/visitor-keys",
-      "version": "8.67.0",
-      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@8.67.0",
+      "version": "8.76.0",
+      "purl": "pkg:npm/%40typescript-eslint/visitor-keys@8.76.0",
       "licenses": [
         {
           "license": "MIT"
@@ -10910,6 +10375,42 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@zxing/browser",
+      "version": "0.1.5",
+      "purl": "pkg:npm/%40zxing/browser@0.1.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@zxing/library",
+      "version": "0.21.3",
+      "purl": "pkg:npm/%40zxing/library@0.21.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@zxing/text-encoding",
+      "version": "0.9.0",
+      "purl": "pkg:npm/%40zxing/text-encoding@0.9.0",
+      "licenses": [
+        {
+          "license": "(Unlicense OR Apache-2.0)"
         }
       ],
       "group": "wmpc-frontend"
@@ -11349,8 +10850,8 @@
     {
       "type": "library",
       "name": "brace-expansion",
-      "version": "5.0.12",
-      "purl": "pkg:npm/brace-expansion@5.0.12",
+      "version": "5.1.6",
+      "purl": "pkg:npm/brace-expansion@5.1.6",
       "licenses": [
         {
           "license": "MIT"
@@ -11613,8 +11114,8 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "version": "7.1.2",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -12213,8 +11714,8 @@
     {
       "type": "library",
       "name": "engine.io-client",
-      "version": "6.6.6",
-      "purl": "pkg:npm/engine.io-client@6.6.6",
+      "version": "6.6.9",
+      "purl": "pkg:npm/engine.io-client@6.6.9",
       "licenses": [
         {
           "license": "MIT"
@@ -14241,8 +13742,8 @@
     {
       "type": "library",
       "name": "minimatch",
-      "version": "10.2.6",
-      "purl": "pkg:npm/minimatch@10.2.6",
+      "version": "11.0.20",
+      "purl": "pkg:npm/minimatch@11.0.20",
       "licenses": [
         {
           "license": "BlueOak-1.0.0"
@@ -14324,6 +13825,18 @@
     },
     {
       "type": "library",
+      "name": "napi-windows-process-start-time",
+      "version": "0.1.0",
+      "purl": "pkg:npm/napi-windows-process-start-time@0.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "natural-compare",
       "version": "1.4.0",
       "purl": "pkg:npm/natural-compare@1.4.0",
@@ -14337,8 +13850,8 @@
     {
       "type": "library",
       "name": "next",
-      "version": "15.5.28",
-      "purl": "pkg:npm/next@15.5.28",
+      "version": "15.5.31",
+      "purl": "pkg:npm/next@15.5.31",
       "licenses": [
         {
           "license": "MIT"
@@ -15213,8 +14726,8 @@
     {
       "type": "library",
       "name": "rolldown",
-      "version": "1.2.14",
-      "purl": "pkg:npm/rolldown@1.2.14",
+      "version": "1.5.1",
+      "purl": "pkg:npm/rolldown@1.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -15297,8 +14810,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "6.3.1",
-      "purl": "pkg:npm/semver@6.3.1",
+      "version": "6.3.2",
+      "purl": "pkg:npm/semver@6.3.2",
       "licenses": [
         {
           "license": "ISC"
@@ -15309,8 +14822,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "6.3.1",
-      "purl": "pkg:npm/semver@6.3.1",
+      "version": "6.3.2",
+      "purl": "pkg:npm/semver@6.3.2",
       "licenses": [
         {
           "license": "ISC"
@@ -15321,8 +14834,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "6.3.1",
-      "purl": "pkg:npm/semver@6.3.1",
+      "version": "6.3.2",
+      "purl": "pkg:npm/semver@6.3.2",
       "licenses": [
         {
           "license": "ISC"
@@ -15333,8 +14846,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -15884,6 +15397,18 @@
     },
     {
       "type": "library",
+      "name": "ts-custom-error",
+      "version": "3.3.1",
+      "purl": "pkg:npm/ts-custom-error@3.3.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "ts-interface-checker",
       "version": "0.1.13",
       "purl": "pkg:npm/ts-interface-checker@0.1.13",
@@ -16113,8 +15638,8 @@
     {
       "type": "library",
       "name": "vite",
-      "version": "8.3.4",
-      "purl": "pkg:npm/vite@8.3.4",
+      "version": "8.4.5",
+      "purl": "pkg:npm/vite@8.4.5",
       "licenses": [
         {
           "license": "MIT"
@@ -16305,8 +15830,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "8.21.1",
-      "purl": "pkg:npm/ws@8.21.1",
+      "version": "8.23.4",
+      "purl": "pkg:npm/ws@8.23.4",
       "licenses": [
         {
           "license": "MIT"
@@ -18507,18 +18032,6 @@
     },
     {
       "type": "library",
-      "name": "@isaacs/fs-minipass",
-      "version": "4.0.1",
-      "purl": "pkg:npm/%40isaacs/fs-minipass@4.0.1",
-      "licenses": [
-        {
-          "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@isaacs/ttlcache",
       "version": "1.4.1",
       "purl": "pkg:npm/%40isaacs/ttlcache@1.4.1",
@@ -18856,8 +18369,8 @@
     {
       "type": "library",
       "name": "@nodable/entities",
-      "version": "3.0.0",
-      "purl": "pkg:npm/%40nodable/entities@3.0.0",
+      "version": "3.1.0",
+      "purl": "pkg:npm/%40nodable/entities@3.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -22030,18 +21543,6 @@
     },
     {
       "type": "library",
-      "name": "chownr",
-      "version": "3.0.0",
-      "purl": "pkg:npm/chownr@3.0.0",
-      "licenses": [
-        {
-          "license": "BlueOak-1.0.0"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "chrome-launcher",
       "version": "0.15.2",
       "purl": "pkg:npm/chrome-launcher@0.15.2",
@@ -22751,8 +22252,8 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "version": "7.1.2",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -22763,8 +22264,8 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "6.0.6",
-      "purl": "pkg:npm/cross-spawn@6.0.6",
+      "version": "6.0.10",
+      "purl": "pkg:npm/cross-spawn@6.0.10",
       "licenses": [
         {
           "license": "MIT"
@@ -23567,8 +23068,8 @@
     {
       "type": "library",
       "name": "engine.io-client",
-      "version": "6.6.7",
-      "purl": "pkg:npm/engine.io-client@6.6.7",
+      "version": "6.6.9",
+      "purl": "pkg:npm/engine.io-client@6.6.9",
       "licenses": [
         {
           "license": "MIT"
@@ -24642,8 +24143,8 @@
     {
       "type": "library",
       "name": "fast-xml-builder",
-      "version": "1.3.1",
-      "purl": "pkg:npm/fast-xml-builder@1.3.1",
+      "version": "1.3.2",
+      "purl": "pkg:npm/fast-xml-builder@1.3.2",
       "licenses": [
         {
           "license": "MIT"
@@ -24654,8 +24155,8 @@
     {
       "type": "library",
       "name": "fast-xml-parser",
-      "version": "5.11.0",
-      "purl": "pkg:npm/fast-xml-parser@5.11.0",
+      "version": "5.12.1",
+      "purl": "pkg:npm/fast-xml-parser@5.12.1",
       "licenses": [
         {
           "license": "MIT"
@@ -24678,8 +24179,8 @@
     {
       "type": "library",
       "name": "fast-xml-parser",
-      "version": "5.11.0",
-      "purl": "pkg:npm/fast-xml-parser@5.11.0",
+      "version": "5.12.1",
+      "purl": "pkg:npm/fast-xml-parser@5.12.1",
       "licenses": [
         {
           "license": "MIT"
@@ -27066,8 +26567,8 @@
     {
       "type": "library",
       "name": "is-unsafe",
-      "version": "2.0.2",
-      "purl": "pkg:npm/is-unsafe@2.0.2",
+      "version": "2.0.3",
+      "purl": "pkg:npm/is-unsafe@2.0.3",
       "licenses": [
         {
           "license": "MIT"
@@ -29525,18 +29026,6 @@
     },
     {
       "type": "library",
-      "name": "minizlib",
-      "version": "3.1.0",
-      "purl": "pkg:npm/minizlib@3.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "mkdirp",
       "version": "0.5.6",
       "purl": "pkg:npm/mkdirp@0.5.6",
@@ -29874,8 +29363,8 @@
     {
       "type": "library",
       "name": "node-forge",
-      "version": "1.4.2",
-      "purl": "pkg:npm/node-forge@1.4.2",
+      "version": "1.4.5",
+      "purl": "pkg:npm/node-forge@1.4.5",
       "licenses": [
         {
           "license": "(BSD-3-Clause OR GPL-2.0)"
@@ -32576,8 +32065,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
+      "version": "5.7.3",
+      "purl": "pkg:npm/semver@5.7.3",
       "licenses": [
         {
           "license": "ISC"
@@ -32588,8 +32077,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32600,8 +32089,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32612,8 +32101,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32624,8 +32113,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32636,8 +32125,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32648,8 +32137,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32660,8 +32149,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32672,8 +32161,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32684,8 +32173,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32696,8 +32185,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32708,8 +32197,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32720,8 +32209,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32732,8 +32221,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32744,8 +32233,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
+      "version": "5.7.3",
+      "purl": "pkg:npm/semver@5.7.3",
       "licenses": [
         {
           "license": "ISC"
@@ -32756,8 +32245,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
+      "version": "5.7.3",
+      "purl": "pkg:npm/semver@5.7.3",
       "licenses": [
         {
           "license": "ISC"
@@ -32768,8 +32257,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32780,8 +32269,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32792,8 +32281,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32804,8 +32293,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32816,8 +32305,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "5.7.2",
-      "purl": "pkg:npm/semver@5.7.2",
+      "version": "5.7.3",
+      "purl": "pkg:npm/semver@5.7.3",
       "licenses": [
         {
           "license": "ISC"
@@ -32828,8 +32317,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "7.8.5",
-      "purl": "pkg:npm/semver@7.8.5",
+      "version": "7.8.6",
+      "purl": "pkg:npm/semver@7.8.6",
       "licenses": [
         {
           "license": "ISC"
@@ -32840,8 +32329,8 @@
     {
       "type": "library",
       "name": "semver",
-      "version": "6.3.1",
-      "purl": "pkg:npm/semver@6.3.1",
+      "version": "6.3.2",
+      "purl": "pkg:npm/semver@6.3.2",
       "licenses": [
         {
           "license": "ISC"
@@ -33884,8 +33373,8 @@
     {
       "type": "library",
       "name": "strnum",
-      "version": "2.4.2",
-      "purl": "pkg:npm/strnum@2.4.2",
+      "version": "2.5.1",
+      "purl": "pkg:npm/strnum@2.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -33896,8 +33385,8 @@
     {
       "type": "library",
       "name": "strnum",
-      "version": "2.4.2",
-      "purl": "pkg:npm/strnum@2.4.2",
+      "version": "2.5.1",
+      "purl": "pkg:npm/strnum@2.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -34064,8 +33553,8 @@
     {
       "type": "library",
       "name": "tar",
-      "version": "7.5.22",
-      "purl": "pkg:npm/tar@7.5.22",
+      "version": "8.1.12",
+      "purl": "pkg:npm/tar@8.1.12",
       "licenses": [
         {
           "license": "BlueOak-1.0.0"
@@ -34148,8 +33637,8 @@
     {
       "type": "library",
       "name": "terser",
-      "version": "5.50.0",
-      "purl": "pkg:npm/terser@5.50.0",
+      "version": "5.51.4",
+      "purl": "pkg:npm/terser@5.51.4",
       "licenses": [
         {
           "license": "BSD-2-Clause"
@@ -35379,8 +34868,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "6.2.6",
-      "purl": "pkg:npm/ws@6.2.6",
+      "version": "6.2.9",
+      "purl": "pkg:npm/ws@6.2.9",
       "licenses": [
         {
           "license": "MIT"
@@ -35391,8 +34880,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "6.2.6",
-      "purl": "pkg:npm/ws@6.2.6",
+      "version": "6.2.9",
+      "purl": "pkg:npm/ws@6.2.9",
       "licenses": [
         {
           "license": "MIT"
@@ -35403,8 +34892,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "6.2.6",
-      "purl": "pkg:npm/ws@6.2.6",
+      "version": "6.2.9",
+      "purl": "pkg:npm/ws@6.2.9",
       "licenses": [
         {
           "license": "MIT"
@@ -35415,8 +34904,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.13",
-      "purl": "pkg:npm/ws@7.5.13",
+      "version": "7.5.16",
+      "purl": "pkg:npm/ws@7.5.16",
       "licenses": [
         {
           "license": "MIT"
@@ -35427,8 +34916,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.13",
-      "purl": "pkg:npm/ws@7.5.13",
+      "version": "7.5.16",
+      "purl": "pkg:npm/ws@7.5.16",
       "licenses": [
         {
           "license": "MIT"
@@ -35439,8 +34928,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.13",
-      "purl": "pkg:npm/ws@7.5.13",
+      "version": "7.5.16",
+      "purl": "pkg:npm/ws@7.5.16",
       "licenses": [
         {
           "license": "MIT"
@@ -35451,8 +34940,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.13",
-      "purl": "pkg:npm/ws@7.5.13",
+      "version": "7.5.16",
+      "purl": "pkg:npm/ws@7.5.16",
       "licenses": [
         {
           "license": "MIT"
@@ -35463,8 +34952,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "7.5.13",
-      "purl": "pkg:npm/ws@7.5.13",
+      "version": "7.5.16",
+      "purl": "pkg:npm/ws@7.5.16",
       "licenses": [
         {
           "license": "MIT"
@@ -35475,8 +34964,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "6.2.6",
-      "purl": "pkg:npm/ws@6.2.6",
+      "version": "6.2.9",
+      "purl": "pkg:npm/ws@6.2.9",
       "licenses": [
         {
           "license": "MIT"
@@ -35487,8 +34976,8 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "8.21.3",
-      "purl": "pkg:npm/ws@8.21.3",
+      "version": "8.23.4",
+      "purl": "pkg:npm/ws@8.23.4",
       "licenses": [
         {
           "license": "MIT"
@@ -35667,18 +35156,6 @@
       "licenses": [
         {
           "license": "ISC"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "yallist",
-      "version": "5.0.0",
-      "purl": "pkg:npm/yallist@5.0.0",
-      "licenses": [
-        {
-          "license": "BlueOak-1.0.0"
         }
       ],
       "group": "wmpc-mobile"

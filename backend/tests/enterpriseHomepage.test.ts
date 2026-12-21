@@ -64,9 +64,15 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     expect(home_contract('EnterpriseHome.tsx')).toContain('AnnouncementBar');
     // Image search
     expect(header).toContain('/search/image');
-    // Voice search
-    expect(header).toContain('/search/voice');
-    expect(header).toContain('webkitSpeechRecognition');
+    // Voice search: this header delegates to transcribeWithBrowser in
+    // @/lib/voiceSearch (browser SpeechRecognition, MediaRecorder fallback
+    // posting to POST /search/voice), then routes to /search?mode=voice.
+    expect(header).toContain("from '@/lib/voiceSearch'");
+    expect(header).toContain('transcribeWithBrowser');
+    const voiceLib = read('frontend/src/lib/voiceSearch.ts');
+    expect(voiceLib).toContain('/search/voice');
+    expect(voiceLib).toContain('webkitSpeechRecognition');
+    expect(header).toContain("params.set('mode', 'voice')");
     expect(header).toContain('parseNaturalLanguage');
     // Livestreams
     expect(hook).toContain('/livestreams');

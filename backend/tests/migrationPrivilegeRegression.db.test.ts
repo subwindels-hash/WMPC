@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { withTenantContext, type RequestContext } from '../src/config/database.js';
+import { acquireDbSuiteLock } from './dbGate.js';
 const pg = createRequire(import.meta.url)('pg') as typeof import('pg');
 
 // Migration privilege-restoration regression (Task 6).
@@ -16,6 +17,10 @@ const TABLES = ['global_logistics_country_grants', 'global_logistics_agents', 'g
 
 describe.skipIf(!enabled)('registry privilege drift and restoration', () => {
   it('triggers fail closed under a blanket grant, and hardening grants restore least privilege', async () => {
+    // Serialize against suites sharing these tables (globalLogisticsRegistry):
+    // vitest forks run files in parallel workers against one DB, and the
+    // REVOKE/GRANT dance below must never overlap another suite's queries.
+    const releaseSuiteLock = await acquireDbSuiteLock();
     const owner = new pg.Client(process.env.DATABASE_URL);
     await owner.connect();
     try {
@@ -43,9 +48,19 @@ describe.skipIf(!enabled)('registry privilege drift and restoration', () => {
 
       // Even with DELETE/UPDATE granted, triggers must refuse tampering
       // when acting through the runtime role.
-      // Reuse an audit row seeded by the registry suite (RLS WITH CHECK
-      // requires the actor GUC to match actor_id, so arbitrary inserts fail).
-      const probeId = await withTenantContext(superCtx, async (tx) => (await tx.globalLogisticsAudit.findFirst({ orderBy: { id: 'asc' } }))!.id);
+      // Reuse any audit row visible to SUPER_ADMIN. On a fresh DB — or when
+      // this suite runs before the registry suite in a parallel worker — the
+      // table may be empty, so seed a dedicated probe row instead of
+      // dereferencing null. The INSERT policy requires actor_id to match the
+      // app.user_id GUC, so create a throwaway actor first and act as them.
+      let probeId = await withTenantContext(superCtx, async (tx) => (await tx.globalLogisticsAudit.findFirst({ orderBy: { id: 'asc' } }))?.id);
+      if (probeId == null) {
+        const probeActor = await withTenantContext(superCtx, async (tx) => {
+          const role = (await tx.role.findFirst({ where: { name: 'SUPER_ADMIN' } })) ?? (await tx.role.create({ data: { name: 'SUPER_ADMIN' } }));
+          return tx.user.create({ data: { email: `privilege-probe-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`, first_name: 'Privilege', last_name: 'Probe', password_hash: 'test', role_id: role.id, email_verified: true } });
+        });
+        probeId = await withTenantContext({ ...superCtx, userId: probeActor.id }, async (tx) => (await tx.globalLogisticsAudit.create({ data: { country: 'NG', actor_id: probeActor.id, action: 'PRIVILEGE_PROBE', entity_id: probeActor.id } })).id);
+      }
       // RLS may hide the row from DELETE/UPDATE entirely (count 0) or the
       // trigger may reject; either outcome is acceptable — the invariant
       // is that the row survives unchanged.
@@ -69,6 +84,7 @@ describe.skipIf(!enabled)('registry privilege drift and restoration', () => {
       await owner.query(`GRANT SELECT, INSERT ON "global_logistics_agents", "global_logistics_agent_rates", "global_logistics_audit" TO wmpc_runtime`).catch(() => undefined);
       await owner.query(`GRANT UPDATE ("active") ON "global_logistics_agent_rates" TO wmpc_runtime`).catch(() => undefined);
       await owner.end();
+      await releaseSuiteLock();
     }
-  });
+  }, 120000);
 });

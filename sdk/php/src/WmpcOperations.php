@@ -135,6 +135,18 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/account-security/pin/verify', body: $body);
     }
 
+    /** GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myPreviousPayoutAccount(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/previous-payout-account');
+    }
+
+    /** POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_verifyMyPreviousPayoutAccount(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/previous-payout-account/verify', body: $body);
+    }
+
     /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
     public function accountSecurity_mySecurityStatus(): mixed
     {
@@ -6517,6 +6529,12 @@ final class WmpcOperations
     public function externalGiftCardMarketplace_adminUpsertProvider(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/external-gift-cards/admin/providers', body: $body);
+    }
+
+    /** PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function externalGiftCardMarketplace_adminProviderCommercialApproval(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval', ['id' => $id], body: $body);
     }
 
     /** POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -14941,6 +14959,12 @@ final class WmpcOperations
     public function vendorSettlement_upsertAccount(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/vendor-settlements/accounts', body: $body);
+    }
+
+    /** GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorSettlement_listPendingAccounts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-settlements/accounts/pending');
     }
 
     /** GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS) */

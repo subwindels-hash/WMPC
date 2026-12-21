@@ -325,9 +325,14 @@ export async function syncProviderServices(adminId: number, providerId: number):
         await dbtx.smmService.update({ where: { id: current.id }, data: shared });
         updated += 1;
       } else {
-        await dbtx.smmService.create({
+        const createdRow = await dbtx.smmService.create({
           data: withTenantId({ ...shared, provider_id: row.id, provider_service_id: service.service }) as never,
         });
+        // Register immediately: a provider feed can repeat an id (the sandbox
+        // catalog hashes ids into a bounded range), and the next occurrence
+        // must update this row instead of violating (provider_id,
+        // provider_service_id) uniqueness.
+        byProviderId.set(service.service, createdRow);
         created += 1;
       }
     }

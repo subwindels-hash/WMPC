@@ -97,13 +97,16 @@ const GROUPS: GroupSpec[] = [
       'aml_transaction_monitorings', 'behavior_profiles', 'compliance_checks',
       'customer_churn_predictions', 'device_fingerprints', 'device_trusts',
       'gift_card_redemption_attempts', 'network_analyses',
-      // Session 40 payout protection. Both rows ARE the fraud heuristic:
+      // Session 40 payout protection. These rows ARE the fraud heuristic:
       // risk_level, risk_flags, ownership_evidence, review_history,
       // decision_reason and the two-approver trail. Exporting them would tell an
       // account attacker exactly which signal held the payout and how the
       // reviewer reasoned, which is the tipping-off/evasion case this group
       // exists to prevent. Retained for AML/CFT, severed from the person.
-      'payment_holds', 'payout_destination_changes',
+      // payout_account_change_verifications (secure payout account changes,
+      // 2026-12-18) is the same case: failed-attempt counts, lockout and
+      // request/verification IPs are the signal that held the change.
+      'payment_holds', 'payout_account_change_verifications', 'payout_destination_changes',
       'risk_adaptive_auths', 'risk_scorings',
       'suspicious_activity_reports', 'verification_attempts',
     ],

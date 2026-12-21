@@ -22,7 +22,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 1 (PushSubscription, 2026-11-27; registered under FF-2026-11-27-POST-PURCHASE-PARITY)
         // 883 -> 904 (2026-12-16): licensing-wave / email-verification / NG-provider
         // schema growth re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-        prismaModels: 904,
+        // 904 -> 906 (2026-12-18): VendorPayoutAccount +
+        // PayoutAccountChangeVerification (secure payout account changes;
+        // drift re-pin 2026-12-21).
+        prismaModels: 906,
         // 114 + 1 (Google Ads, PR #188)
         prismaEnums: 115,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
@@ -34,7 +37,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2020 -> 2097 (2026-12-16): post-ticket licensing routes, the HeroSMS admin
         // paths the FF-2026-12-15 ticket deferred, and merged-but-unregistered growth
         // re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-        openApiPaths: 2097,
+        // 2097 -> 2101 (2026-12-21): OpenAPI regeneration surfaced four routes
+        // already in the router tree (3 secure-payout + 1 gift-card
+        // commercial-approval; drift re-pin 2026-12-21).
+        openApiPaths: 2101,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -43,7 +49,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 20 (Post-purchase, compare, Q&A, restock/price alerts, review photo upload, Web/Expo Push operations; FF-2026-11-27-POST-PURCHASE-PARITY)
         // + 2 (Email verification operations: redeem + resend; FF-2026-12-11)
         // 2502 -> 2592 (2026-12-16): same drift re-pin as openApiPaths above.
-        openApiOperations: 2592,
+        // 2592 -> 2596 (2026-12-21): the four surfaced paths above (drift re-pin).
+        openApiOperations: 2596,
       }),
     );
   });
@@ -85,7 +92,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // AiAgentMessage and AiAgentFinding (approvedExceptions, AI-AGENT-ECOSYSTEM-2026-11-21).
     // 883 -> 904 (2026-12-16): licensing-wave / email-verification / NG-provider
     // schema growth re-pinned in approvedExceptions (drift re-pin 2026-12-16).
-    expect(surface.prismaModels).toBe(904);
+    // 904 -> 906 (2026-12-18): secure payout account changes add
+    // VendorPayoutAccount and PayoutAccountChangeVerification (drift re-pin
+    // 2026-12-21 in approvedExceptions).
+    expect(surface.prismaModels).toBe(906);
     expect(surface.prismaEnums).toBe(115);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);

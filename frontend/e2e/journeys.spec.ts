@@ -103,6 +103,11 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     const createdOrders: any[] = [];
     await authenticate(page);
     await installCustomerApi(page, createdOrders);
+    // External card payments are not offered at this market yet (see the
+    // checkout payment card), so the journey pays from a funded wallet.
+    await page.route('**/api/v1/wallet', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { balance: '100000' } }) });
+    });
 
     await page.goto('/products');
     await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
@@ -130,8 +135,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
     await deliveryOptions.nth(1).click();
-    await page.getByRole('button', { name: /Paystack/ }).click();
-    await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
+    await page.getByRole('button', { name: /from wallet/ }).click();
 
     await expect(page).toHaveURL(/\/orders$/);
     await expect(page.getByRole('heading', { name: 'Orders', exact: true, level: 1 })).toBeVisible();
@@ -146,7 +150,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       expect(order.requestHeaders.authorization).toBe('Bearer e2e-access-token');
       expect(order.requestHeaders['x-tenant-id']).toBe('tenant-e2e-abuja');
       expect(order.requestBody.shippingAddress).toMatchObject({ city: 'Abuja', country: 'NG' });
-      expect(order.requestBody.paymentMethod).toBe('PAYSTACK');
+      expect(order.requestBody.paymentMethod).toBe('WALLET');
     }
   });
 
@@ -168,6 +172,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       if (pathname === '/creator/onboarding/payment' && request.method() === 'PUT') {
         paymentPayload = request.postDataJSON(); paymentSaved = true;
       }
+      if (pathname === '/account-security/previous-payout-account' && request.method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { requiresPreviousVerification: false } }) });
+      }
       if (pathname === '/creator/onboarding' || (pathname === '/creator/onboarding/payment' && request.method() === 'PUT')) {
         const completed = ['profile', ...(storeSaved ? ['store'] : []), ...(paymentSaved ? ['payment'] : [])];
         const data = {
@@ -188,12 +195,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Legal business name').fill('Abuja Makers Limited');
     await page.getByLabel('Account holder').fill('Abuja Makers Limited');
     await page.getByLabel('Bank name').fill('Test Bank');
-    await page.getByLabel('Account number / provider token').fill('0123456789');
-    await page.getByRole('button', { name: 'Submit settlement details' }).click();
+    await page.getByLabel('Bank code').fill('058');
+    await page.getByLabel('New 10-digit bank account number').fill('0123456789');
+    await page.getByRole('button', { name: 'Submit settlement details for review' }).click();
 
-    await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
+    await expect(page.getByText(/Settlement details submitted/).first()).toBeVisible();
     expect(storePayload).toEqual({ category: 'GENERAL', value: { store_name: 'Abuja Makers' } });
-    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
+    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankCode: '058', bankAccountIdentifier: '0123456789', gateway: 'PAYSTACK' });
   });
 
   test('triages degraded operations and acknowledges an alert', async ({ page }) => {
@@ -315,6 +323,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
 
     await page.goto('/vendor/products/new');
+    await page.getByRole('button', { name: /More product types/ }).click();
     await expect(page.getByText('Physical type loaded from the registry.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
     await expect(page.getByText('A shipped item')).toBeVisible();
@@ -427,7 +436,7 @@ test.describe('global navigation and private wallet boundaries', () => {
     await upload.setInputFiles(photo);
     await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
     await upload.setInputFiles(photo);
-    await expect(page).toHaveURL(/\/search\?image=1&match=101$/);
+    await expect(page).toHaveURL(/\/products\?image=1&match=101$/);
     await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
     expect(attempts).toBe(2);
     expect(dialogs).toEqual([]);
