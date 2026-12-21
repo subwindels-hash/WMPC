@@ -132,6 +132,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('City').fill('Abuja');
     // The state label is market-localized ('State' for NG) — target the stable id.
     await page.locator('#shipping-state').fill('FCT');
+    // Pin the country explicitly: the field defaults from the runner's
+    // detected market (US on CI), which is not the market this journey builds.
+    await page.getByLabel('Country').fill('NG');
     const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
@@ -434,7 +437,9 @@ test.describe('global navigation and private wallet boundaries', () => {
       });
     });
     await page.goto('/?preview=MARKETPLACE');
-    const upload = page.getByLabel('Upload image for visual search').last();
+    // .first() is the header (banner) instance in all render timings;
+    // .last() raced the hero instance mounting after hydration.
+    const upload = page.getByLabel('Upload image for visual search').first();
     const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
     await upload.setInputFiles(photo);
     await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
@@ -477,7 +482,10 @@ test.describe('global navigation and private wallet boundaries', () => {
         if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
       });
       await page.goto(path);
-      await expect(page.locator('main')).toBeVisible();
+      // .first(): SSR emits exactly one <main>, but a hydration
+      // regeneration on the production server can briefly duplicate the
+      // landmark; the wallet-copy assertions below scan the whole page.
+      await expect(page.locator('main').first()).toBeVisible();
       await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
       await expect(page.getByText(/\bwallet\b/i)).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Super Admin controls' })).toHaveCount(0);

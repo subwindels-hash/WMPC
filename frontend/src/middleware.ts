@@ -19,6 +19,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { ALL_HELP_ARTICLES } from '@/lib/helpCenter';
+
+// Published help slugs, for the unknown-article guard below. The catalog is
+// pure in-repo data, so it is safe to evaluate in the edge runtime.
+const HELP_SLUGS = new Set(ALL_HELP_ARTICLES.map((article) => article.slug));
 
 const PRIVATE_PREFIXES = [
   '/dashboard',
@@ -89,6 +94,28 @@ function isNonProdHost(host: string): boolean {
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = request.headers.get('host') || '';
+
+  // Unknown help articles must be a real 404, not a soft-404. The help
+  // segment renders on demand behind the root loading boundary, which
+  // flushes a 200 shell before the page's notFound() lands mid-stream;
+  // dynamicParams=false cannot short-circuit because the root layout is
+  // dynamic (per-request localization). Answer unknown slugs here, where
+  // the status is still ours to set. RSC navigations pass through and
+  // render the in-app not-found UI instead.
+  const helpSlug = /^\/help\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (helpSlug && !HELP_SLUGS.has(helpSlug) && request.headers.get('rsc') !== '1') {
+    return new NextResponse(
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Help article not found — WMPC</title></head>'
+      + '<body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a">'
+      + '<main style="max-width:42rem;margin:0 auto;padding:5rem 1rem;text-align:center">'
+      + '<h1 style="font-size:1.5rem;font-weight:800">Help article not found</h1>'
+      + '<p style="color:#475569">This help article does not exist or may have moved.</p>'
+      + '<p><a href="/help" style="color:#1d4ed8">Browse the Help Centre</a></p>'
+      + '</main></body></html>',
+      { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' } },
+    );
+  }
+
   const response = NextResponse.next();
 
   // --- Indexing controls ---------------------------------------------------
