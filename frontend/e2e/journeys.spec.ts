@@ -440,6 +440,11 @@ test.describe('global navigation and private wallet boundaries', () => {
     // .first() is the header (banner) instance in all render timings;
     // .last() raced the hero instance mounting after hydration.
     const upload = page.getByLabel('Upload image for visual search').first();
+    // The homepage template resolves client-side and remounts the tree;
+    // uploading into the SSR instance lets the remount swallow the first
+    // attempt's error state. Wait for the settled marketplace template
+    // (the promo rail only exists there) before uploading.
+    await expect(page.getByTestId('promotional-carousel')).toBeVisible();
     const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
     await upload.setInputFiles(photo);
     // Not banner-scoped: the search instance that owns the upload renders
