@@ -45,6 +45,9 @@ test.describe('Mixed-media promotional carousel', () => {
   test('supports accessible video playback with lazy loading and captions', async ({ page }) => {
     await page.goto('/');
     const promo = page.getByTestId('promotional-carousel');
+    // The homepage template resolves client-side and can replace the tree
+    // under the locator; wait for a stable instance before scrolling.
+    await expect(promo).toBeVisible();
     await promo.scrollIntoViewIfNeeded();
 
     const play = promo.getByRole('button', { name: 'Play See it live before you buy promotional video' });
@@ -70,6 +73,7 @@ test.describe('Mixed-media promotional carousel', () => {
   test('muted autoplay is silent, visible-only and respects reduced motion', async ({ page }) => {
     await page.goto('/');
     const promo = page.getByTestId('promotional-carousel');
+    await expect(promo).toBeVisible();
     await promo.scrollIntoViewIfNeeded();
 
     const autoplay = promo.locator('[data-testid="promo-video-style-motion"]');

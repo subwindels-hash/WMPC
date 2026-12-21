@@ -134,7 +134,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.locator('#shipping-state').fill('FCT');
     // Pin the country explicitly: the field defaults from the runner's
     // detected market (US on CI), which is not the market this journey builds.
-    await page.getByLabel('Country').fill('NG');
+    await page.locator('#shipping-country').fill('NG');
     const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
@@ -442,7 +442,10 @@ test.describe('global navigation and private wallet boundaries', () => {
     const upload = page.getByLabel('Upload image for visual search').first();
     const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
     await upload.setInputFiles(photo);
-    await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
+    // Not banner-scoped: the search instance that owns the upload renders
+    // its alert beside itself, and which header landmark Playwright picks
+    // as 'banner' depends on chrome composition timing.
+    await expect(page.getByText(/Image search failed\. Please try another photo/)).toBeVisible();
     await upload.setInputFiles(photo);
     await expect(page).toHaveURL(/\/products\?image=1&match=101$/);
     await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
