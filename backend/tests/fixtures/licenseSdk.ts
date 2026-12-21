@@ -426,7 +426,7 @@ export async function* sdkSteps(
       });
     }
     await client.release(binding);
-    expect(await client.check(binding)).toEqual({ use: 'unavailable' });
+    expect(await client.check(binding)).toEqual({ use: 'deny', support: false, updates: false });
     await expect(client.download(binding, pin)).rejects.toThrow('Licensing operation unavailable');
     expect(await downloads()).toHaveLength(site ? 2 : 1);
     expect(await lab.execute('hooks', 'ok')).toEqual({
@@ -494,7 +494,7 @@ export async function* sdkSteps(
           ...initial,
           updates: true,
         });
-        expect(await client.check(binding)).toEqual({ use: 'unavailable' });
+        expect(await client.check(binding)).toEqual({ use: 'deny', support: false, updates: false });
         expect((await call(base + '/activations', undefined, f.buyer.token)).data).toMatchObject({
           decision: { activation: { used: 1, limit: 1 } },
           items: [
@@ -571,7 +571,7 @@ async function runRecovery(app: App, wire: ReturnType<typeof loopback>, dir: str
     expect(released.data).toMatchObject({ used: 0 });
     expect((await call(path, { reason }, f.buyer.token, headers)).data).toEqual(released.data);
     await expect(competitor.activate(cancelled, randomUUID())).rejects.toThrow(error);
-    expect(await old.check(original)).toEqual({ use: 'unavailable' });
+    expect(await old.check(original)).toEqual({ use: 'deny', support: false, updates: false });
     expect((await pair({ ...descriptor, publicKey: old.descriptor.publicKey }, id)).status).toBe(409);
     expect((await pair({ ...descriptor, installationId: old.descriptor.installationId }, id)).status).toBe(
       409,
@@ -604,7 +604,7 @@ async function runRecovery(app: App, wire: ReturnType<typeof loopback>, dir: str
       support: true,
       updates: false,
     });
-    expect(await old.check(original)).toEqual({ use: 'unavailable' });
+    expect(await old.check(original)).toEqual({ use: 'deny', support: false, updates: false });
     expect((await pair(descriptor, id)).status).toBe(409);
     expect((await call(base + '/activations', undefined, f.buyer.token)).data).toMatchObject({
       decision: { activation: { used: 1, limit: 2 } },
