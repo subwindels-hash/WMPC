@@ -21,6 +21,14 @@ export default defineConfig({
     // dev/production API server sharing the same Redis never consumes them (and
     // test cleanup never touches their queues). See src/queue/queue.ts.
     env: { WMPC_QUEUE_NAMESPACE: 'test' },
+    // Shared-database suites must not run concurrently: several service
+    // functions are global scans (processPendingWithdrawals with limit, payout
+    // webhook handling, wallet snapshots), so two files running their workers
+    // at once pick up each other's rows (observed in CI on 4-core runners as
+    // transfer-attempt miscounts and vanishing fixture wallets). One file at a
+    // time keeps the DB-gated evidence deterministic; the files themselves are
+    // fast and the forks pool isolates each file's modules.
+    fileParallelism: false,
     pool: 'forks',
     execArgv: ['--max-old-space-size=3072'],
   },
