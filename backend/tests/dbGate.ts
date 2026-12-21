@@ -56,7 +56,11 @@ const pgForLock = createRequire(import.meta.url)('pg') as typeof import('pg');
  * the registry suite hits "permission denied" during the drift window and
  * the privilege suite dereferences an empty audit table when it runs first.
  * A session-level advisory lock serializes the suites that opt in without
- * relaxing file parallelism for the rest of the backend suite.
+ * relaxing file parallelism for the rest of the backend suite. The
+ * payout/funding suites (vendorPayout*, marketplaceFunding,
+ * giftCardInstantWithdrawalDb) opt in as well: they share one global
+ * funding ledger and payout-policy row, so one suite's
+ * resetLedger/resetPolicy must never land mid-scenario in another.
  */
 export async function acquireDbSuiteLock(): Promise<() => Promise<void>> {
   const client = new pgForLock.Client(process.env.DATABASE_URL);

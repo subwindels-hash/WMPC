@@ -165,8 +165,10 @@ describeDb('WMPC Gift Card — lock/unlock, cancellation & refund', () => {
     await prisma.giftCardBatch.deleteMany({});
     await prisma.giftCardTemplate.deleteMany({});
     await prisma.giftCardRedemptionAttempt.deleteMany({});
-    await prisma.walletLedger.deleteMany({});
-    await prisma.wallet.deleteMany({});
+    // Scoped to this suite's fixture wallet (user 9001). The evidence database
+    // is shared with parallel suites — unbounded deletes erase their ledgers.
+    await prisma.walletLedger.deleteMany({ where: { wallet: { user_id: 9001 } } });
+    await prisma.wallet.deleteMany({ where: { user_id: 9001 } });
     // role + owner user + wallet fixtures (users FKs require a role row)
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       const q = (tx as any).$executeRawUnsafe.bind(tx);
@@ -184,8 +186,8 @@ describeDb('WMPC Gift Card — lock/unlock, cancellation & refund', () => {
     await prisma.giftCardBatch.deleteMany({});
     await prisma.giftCardTemplate.deleteMany({});
     await prisma.giftCardRedemptionAttempt.deleteMany({});
-    await prisma.walletLedger.deleteMany({});
-    await prisma.wallet.deleteMany({});
+    await prisma.walletLedger.deleteMany({ where: { wallet: { user_id: 9001 } } });
+    await prisma.wallet.deleteMany({ where: { user_id: 9001 } });
   });
 
   itDb('locked card cannot be redeemed; unlock restores redemption', async () => {
@@ -271,21 +273,30 @@ describeDb('WMPC Gift Card — attempt velocity & suspicious-pattern guard', () 
 });
 
 describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party cards)', () => {
+  // This suite's purchase→issuance order, captured when the test creates it.
+  // Cleanup is scoped to it: tenant_id=1 alone would erase every parallel
+  // suite's orders and wallets in the shared evidence database.
+  const issuanceOrderIds: number[] = [];
+  async function deleteIssuanceFixtures() {
+    if (!issuanceOrderIds.length) return;
+    const orderIds = [...issuanceOrderIds];
+    await prisma.escrowEvent.deleteMany({ where: { escrow: { order_id: { in: orderIds } } } });
+    await prisma.escrowLedger.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.orderItem.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.shipment.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.fulfilmentGroup.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.commissionRecord.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.orderStatusHistory.deleteMany({ where: { order_id: { in: orderIds } } });
+    await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
+  }
   beforeAllDb(async () => {
-    await prisma.escrowEvent.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.escrowLedger.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.orderItem.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.shipment.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.fulfilmentGroup.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.commissionRecord.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.orderStatusHistory.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.order.deleteMany({ where: { tenant_id: 1 } });
+    await deleteIssuanceFixtures();
     await prisma.product.deleteMany({ where: { tenant_id: 1, vendor_id: 9002 } });
     await prisma.giftCard.deleteMany({});
     await prisma.giftCardBatch.deleteMany({});
     await prisma.giftCardTemplate.deleteMany({});
     await prisma.giftCardDistribution.deleteMany({});
-    await prisma.walletLedger.deleteMany({ where: { tenant_id: 1 } });
+    await prisma.walletLedger.deleteMany({ where: { wallet: { user_id: { in: [9001, 9002] } } } });
     await prisma.wallet.deleteMany({ where: { tenant_id: 1, user_id: 9001 } });
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       const q = (tx as any).$executeRawUnsafe.bind(tx);
@@ -303,20 +314,13 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
   });
 
   afterAllDb(async () => {
-    await prisma.escrowEvent.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.escrowLedger.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.shipment.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.fulfilmentGroup.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.commissionRecord.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.orderStatusHistory.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.orderItem.deleteMany({ where: { tenant_id: 1 } });
-    await prisma.order.deleteMany({ where: { tenant_id: 1 } });
+    await deleteIssuanceFixtures();
     await prisma.product.deleteMany({ where: { tenant_id: 1, vendor_id: 9002 } });
     await prisma.giftCard.deleteMany({});
     await prisma.giftCardBatch.deleteMany({});
     await prisma.giftCardTemplate.deleteMany({});
     await prisma.giftCardDistribution.deleteMany({});
-    await prisma.walletLedger.deleteMany({ where: { tenant_id: 1 } });
+    await prisma.walletLedger.deleteMany({ where: { wallet: { user_id: { in: [9001, 9002] } } } });
     await prisma.wallet.deleteMany({ where: { tenant_id: 1, user_id: 9001 } });
   });
 
@@ -346,6 +350,7 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
         payment_method: 'WALLET',
       },
     });
+    issuanceOrderIds.push(order.id);
     const item = await prisma.orderItem.create({
       data: {
         tenant_id: 1,

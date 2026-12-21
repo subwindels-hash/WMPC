@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   ensureSettlementForPaidOrder,
@@ -53,11 +53,16 @@ import {
 // kit already polls for 30s; without a worker it polled for a row that was never
 // going to be written and then reported "0 alerts" as if finance had not been told.
 let stopNotificationWorker: (() => Promise<void>) | null = null;
+let releaseSuiteLock: (() => Promise<void>) | null = null;
 
 describeDb('Session 38c — centralized settlement funding & finance oversight', () => {
   beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
     stopNotificationWorker = await startTestNotificationWorker();
-  }, 120_000);
+  }, 600_000);
 
   beforeEach(async () => {
     await resetLedger();
@@ -68,6 +73,8 @@ describeDb('Session 38c — centralized settlement funding & finance oversight',
     await stopNotificationWorker?.();
     stopNotificationWorker = null;
     await cleanupPayoutFixtures();
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 180_000);
 
   it('books a verified payment into separated, balanced buckets and never twice', async () => {

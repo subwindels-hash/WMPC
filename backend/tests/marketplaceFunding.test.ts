@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { afterAllDb, describeDb } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb } from './dbGate.js';
 import {
   bookFundingMovement,
   bookPaymentHeld,
@@ -31,6 +31,15 @@ import {
 // ============================================================
 
 describeDb('Session 38c — marketplace funding ledger invariants', () => {
+  let releaseSuiteLock: (() => Promise<void>) | null = null;
+
+  beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
+  }, 600_000);
+
   beforeEach(async () => {
     await resetLedger();
     await resetPolicy();
@@ -38,6 +47,8 @@ describeDb('Session 38c — marketplace funding ledger invariants', () => {
 
   afterAllDb(async () => {
     await cleanupPayoutFixtures();
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 180_000);
 
   it('derives the account key from the policy, falling back to one account per currency', () => {
