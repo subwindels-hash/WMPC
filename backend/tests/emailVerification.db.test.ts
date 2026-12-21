@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import express from 'express';
 import type { Server } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
@@ -25,7 +26,6 @@ import { signAccessToken } from '../src/utils/token.js';
  *   • requesting a password reset does not retire an outstanding
  *     verification link (the per-purpose revoke scoping).
  */
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
 const superCtx: RequestContext = {
   tenantId: null,
   userId: null,
@@ -94,7 +94,7 @@ async function liveTokens(userId: number, purpose: string) {
   );
 }
 
-describe.skipIf(!enabled)('email verification (real PostgreSQL)', () => {
+describeDb('email verification (real PostgreSQL)', () => {
   let userId: number;
   let email: string;
 
@@ -265,7 +265,7 @@ describe.skipIf(!enabled)('email verification (real PostgreSQL)', () => {
   });
 });
 
-describe.skipIf(!enabled)('shared token table: per-purpose isolation', () => {
+describeDb('shared token table: per-purpose isolation', () => {
   it('a PASSWORD_RESET token cannot be redeemed as a verification token', async () => {
     const user = await makeUser('cross-purpose');
     const raw = randomBytes(32).toString('hex');

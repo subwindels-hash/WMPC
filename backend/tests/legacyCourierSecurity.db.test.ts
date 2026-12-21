@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../src/config/env.js';
@@ -15,7 +16,7 @@ let superId = 0, adminId = 0, customerId = 0, vendorId = 0, strangerId = 0, driv
 let tracking = '';
 const token = (id: number, role: string) => signAccessToken({ userId: id, email: 'test@example.test', roleId: 0, roleName: role, tokenVersion: 0 });
 
-describe.skipIf(process.env.WMPC_RUN_DB_TESTS !== '1')('legacy courier HTTP security on PostgreSQL', () => {
+describeDb('legacy courier HTTP security on PostgreSQL', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     tracking = `WMPC-${tag}`;

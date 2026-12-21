@@ -1,15 +1,15 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import { withTenantContext, type RequestContext } from '../src/config/database.js';
 
 // F-04: audit_logs immutability + GDPR anonymisation exception (real PG).
 // Opt in with WMPC_RUN_DB_TESTS=1 against a migrated disposable database.
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
 const superCtx: RequestContext = { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'test', requestId: 'test' };
 
 let auditId: number;
 let actorId: number;
 
-describe.skipIf(!enabled)('audit_logs immutability (F-04)', () => {
+describeDb('audit_logs immutability (F-04)', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await withTenantContext(superCtx, async (tx) => {
