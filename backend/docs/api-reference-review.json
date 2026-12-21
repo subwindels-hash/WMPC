@@ -68,7 +68,7 @@
   "src/services/paymentGateway.service.ts": "17f6c0a31f246cb420b18c9b8b00eefe7b247103dba88b738f3d77d0b53a146c",
   "src/services/product.service.ts": "43dc6975dc06b0c534ae676f9be8dea048187cc2cb9fc2957a5a687b8d68d39a",
   "src/services/productReaction.service.ts": "5d49356aeb0fa08c3fd34c1a756e1ab7487efd05aba9177523ae8d26b3b89277",
-  "src/services/search.service.ts": "8882e417ae0b1d3d34a9894fc13560815671fb486a58fde98aeee6b70896347e",
+  "src/services/search.service.ts": "a23e7cd8b23497306e08a8bcb3a1960b7382a339082c4efe4b81bc89fa8d6407",
   "src/services/shipment.service.ts": "a48c2e9e898a5a0108cccc24779699dda920a68f06d19fe6c68ef969413ffa11",
   "src/services/storefront.service.ts": "70bdf95fb0f81803f69209eee71d8ab0bd7d6ec7db399965df70bd464afc2ece",
   "src/services/user.service.ts": "cb5abee1241f87db94846d79d916cf2f0205e1ae5361b069814983891066fa34",
