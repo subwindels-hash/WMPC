@@ -7,6 +7,64 @@ Today's Focus at the start and end of every session.
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 104 — main restore verification + pre-existing failure cleanup (2026-12-21)
+
+Branch: `arena/2d97e855-wmpc`, cleanup commit `6f279976` (pushed; PR triggers CI). No new
+features; the removed Express Checkout WIP files were not touched.
+
+Restore verification (completed first): GitHub `main` was restored to the 18 Dec 2026
+commit `145699e` (state after PR #220); exactly two commits / 41 files of 20 Dec Express
+Checkout WIP were removed, zero schema/migration changes. Restored-tree suites matched the
+pre-restore tree failure-for-failure, proving the 29 backend failures were pre-existing.
+
+Cleanup delivered (fixes only):
+- Backend artifacts regenerated for the payout-account + gift-card changes that had landed
+  without updates: OpenAPI (2,101 paths / 2,596 ops), GraphQL (1,159 / 1,437), diagrams,
+  SDKs in 5 languages, SBOM (2,952 components), docs portal (233 docs), assistant sources;
+  public-API fingerprints reviewed and accepted (drift limited to the two payout Prisma
+  domains plus internal order/search changes). Census pins re-measured with dated comments:
+  906 models, RLS 879 enabled / 179 forced / 700 candidates, tenant-context writers 16,
+  license migration contract 203 entries; `payout_account_change_verifications` registered
+  in the data-subject registry; production inventory updated to match.
+- Dependency audit gates pass in all three workspaces: lockfile refreshes plus
+  `overrides` (`effect ^3.22.6`, `unzipper ^0.12.5`, mobile `tar ^8.1.12`); the two expired
+  `image-size` exceptions renewed to 2027-03-31 (owner review pending).
+- Tenant-isolation evidence passes end-to-end locally (migrations + contract, FORCE
+  879/879, two-tenant 20/20, RFQ 9/9, security gates 90/90, read probes 43/43, DR drill
+  906/906, invariants 11/11). The two CI failures were parallel-worker interference:
+  DB suites now serialize on a shared advisory lock (`dbGate.acquireDbSuiteLock`) and the
+  privilege-regression suite seeds its own audit probe row on a fresh DB.
+- SMM service sync made idempotent for repeated provider ids (created rows registered in
+  the reconcile map); Session-5 DR drill table pin 904 -> 906.
+- Secret scan: SEC-15 ratchet green (doc-comment token redacted; restore-rehearsal script
+  baselined with owner-review note). Full-history gitleaks findings could NOT be enumerated
+  in the sandbox (release binary and CI job logs sit on non-allowlisted hosts); the tracked
+  tree was triaged and contains no real secrets. Remaining step: run
+  `gitleaks detect --config .gitleaks.toml -v` with network access and append the printed
+  fingerprints to `.gitleaksignore`.
+- Browser E2E (16 failures): api-reference spec no longer counts the layout
+  visitor-intelligence beacon as a page mutation; checkout journey pays from wallet
+  (external cards are not offered at this market); vendor onboarding journey follows the
+  previous-payout-account verification gate, new labels and payload; typed-product journey
+  goes through "More product types"; image-search journey expects the `/products` landing.
+  Product side: reaction buttons tightened and the compact Compare button is icon-only so
+  controls fit dense catalog cards unclipped at every width (320-1920px). E2E could not be
+  re-run in the sandbox (no Chromium binary available); confirmation pending the PR CI run.
+
+Verification (2026-12-21, this branch):
+- Backend full suite, DB tests enabled on a fresh FORCE-RLS database: 577 files passed,
+  7,966 tests passed, 0 failed, 134 skipped. Backend typecheck previously inconclusive in
+  sandbox (OOM, 0 TS errors); frontend `tsc --noEmit` clean.
+- Frontend: 257 files / 3,433 tests passed. Mobile: 38 suites / 296 tests passed.
+- Gates: verify-inventory (8 values), personal-data registry (168 tables),
+  verify-feature-freeze, docs-portal --check, SEC-15 — all PASS; ESLint on changed files clean.
+
+Owner-review items carried in-tree: audit-exception renewals (`scripts/ci/audit-exceptions.json`),
+SEC-15 baseline addition (`scripts/audit/dev-credential-baseline.txt`), feature-freeze drift
+exceptions (`docs/ops/feature-freeze-baseline.json`, deltas 904->906 models, 2097->2101 paths,
+2592->2596 ops, 539->544 services), plus the two pending verifications above (E2E CI run,
+gitleaks fingerprint refresh). Release status remains NOT_PRODUCTION_CERTIFIED.
+
 ## Session 103 — AI Agent Ecosystem Phase 2: autonomous layer (2026-11-21)
 
 Code status: implemented on `arena/5a378137-wmpc`, PR #199 open; local integration evidence executed against real PG17 + Redis; NOT deployed or production-certified.

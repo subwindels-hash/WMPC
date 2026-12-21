@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-05",
+  "asOf": "2026-12-21",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure \u2014 blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
@@ -27,8 +27,8 @@
     "graphQlQueries": 1159,
     "graphQlMutations": 1437,
     "rlsTenantTables": 879,
-    "backendTestsPassed": 6138,
-    "frontendTestsPassed": 3223,
+    "backendTestsPassed": 7966,
+    "frontendTestsPassed": 3433,
     "frontendStaticPages": 364
   },
   "certifiedCapabilities": [],
