@@ -72,6 +72,17 @@ export async function installCustomerApi(page: Page, createdOrders: any[] = []) 
       return json(route, { data: products.find((product) => product.id === id) });
     }
     if (path === '/wallet') return json(route, { data: { balance: '0' } });
+    if (path === '/gift-cards/store/catalogue') return json(route, {
+      data: {
+        regions: [],
+        currencies: [],
+        denominations: [],
+        themes: [],
+        restrictions: [],
+        fx: { display_rate: null, unavailable_currencies: [], notice: '' },
+        buyer: { country: 'NG', selected_currency: 'NGN' },
+      },
+    });
     if (path === '/delivery/addresses' && request.method() === 'GET') return json(route, { data: [] });
     if (path === '/delivery/options' && request.method() === 'POST') {
       const body = request.postDataJSON();

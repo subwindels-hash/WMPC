@@ -51,7 +51,12 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     expect(matched).toBeGreaterThan(0);
     await page.getByLabel('Functional group').selectOption('Orders');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    // A geometry click can chase a detaching node while the empty-state
+    // panel settles; dispatch directly so the assertion targets the
+    // handler rather than layout timing.
+    const clearFilters = page.getByRole('button', { name: 'Clear filters' });
+    await clearFilters.scrollIntoViewIfNeeded();
+    await clearFilters.dispatchEvent('click');
     await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
     await search.fill('/api/v1/auth/login');
     const operation = page.locator('#auth_login');

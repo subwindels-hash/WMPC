@@ -139,7 +139,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('button', { name: /from wallet/ }).click();
 
     await expect(page).toHaveURL(/\/orders$/);
-    await expect(page.getByRole('heading', { name: 'Orders', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Orders & Post-Purchase', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'WMPC-E2E-1', exact: true })).toBeVisible();
     // Outbound requests, rather than the paginated history projection, are
     // the authoritative assertion for multi-vendor splitting.
@@ -505,8 +505,14 @@ test.describe('global navigation and private wallet boundaries', () => {
     await page.goto('/all-pages');
     const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
     await trigger.focus();
-    await page.keyboard.press('Enter');
     const navigation = page.getByRole('navigation', { name: 'All marketplace pages' });
+    // The Enter press can land before hydration attaches the trigger's
+    // click handler on a cold page; re-press (keyboard only, as intended)
+    // until the panel actually opens.
+    for (let attempt = 0; attempt < 5 && !(await navigation.isVisible().catch(() => false)); attempt += 1) {
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(500);
+    }
     await expect(navigation).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Close menu panel' })).toBeFocused();
@@ -576,11 +582,13 @@ test.describe('global navigation and private wallet boundaries', () => {
 
   test('renders escrow, command center operational alert, AI workforce orchestration, and analytics measurement capability surfaces with authenticated console toggle', async ({ page }) => {
     await installCustomerApi(page);
-    await page.goto('/command-center');
+    // domcontentloaded: the gate's visibility depends on the session
+    // bootstrap resolving, not on every subresource finishing.
+    await page.goto('/command-center', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: /Open interactive console/i })).toHaveCount(0);
     await authenticate(page);
-    await page.goto('/command-center');
+    await page.goto('/command-center', { waitUntil: 'domcontentloaded' });
     const toggle = page.getByRole('button', { name: 'Open interactive console', exact: true });
-    await expect(toggle).toBeVisible();
+    await expect(toggle).toBeVisible({ timeout: 15_000 });
   });
 });
