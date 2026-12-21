@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store';
 import { setCartOpen, selectCartCount } from '@/store/cartSlice';
@@ -10,6 +11,11 @@ export default function CartButton() {
   const dispatch = useDispatch();
   const { items } = useSelector((state: RootState) => state.cart);
   const count = selectCartCount(items);
+  // The badge count comes from persisted client state; SSR renders 0, so
+  // reveal the badge only after mount to keep hydration identical.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const visibleCount = mounted ? count : 0;
 
   return (
     <button
@@ -20,9 +26,9 @@ export default function CartButton() {
     >
       <MarketplaceIcon name="cart" className="h-[18px] w-[18px] shrink-0" />
       <span className="hidden text-xs font-semibold xl:inline">Cart</span>
-      {count > 0 && (
+      {visibleCount > 0 && (
         <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-bold leading-none text-white">
-          {count > 99 ? '99+' : count}
+          {visibleCount > 99 ? '99+' : visibleCount}
         </span>
       )}
     </button>

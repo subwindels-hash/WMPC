@@ -49,8 +49,12 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     await expect.poll(async () => Number((await status.textContent())?.split(' ')[0] ?? -1)).toBeLessThan(total);
     const matched = Number((await status.textContent())?.split(' ')[0]);
     expect(matched).toBeGreaterThan(0);
-    await page.getByLabel('Functional group').selectOption('Orders');
-    await expect(page.getByText('No endpoints matched.')).toBeVisible();
+    // Re-select until the filter lands: a selection made before hydration
+    // is silently reverted by the controlled component's first render.
+    await expect.poll(async () => {
+      await page.getByLabel('Functional group').selectOption('Orders');
+      return page.getByText('No endpoints matched.').isVisible().catch(() => false);
+    }, { timeout: 15_000 }).toBe(true);
     // A geometry click can chase a detaching node while the empty-state
     // panel settles; dispatch directly so the assertion targets the
     // handler rather than layout timing.

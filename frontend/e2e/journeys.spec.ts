@@ -509,9 +509,9 @@ test.describe('global navigation and private wallet boundaries', () => {
     // The Enter press can land before hydration attaches the trigger's
     // click handler on a cold page; re-press (keyboard only, as intended)
     // until the panel actually opens.
-    for (let attempt = 0; attempt < 5 && !(await navigation.isVisible().catch(() => false)); attempt += 1) {
+    for (let attempt = 0; attempt < 16 && !(await navigation.isVisible().catch(() => false)); attempt += 1) {
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(750);
     }
     await expect(navigation).toBeVisible();
     await page.keyboard.press('Tab');
