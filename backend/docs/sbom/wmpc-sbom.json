@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:24aa0afb91e5",
+  "serialNumber": "urn:uuid:d87bfc97470c",
   "metadata": {
     "component": {
       "type": "application",
@@ -11750,8 +11750,8 @@
     {
       "type": "library",
       "name": "entities",
-      "version": "8.1.0",
-      "purl": "pkg:npm/entities@8.1.0",
+      "version": "9.0.0",
+      "purl": "pkg:npm/entities@9.0.0",
       "licenses": [
         {
           "license": "BSD-2-Clause"
@@ -14102,8 +14102,8 @@
     {
       "type": "library",
       "name": "parse5",
-      "version": "8.0.1",
-      "purl": "pkg:npm/parse5@8.0.1",
+      "version": "8.1.1",
+      "purl": "pkg:npm/parse5@8.1.1",
       "licenses": [
         {
           "license": "MIT"
