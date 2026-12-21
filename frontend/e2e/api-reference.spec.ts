@@ -43,9 +43,12 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     // any reviewed description is reworded.
     const status = page.getByText(new RegExp(`^\\d+ of ${total} operations$`));
     await expect(status).toBeVisible();
+    // The unfiltered "N of N" text is already visible before the filter
+    // re-renders, so poll until the filtered count settles instead of
+    // reading it once.
+    await expect.poll(async () => Number((await status.textContent())?.split(' ')[0] ?? -1)).toBeLessThan(total);
     const matched = Number((await status.textContent())?.split(' ')[0]);
     expect(matched).toBeGreaterThan(0);
-    expect(matched).toBeLessThan(total);
     await page.getByLabel('Functional group').selectOption('Orders');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
     await page.getByRole('button', { name: 'Clear filters' }).click();

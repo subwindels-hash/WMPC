@@ -130,7 +130,8 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Phone').fill('+2348012345678');
     await page.getByLabel('Street address').fill('12 Constitution Avenue');
     await page.getByLabel('City').fill('Abuja');
-    await page.getByLabel('State / Region').fill('FCT');
+    // The state label is market-localized ('State' for NG) — target the stable id.
+    await page.locator('#shipping-state').fill('FCT');
     const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
@@ -328,7 +329,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
     await expect(page.getByText('A shipped item')).toBeVisible();
     await page.getByLabel('Product name').fill('E2E Ankara Tote');
-    await page.getByLabel('Price').fill('15000');
+    // getByLabel('Price') also matches the country-currency trigger's
+    // aria-label ('…prices in NGN…'); the spinbutton role+name is unambiguous.
+    await page.getByRole('spinbutton', { name: 'Price *' }).fill('15000');
     await page.getByLabel('Stock').fill('8');
     await page.getByRole('button', { name: 'Publish product' }).click();
 
