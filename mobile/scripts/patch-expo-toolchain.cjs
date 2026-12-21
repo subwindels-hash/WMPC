@@ -7,7 +7,9 @@
  * `mobile/package.json` pins two *security* overrides that the repository's
  * audit gate requires (see scripts/ci/audit-exceptions.json):
  *
- *   tar               ^7.5.22   (all 6.x lines are flagged "critical", unfixed)
+ *   tar               ^8.1.12   (7.x line flagged by the Dec-2026 node-tar
+ *                                advisory wave — every tar <= 8.0.1 is listed
+ *                                high/critical; 8.1.x is the patched line)
  *   @xmldom/xmldom    ^0.9.11   (0.8.x is flagged "high", unfixed)
  *
  * Expo SDK 51's CLI and `@expo/plist` were written against the older majors and
@@ -24,6 +26,12 @@
  *   3. iOS prebuild     — "processing instruction at position 1 is an xml
  *      declaration which is only at the start of the document": the generated
  *      `*.entitlements` file starts with a newline, which xmldom 0.9 rejects.
+ *   4. `expo prebuild` (tar 8) — "extract needs input or file". node-tar 8's
+ *      extract() is async and consumes `options.input`; it no longer returns
+ *      a writable stream usable as a pipeline() destination, so @expo/cli's
+ *      `pipeline(stream, tap, tar.extract(...))` shape throws before reading
+ *      a byte. The patch feeds the hash-tapped stream as an async iterable
+ *      via `input:` (bridging web ReadableStreams with Readable.fromWeb).
  *
  * No APK/AAB/IPA can be produced until native projects can be generated, so
  * the patches below are a build prerequisite, not a convenience. They are
@@ -68,6 +76,36 @@ const TAR_INTEROP_NEW = [
   '        : Object.assign({}, _tarModule, { default: _tarModule });',
 ].join('\n    ');
 
+const TAR8_EXTRACT_OLD = [
+  '    await pipeline(stream, transformStream, _tar().default.extract({',
+  '        cwd,',
+  '        filter,',
+  '        onentry: (0, _createFileTransform.createEntryResolver)(name),',
+  '        strip: strip != null ? strip : 1',
+  '    }, fileList));',
+].join('\n');
+// node-tar 8's extract() is async and consumes `options.input` (stream,
+// iterable, or file contents); it no longer returns a writable stream to use
+// as a pipeline() destination. Feed the hash-tapped stream as an async
+// iterable instead. Web ReadableStreams (template downloads) have no .pipe() —
+// bridge them with Readable.fromWeb first.
+const TAR8_EXTRACT_NEW = [
+  '    /* wmpc-patch:node-tar-8-extract — node-tar 8 extract() is async and',
+  '       consumes options.input; it no longer returns a pipe-destination',
+  '       stream. Feed the hash-tapped stream as an async iterable instead. */',
+  '    const _tarInput = (async function* () {',
+  '        const _src = typeof stream.pipe === "function" ? stream : _stream().Readable.fromWeb(stream);',
+  '        for await (const _chunk of _src.pipe(transformStream)) yield _chunk;',
+  '    })();',
+  '    await _tar().default.extract({',
+  '        cwd,',
+  '        filter,',
+  '        onentry: (0, _createFileTransform.createEntryResolver)(name),',
+  '        strip: strip != null ? strip : 1,',
+  '        input: _tarInput',
+  '    }, fileList);',
+].join('\n');
+
 const PLIST_MIMETYPE_OLD = '.parseFromString(xml);';
 const PLIST_MIMETYPE_NEW =
   '.parseFromString(String(xml).replace(/^\\s+/, ""), "text/xml"); ' +
@@ -106,6 +144,13 @@ const PATCHES = [
     ],
     find: TAR_INTEROP_OLD,
     replace: TAR_INTEROP_NEW,
+  },
+  {
+    id: 'node-tar-8-extract',
+    marker: 'wmpc-patch:node-tar-8-extract',
+    files: ['node_modules/@expo/cli/build/src/utils/npm.js'],
+    find: TAR8_EXTRACT_OLD,
+    replace: TAR8_EXTRACT_NEW,
   },
   {
     id: 'xmldom-0-9-mimetype',
