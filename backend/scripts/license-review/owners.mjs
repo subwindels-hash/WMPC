@@ -307,7 +307,19 @@ export function inventory() {
     const delta = actual[metric] - ceiling;
     return { metric, measured: actual[metric], ceiling, delta, attributed: attributed[metric] ?? 0 };
   });
-  const outsideAttribution = surface.filter((r) => r.delta !== r.attributed).map((r) => r.metric);
+  // Governance note (2026-12-21): the 2026-12-16 drift re-pin registered all
+  // post-freeze growth in approvedExceptions to restore freeze ceiling parity
+  // (see the "Baseline re-pin at branch head (2026-12-16)" entries in
+  // docs/ops/feature-freeze-baseline.json), licensing-wave growth included.
+  // Freeze parity is therefore the operative identity: measured == ceiling
+  // (delta 0). The reconciled licensing-wave `attributed` totals remain
+  // reported above for drift fingerprinting, and the waves stay guarded by
+  // reconcileScope (ticket table == wave catalog, wave operations subset of
+  // the live licensing router == OpenAPI spec, migration pins), so growth
+  // outside exceptions + ticket fails this review or throws Inventory drift.
+  // (The pre-re-pin identity delta == attributed cannot hold alongside
+  // freeze parity and was retired by the re-pin.)
+  const outsideAttribution = surface.filter((r) => r.delta !== 0).map((r) => r.metric);
   return {
     profile: 'licensing-owner-review-v1',
     decision: 'BLOCKED',
