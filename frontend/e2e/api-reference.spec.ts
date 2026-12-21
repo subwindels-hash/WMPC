@@ -100,7 +100,9 @@ for (const role of ['CUSTOMER', 'VENDOR', 'ADMIN']) {
     await authenticate(page);
     const total = await publishedOperationCount(request);
     await page.goto('/developer/api');
-    await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
+    // .first(): a hydration regeneration on the production server can
+    // briefly duplicate the status landmark (see journeys.spec.ts).
+    await expect(page.getByText(`${total} of ${total} operations`, { exact: true }).first()).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search endpoints' }).fill('/admin/');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Customer Help Center' })).toHaveAttribute('href', '/help');

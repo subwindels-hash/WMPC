@@ -437,9 +437,10 @@ test.describe('global navigation and private wallet boundaries', () => {
       });
     });
     await page.goto('/?preview=MARKETPLACE');
-    // .first() is the header (banner) instance in all render timings;
-    // .last() raced the hero instance mounting after hydration.
-    const upload = page.getByLabel('Upload image for visual search').first();
+    // .last() is the hero instance: the header instance is responsively
+    // hidden at this viewport (its alert would render hidden), and the
+    // hero instance only exists once the template above has settled.
+    const upload = page.getByLabel('Upload image for visual search').last();
     // The homepage template resolves client-side and remounts the tree;
     // uploading into the SSR instance lets the remount swallow the first
     // attempt's error state. Wait for the settled marketplace template
@@ -520,14 +521,14 @@ test.describe('global navigation and private wallet boundaries', () => {
     await installCustomerApi(page);
     await page.goto('/all-pages');
     const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
-    await trigger.focus();
     const navigation = page.getByRole('navigation', { name: 'All marketplace pages' });
-    // The Enter press can land before hydration attaches the trigger's
-    // click handler on a cold page; re-press (keyboard only, as intended)
-    // until the panel actually opens.
-    for (let attempt = 0; attempt < 16 && !(await navigation.isVisible().catch(() => false)); attempt += 1) {
+    // The first Enter can land before hydration attaches the trigger's
+    // handler (or its focus can be lost to a remount), so focus + press,
+    // then poll for the panel instead of toggling it blindly.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await trigger.focus();
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(750);
+      if (await navigation.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) break;
     }
     await expect(navigation).toBeVisible();
     await page.keyboard.press('Tab');
