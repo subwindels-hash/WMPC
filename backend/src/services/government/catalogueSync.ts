@@ -17,7 +17,7 @@
  * a catalogue never by itself makes a service purchasable.
  */
 import { PrismaClient } from '@prisma/client';
-import type { GovernmentLevel, GovernmentServiceStatus } from '@prisma/client';
+import type { GovernmentLevel, GovernmentServiceStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withFreshTenantContext, type RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
@@ -197,7 +197,8 @@ export async function syncGovernmentCatalogue(
               field_type: field.type,
               required: field.required,
               help_text: field.helpText,
-              options: field.options ?? undefined,
+              // Provider JSON passthrough (already JSON-parsed upstream).
+              options: (field.options ?? undefined) as Prisma.InputJsonValue | undefined,
               sort_order: field.sortOrder,
             })),
           });
