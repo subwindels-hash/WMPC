@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -77,11 +78,12 @@ describe('marketplace-style product detail layout', () => {
 
     // Gallery: one thumbnail per photo, pressable and labelled.
     expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: `View image 2 of ${product.name}` }));
-    // The pressed state is committed by a React state update, so assert through
-    // waitFor: reading it synchronously passed only when the machine happened to
-    // flush the update before the next line, which made this test flake under
-    // full-suite load.
+    // user-event (not fireEvent): it awaits React's act flush, so the pressed
+    // state is committed before the next line even under full-suite load.
+    // fireEvent.click only dispatched the event synchronously, and the state
+    // update sometimes had not flushed within the waitFor window on saturated
+    // CI runners, flaking this assertion. waitFor stays as a backstop.
+    await userEvent.setup().click(screen.getByRole('button', { name: `View image 2 of ${product.name}` }));
     await waitFor(
       () => expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'true'),
       { timeout: 4000 },
