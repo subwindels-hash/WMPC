@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import {
   buildVapidAuthHeader,
   encryptWebPushPayload,
@@ -86,7 +87,8 @@ describe('Post-Purchase State Machine Guards', () => {
   });
 });
 
-describe.skipIf(!process.env.WMPC_RUN_DB_TESTS)('Post-Purchase Domain Guards against Live DB', () => {
+// describeDb: same WMPC_RUN_DB_TESTS gating, plus the shared-suite lock.
+describeDb('Post-Purchase Domain Guards against Live DB', () => {
   it('returns ORDER_NOT_FOUND when cancelling or confirming a non-existent order id', async () => {
     await expect(cancelOrderByCustomer(999_999_999, 1, 'Test')).rejects.toThrow(/Order not found/i);
     await expect(confirmOrderDeliveryByCustomer(999_999_999, 1)).rejects.toThrow(/Order not found/i);

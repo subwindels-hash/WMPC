@@ -14,6 +14,8 @@ export type ReactableProduct = Pick<Product, 'id' | 'name' | 'reactions'>;
 const exactCount = new Intl.NumberFormat(undefined);
 const shortCount = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 0 });
 const compactCount = (value: number) => (value >= 1000 ? shortCount : exactCount).format(value);
+// Buttons stay within a ~90px two-up footprint (11px type, 10px glyph) so
+// counts never clip on the denser catalog grid (2-7 minmax(0,1fr) columns).
 
 /** Shared compact controls, outside product links/purchase buttons. Redux keeps
  * repeated cards for the same product in sync and blocks duplicate writes. */
@@ -79,11 +81,11 @@ export default function ProductReactionButtons({ product, className = '' }: { pr
               title={`${selected ? `Remove ${label.toLowerCase()}` : `${label} this product`}${count !== null ? ` · ${exactCount.format(count)} ${label.toLowerCase()}s` : ''}`}
               disabled={disabled}
               onClick={(event) => { event.preventDefault(); event.stopPropagation(); react(reaction); }}
-              className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 rounded border px-1 py-1 font-sans text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${selected
+              className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-px rounded border px-0.5 py-1 font-sans text-[11px] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${selected
                 ? reaction === 'LIKE' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-rose-600 bg-rose-50 text-rose-800'
                 : 'border-gray-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50'}`}
             >
-              <span aria-hidden="true">{reaction === 'LIKE' ? '👍' : '👎'}</span>
+              <span aria-hidden="true" className="text-[10px] leading-none">{reaction === 'LIKE' ? '👍' : '👎'}</span>
               <span aria-hidden="true">{count === null ? '—' : compactCount(count)}</span>
             </button>
           );

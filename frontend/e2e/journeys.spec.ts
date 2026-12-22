@@ -103,6 +103,11 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     const createdOrders: any[] = [];
     await authenticate(page);
     await installCustomerApi(page, createdOrders);
+    // External card payments are not offered at this market yet (see the
+    // checkout payment card), so the journey pays from a funded wallet.
+    await page.route('**/api/v1/wallet', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { balance: '100000' } }) });
+    });
 
     await page.goto('/products');
     await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
@@ -125,16 +130,19 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Phone').fill('+2348012345678');
     await page.getByLabel('Street address').fill('12 Constitution Avenue');
     await page.getByLabel('City').fill('Abuja');
-    await page.getByLabel('State / Region').fill('FCT');
+    // The state label is market-localized ('State' for NG) — target the stable id.
+    await page.locator('#shipping-state').fill('FCT');
+    // Pin the country explicitly: the field defaults from the runner's
+    // detected market (US on CI), which is not the market this journey builds.
+    await page.locator('#shipping-country').fill('NG');
     const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
     await expect(deliveryOptions).toHaveCount(2);
     await deliveryOptions.nth(0).click();
     await deliveryOptions.nth(1).click();
-    await page.getByRole('button', { name: /Paystack/ }).click();
-    await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
+    await page.getByRole('button', { name: /from wallet/ }).click();
 
     await expect(page).toHaveURL(/\/orders$/);
-    await expect(page.getByRole('heading', { name: 'Orders', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Orders & Post-Purchase', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'WMPC-E2E-1', exact: true })).toBeVisible();
     // Outbound requests, rather than the paginated history projection, are
     // the authoritative assertion for multi-vendor splitting.
@@ -146,7 +154,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       expect(order.requestHeaders.authorization).toBe('Bearer e2e-access-token');
       expect(order.requestHeaders['x-tenant-id']).toBe('tenant-e2e-abuja');
       expect(order.requestBody.shippingAddress).toMatchObject({ city: 'Abuja', country: 'NG' });
-      expect(order.requestBody.paymentMethod).toBe('PAYSTACK');
+      expect(order.requestBody.paymentMethod).toBe('WALLET');
     }
   });
 
@@ -168,6 +176,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
       if (pathname === '/creator/onboarding/payment' && request.method() === 'PUT') {
         paymentPayload = request.postDataJSON(); paymentSaved = true;
       }
+      if (pathname === '/account-security/previous-payout-account' && request.method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { requiresPreviousVerification: false } }) });
+      }
       if (pathname === '/creator/onboarding' || (pathname === '/creator/onboarding/payment' && request.method() === 'PUT')) {
         const completed = ['profile', ...(storeSaved ? ['store'] : []), ...(paymentSaved ? ['payment'] : [])];
         const data = {
@@ -188,12 +199,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByLabel('Legal business name').fill('Abuja Makers Limited');
     await page.getByLabel('Account holder').fill('Abuja Makers Limited');
     await page.getByLabel('Bank name').fill('Test Bank');
-    await page.getByLabel('Account number / provider token').fill('0123456789');
-    await page.getByRole('button', { name: 'Submit settlement details' }).click();
+    await page.getByLabel('Bank code').fill('058');
+    await page.getByLabel('New 10-digit bank account number').fill('0123456789');
+    await page.getByRole('button', { name: 'Submit settlement details for review' }).click();
 
-    await expect(page.getByText(/Settlement details submitted/)).toBeVisible();
+    await expect(page.getByText(/Settlement details submitted/).first()).toBeVisible();
     expect(storePayload).toEqual({ category: 'GENERAL', value: { store_name: 'Abuja Makers' } });
-    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankAccountIdentifier: '0123456789' });
+    expect(paymentPayload).toEqual({ legalBusinessName: 'Abuja Makers Limited', accountHolderName: 'Abuja Makers Limited', bankName: 'Test Bank', bankCode: '058', bankAccountIdentifier: '0123456789', gateway: 'PAYSTACK' });
   });
 
   test('triages degraded operations and acknowledges an alert', async ({ page }) => {
@@ -315,11 +327,14 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
 
     await page.goto('/vendor/products/new');
+    await page.getByRole('button', { name: /More product types/ }).click();
     await expect(page.getByText('Physical type loaded from the registry.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
     await expect(page.getByText('A shipped item')).toBeVisible();
     await page.getByLabel('Product name').fill('E2E Ankara Tote');
-    await page.getByLabel('Price').fill('15000');
+    // getByLabel('Price') also matches the country-currency trigger's
+    // aria-label ('…prices in NGN…'); the spinbutton role+name is unambiguous.
+    await page.getByRole('spinbutton', { name: 'Price *' }).fill('15000');
     await page.getByLabel('Stock').fill('8');
     await page.getByRole('button', { name: 'Publish product' }).click();
 
@@ -422,12 +437,23 @@ test.describe('global navigation and private wallet boundaries', () => {
       });
     });
     await page.goto('/?preview=MARKETPLACE');
+    // .last() is the hero instance: the header instance is responsively
+    // hidden at this viewport (its alert would render hidden), and the
+    // hero instance only exists once the template above has settled.
     const upload = page.getByLabel('Upload image for visual search').last();
+    // The homepage template resolves client-side and remounts the tree;
+    // uploading into the SSR instance lets the remount swallow the first
+    // attempt's error state. Wait for the settled marketplace template
+    // (the promo rail only exists there) before uploading.
+    await expect(page.getByTestId('promotional-carousel')).toBeVisible();
     const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
     await upload.setInputFiles(photo);
-    await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
+    // Not banner-scoped: the search instance that owns the upload renders
+    // its alert beside itself, and which header landmark Playwright picks
+    // as 'banner' depends on chrome composition timing.
+    await expect(page.getByText(/Image search failed\. Please try another photo/)).toBeVisible();
     await upload.setInputFiles(photo);
-    await expect(page).toHaveURL(/\/search\?image=1&match=101$/);
+    await expect(page).toHaveURL(/\/products\?image=1&match=101$/);
     await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
     expect(attempts).toBe(2);
     expect(dialogs).toEqual([]);
@@ -465,7 +491,10 @@ test.describe('global navigation and private wallet boundaries', () => {
         if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
       });
       await page.goto(path);
-      await expect(page.locator('main')).toBeVisible();
+      // .first(): SSR emits exactly one <main>, but a hydration
+      // regeneration on the production server can briefly duplicate the
+      // landmark; the wallet-copy assertions below scan the whole page.
+      await expect(page.locator('main').first()).toBeVisible();
       await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
       await expect(page.getByText(/\bwallet\b/i)).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Super Admin controls' })).toHaveCount(0);
@@ -492,9 +521,15 @@ test.describe('global navigation and private wallet boundaries', () => {
     await installCustomerApi(page);
     await page.goto('/all-pages');
     const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
-    await trigger.focus();
-    await page.keyboard.press('Enter');
     const navigation = page.getByRole('navigation', { name: 'All marketplace pages' });
+    // The first Enter can land before hydration attaches the trigger's
+    // handler (or its focus can be lost to a remount), so focus + press,
+    // then poll for the panel instead of toggling it blindly.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      if (await navigation.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true).catch(() => false)) break;
+    }
     await expect(navigation).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Close menu panel' })).toBeFocused();
@@ -564,11 +599,13 @@ test.describe('global navigation and private wallet boundaries', () => {
 
   test('renders escrow, command center operational alert, AI workforce orchestration, and analytics measurement capability surfaces with authenticated console toggle', async ({ page }) => {
     await installCustomerApi(page);
-    await page.goto('/command-center');
+    // domcontentloaded: the gate's visibility depends on the session
+    // bootstrap resolving, not on every subresource finishing.
+    await page.goto('/command-center', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: /Open interactive console/i })).toHaveCount(0);
     await authenticate(page);
-    await page.goto('/command-center');
+    await page.goto('/command-center', { waitUntil: 'domcontentloaded' });
     const toggle = page.getByRole('button', { name: 'Open interactive console', exact: true });
-    await expect(toggle).toBeVisible();
+    await expect(toggle).toBeVisible({ timeout: 15_000 });
   });
 });

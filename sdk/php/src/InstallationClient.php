@@ -231,7 +231,7 @@ final class InstallationClient
             }
             return compact('use','support','updates');
         } catch (InstallationResponseRejected $error) {
-            if ($error->status < 500 && $error->status !== 429) {
+            if ($error->status >= 400 && $error->status < 500 && $error->status !== 429) {
                 $store = $this->config['offlineLease'] ?? null;
                 if (is_array($store)) try { ($store['save'])(null); } catch (Throwable) {}
                 return ['use' => 'deny', 'support' => false, 'updates' => false];

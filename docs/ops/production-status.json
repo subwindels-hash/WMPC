@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-05",
+  "asOf": "2026-12-21",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure \u2014 blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
@@ -20,16 +20,16 @@
     "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
-    "prismaModels": 904,
+    "prismaModels": 906,
     "prismaEnums": 115,
-    "openApiPaths": 2097,
-    "openApiOperations": 2592,
-    "graphQlQueries": 1157,
-    "graphQlMutations": 1435,
-    "rlsTenantTables": 877,
-    "backendTestsPassed": 6138,
-    "frontendTestsPassed": 3223,
-    "frontendStaticPages": 364
+    "openApiPaths": 2101,
+    "openApiOperations": 2596,
+    "graphQlQueries": 1159,
+    "graphQlMutations": 1437,
+    "rlsTenantTables": 879,
+    "backendTestsPassed": 6548,
+    "frontendTestsPassed": 3431,
+    "frontendStaticPages": 373
   },
   "certifiedCapabilities": [],
   "phases": [

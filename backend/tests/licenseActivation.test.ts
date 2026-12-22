@@ -58,7 +58,7 @@ async function fixture(limit: number, encryption: Buffer, downloads?:number, age
       const role = await tx.role.upsert({ where: { name }, update: {}, create: { name } });
       if(name==='ADMIN')await tx.permission.createMany({data:[{role_id:role.id,resource:'licensing',action:'read'}],skipDuplicates:true});
       if (name === 'VENDOR') await tx.permission.createMany({ data: ['read','suspend','reinstate','revoke','support','extend_support','release','manage','publish','report'].map(action => ({ resource: 'licensing', action, role_id: role.id })), skipDuplicates: true });
-      const u = await tx.user.create({ data: { tenant_id, role_id: role.id, email: `${randomUUID()}@example.test`, first_name: 'Test', last_name: name, password_hash: 'disabled' } });
+      const u = await tx.user.create({ data: { tenant_id, role_id: role.id, email: `${randomUUID()}@example.test`, first_name: 'Test', last_name: name, password_hash: 'disabled', email_verified: true } });
       return { id: u.id, token: signAccessToken({ userId: u.id, email: u.email, roleId: role.id, roleName: name, tokenVersion: u.auth_token_version }) };
     };
     const buyer = await user('CUSTOMER');

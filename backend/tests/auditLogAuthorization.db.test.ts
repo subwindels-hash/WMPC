@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import express from 'express';
 import { auditLogRoutes } from '../src/routes/auditLog.routes.js';
 import { globalErrorHandler } from '../src/middleware/errorHandler.js';
@@ -9,14 +10,13 @@ import { recordSecurityAudit } from '../src/services/identitySecurity/securityAu
 
 // Audit-log authorization + audit-store immutability evidence (real PG).
 // Opt in with WMPC_RUN_DB_TESTS=1 against a migrated disposable database.
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
 const superCtx: RequestContext = { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'test', requestId: 'test' };
 
 let customerId: number;
 let adminId: number;
 let auditId: number;
 
-describe.skipIf(!enabled)('audit log authorization and immutability', () => {
+describeDb('audit log authorization and immutability', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await withTenantContext(superCtx, async (tx) => {

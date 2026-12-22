@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import express from 'express';
 import { apiKeyRoutes } from '../src/routes/apiKey.routes.js';
 import { assessmentResultRoutes } from '../src/routes/assessmentResult.routes.js';
@@ -13,7 +14,6 @@ import { withTenantContext, type RequestContext } from '../src/config/database.j
 // F-03 negative authorization tests for the 27 generated "public read-only"
 // CRUD surfaces remediated to administrators-only (representative sample).
 // Opt in with WMPC_RUN_DB_TESTS=1 against a migrated disposable database.
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
 const superCtx: RequestContext = { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'test', requestId: 'test' };
 
 let customerId: number;
@@ -27,7 +27,7 @@ const SURFACES: Array<[string, express.Router]> = [
   ['/b2b-accounts', b2bAccountRoutes],
 ];
 
-describe.skipIf(!enabled)('platform authorization for internal CRUD surfaces (F-03)', () => {
+describeDb('platform authorization for internal CRUD surfaces (F-03)', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await withTenantContext(superCtx, async (tx) => {

@@ -9675,11 +9675,37 @@ erDiagram
         String settlement_currency
         String bank_country
         String bank_name
+        String bank_code
         String bank_account_identifier
+        String account_number_hash
+        String encrypted_account_number
+        String masked_account_number
         String account_holder_name
         String verification_status
         String provider_connection
         Boolean is_active
+        DateTime created_at
+        DateTime updated_at
+    }
+    VENDORPAYOUTACCOUNT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String bank_code
+        String bank_name
+        String bank_country
+        String account_number_hash
+        String encrypted_account_number
+        String masked_account_number
+        String account_holder_name
+        String verification_provider
+        String verification_status
+        String payout_status
+        String recipient_code
+        Boolean is_active
+        DateTime verified_at
+        DateTime payout_verified_at
+        Int payout_verified_by
         DateTime created_at
         DateTime updated_at
     }
@@ -11339,6 +11365,7 @@ erDiagram
         Int max_attempts
         DateTime expires_at
         DateTime verified_at
+        DateTime consumed_at
         DateTime created_at
         DateTime updated_at
     }
@@ -11349,6 +11376,7 @@ erDiagram
         Int admin_id
         String admin_role
         Int target_user_id
+        Int verification_challenge_id
         String case_ref
         String reason
         Json scope
@@ -11366,6 +11394,25 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
+    PAYOUTACCOUNTCHANGEVERIFICATION {
+        Int id
+        Int tenant_id
+        Int user_id
+        String account_type
+        Int previous_account_id
+        String status
+        Int failed_attempts
+        DateTime locked_until
+        DateTime last_failed_at
+        DateTime verified_at
+        DateTime consumed_at
+        DateTime expires_at
+        String token_hash
+        String request_ip_address
+        String verified_ip_address
+        DateTime created_at
+        DateTime updated_at
+    }
     PAYOUTDESTINATIONCHANGE {
         Int id
         String change_uid
@@ -11376,6 +11423,7 @@ erDiagram
         String account_type
         String change_type
         Int previous_account_id
+        Int previous_account_verification_id
         String previous_bank_name
         String previous_masked_account
         String new_bank_code

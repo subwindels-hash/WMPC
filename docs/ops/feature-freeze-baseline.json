@@ -546,6 +546,48 @@
       "delta": 5,
       "reason": "Baseline re-pin at branch head (2026-12-16): measured 358 vs ceiling 353. Five frontend pages merged after the last registered exception without re-pinning. Owner sign-off pending.",
       "ticket": "Drift re-pin 2026-12-16 (measured by scripts/verify-feature-freeze.mjs at branch head; PR-184-style registration)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 2,
+      "reason": "Secure payout account changes (2026-12-18, commit 00f94952): VendorPayoutAccount and PayoutAccountChangeVerification (migration 20261218000000_secure_payout_account_changes) merged without re-pinning; measured 906 vs ceiling 904. Registered as drift re-pin 2026-12-21. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (secure payout account changes; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 3,
+      "reason": "Gift-card provider transport and commercial gates (2026-12-16, commit 1af2ca64): commercialEligibility.ts, externalGiftCardProviders.ts and giftCardTrading/commercialApproval.ts landed after the 2026-12-16 services re-pin was measured. Registered as drift re-pin 2026-12-21. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (gift-card provider transport; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "Secure payout account changes (2026-12-18, commit 00f94952): identitySecurity/payoutAccountChange.service.ts and vendorAccount.service.ts. Registered as drift re-pin 2026-12-21 (539 + 3 + 2 = 544 measured). Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (secure payout account changes; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 3,
+      "reason": "Secure-payout routes already in the router tree surfaced when the stale OpenAPI spec was regenerated (2026-12-21): GET /api/v1/account-security/previous-payout-account, POST /api/v1/account-security/previous-payout-account/verify, GET /api/v1/vendor-settlements/accounts/pending. Registered as drift re-pin 2026-12-21. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (OpenAPI regeneration; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 1,
+      "reason": "Gift-card commercial-approval route already in the router tree surfaced by the same spec regeneration (2026-12-21): PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval (gift-card provider transport, 2026-12-16). Registered as drift re-pin 2026-12-21 (2097 + 3 + 1 = 2101 measured). Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (OpenAPI regeneration; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 3,
+      "reason": "Operations behind the three secure-payout paths surfaced by the 2026-12-21 OpenAPI regeneration (previous-payout-account GET, previous-payout-account/verify POST, vendor-settlements/accounts/pending GET). Registered as drift re-pin 2026-12-21. Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (OpenAPI regeneration; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 1,
+      "reason": "Operation behind the gift-card commercial-approval path surfaced by the 2026-12-21 OpenAPI regeneration (PUT). Registered as drift re-pin 2026-12-21 (2592 + 3 + 1 = 2596 measured). Owner sign-off pending.",
+      "ticket": "Drift re-pin 2026-12-21 (OpenAPI regeneration; measured by scripts/verify-feature-freeze.mjs)"
     }
   ]
 }

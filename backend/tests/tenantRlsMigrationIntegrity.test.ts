@@ -251,6 +251,10 @@ describe('tenant RLS migration integrity', () => {
     // tenant_id plus ENABLE + FORCE + tenant_isolation policy in
     // 20261127120000_post_purchase_reviews_alerts_push.
     // Managed licensing: 21 additional tenant-bound models.
-    expect(tenantBoundTables.size).toBe(873);
+    // 873 -> 875 (2026-12-18): secure payout account changes add
+    // vendor_payout_accounts and payout_account_change_verifications, each
+    // with tenant_id + ENABLE + FORCE + tenant_isolation policy in
+    // 20261218000000_secure_payout_account_changes.
+    expect(tenantBoundTables.size).toBe(875);
   });
 });

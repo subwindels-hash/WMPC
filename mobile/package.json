@@ -95,8 +95,10 @@
     "send": "^0.19.2",
     "turbo-stream": "^3.0.0",
     "@xmldom/xmldom": "^0.9.11",
-    "tar": "^7.5.22",
+    "tar": "^8.1.12",
     "zod": "^4.6.7",
-    "decode-uri-component": "^0.5.1"
+    "decode-uri-component": "^0.5.1",
+    "parse5": "^8.1.1",
+    "plist": "^5.2.2"
   }
 }

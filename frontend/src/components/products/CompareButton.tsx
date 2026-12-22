@@ -40,8 +40,12 @@ export default function CompareButton({
       type="button"
       onClick={handleToggle}
       aria-pressed={selected}
+      // Compact (catalog card footer) is icon-only: the labelled button plus
+      // the two reaction buttons do not fit dense catalog cards unclipped.
+      aria-label={compact ? (selected ? 'Comparing' : 'Compare') : undefined}
+      title={compact ? (selected ? 'Comparing' : 'Compare') : undefined}
       className={`inline-flex items-center justify-center gap-1 rounded-lg border font-semibold transition ${
-        compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+        compact ? 'px-1.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
       } ${
         selected
           ? 'border-orange-600 bg-orange-50 text-orange-900'
@@ -49,7 +53,9 @@ export default function CompareButton({
       }`}
     >
       <span aria-hidden="true">{selected ? '✓' : '⇄'}</span>
-      <span>{selected ? 'Comparing' : 'Compare'}</span>
+      {compact
+        ? <span className="sr-only">{selected ? 'Comparing' : 'Compare'}</span>
+        : <span>{selected ? 'Comparing' : 'Compare'}</span>}
     </button>
   );
 }

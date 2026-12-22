@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   ensureSettlementForPaidOrder,
@@ -170,11 +170,16 @@ async function walletSnapshot(vendorId: number) {
 // The demonstration's step 11 asserts the vendor received four distinct payout
 // notifications. They are queued, so the suite runs the worker that writes them.
 let stopNotificationWorker: (() => Promise<void>) | null = null;
+let releaseSuiteLock: (() => Promise<void>) | null = null;
 
 describeDb('Session 38 — SANDBOX end-to-end payout demonstration', () => {
   beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
     stopNotificationWorker = await startTestNotificationWorker();
-  }, 120_000);
+  }, 600_000);
 
   afterAllDb(async () => {
     await stopNotificationWorker?.();
@@ -214,6 +219,8 @@ describeDb('Session 38 — SANDBOX end-to-end payout demonstration', () => {
       }
       if (created.tenantIds.length) await tx.tenant.deleteMany({ where: { id: { in: created.tenantIds } } });
     });
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 180_000);
 
   it('runs the whole workflow and reconciles the ledger', async () => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { ensureSettlementForPaidOrder, refreshSettlementSchedule, processSettlementPayout, handlePayoutWebhook, confirmCompletion, confirmDelivery, approvePayout, payoutDashboard, settlementLedgerEvidence, runVendorPayoutSweep } from '../src/services/vendorPayout.service.js';
 import { defaultVendorPayoutPolicy, loadVendorPayoutPolicy, saveVendorPayoutPolicy, invalidatePayoutPolicyCache } from '../src/services/payoutPolicy.service.js';
@@ -276,12 +276,17 @@ async function payoutDebits(reference: string) {
 // its own worker — see startTestNotificationWorker(). waitForVendorNotification()
 // already polls; it was polling for a row nothing was going to write.
 let stopNotificationWorker: (() => Promise<void>) | null = null;
+let releaseSuiteLock: (() => Promise<void>) | null = null;
 
 describeDb('Session 38 — automatic vendor payout engine', () => {
   beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
     await resetPolicy();
     stopNotificationWorker = await startTestNotificationWorker();
-  }, 120_000);
+  }, 600_000);
 
   afterAllDb(async () => {
     await stopNotificationWorker?.();
@@ -323,6 +328,8 @@ describeDb('Session 38 — automatic vendor payout engine', () => {
       }
       if (created.tenantIds.length) await tx.tenant.deleteMany({ where: { id: { in: created.tenantIds } } });
     });
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 180_000);
 
   // ---------------------------------------------------------------- physical

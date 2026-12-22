@@ -9,7 +9,7 @@ import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { signAccessToken } from '../src/utils/token.js';
 import { signStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
 import { computeBankAccountHash, encryptSensitivePayload, maskBankAccountNumber } from '../src/services/giftCardTrading/securityCrypto.js';
-import { afterAllDb, beforeAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { ensureSettlementForPaidOrder, approvePayout } from '../src/services/vendorPayout.service.js';
 import { buildSandboxPayoutEvent } from '../src/services/payouts/sandboxPayout.provider.js';
@@ -219,7 +219,13 @@ async function cleanup() {
 }
 
 describeDb('Session 38 — vendor payout HTTP API (auth + scoping + webhook)', () => {
+  let releaseSuiteLock: (() => Promise<void>) | null = null;
+
   beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
     invalidatePayoutPolicyCache();
     await seed();
     await new Promise<void>((resolve) => {
@@ -228,9 +234,13 @@ describeDb('Session 38 — vendor payout HTTP API (auth + scoping + webhook)', (
     const address = server!.address();
     if (!address || typeof address === 'string') throw new Error('test server did not bind');
     baseUrl = `http://127.0.0.1:${address.port}`;
-  }, 180_000);
+  }, 600_000);
 
-  afterAllDb(cleanup, 180_000);
+  afterAllDb(async () => {
+    await cleanup();
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
+  }, 180_000);
 
   it('rejects an unauthenticated request', async () => {
     const res = await call('GET', '/api/v1/vendor-payouts/dashboard');

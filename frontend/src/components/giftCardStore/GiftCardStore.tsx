@@ -328,6 +328,13 @@ export default function GiftCardStore() {
       else if (chosenCurrency) params.set('currency', chosenCurrency);
       if (nextDisplayCurrency ?? displayCurrency) params.set('displayCurrency', (nextDisplayCurrency ?? displayCurrency)!);
       const data = await api<Catalogue>(`/catalogue?${params.toString()}`);
+      // Never let a malformed payload reach state: setCatalogue ran before
+      // the buyer dereferences below, so an array-shaped body poisoned the
+      // catalogue and white-screened the page (restrictions/fx are
+      // dereferenced unguarded in render). Treat it as a load failure.
+      if (!data || typeof data !== 'object' || Array.isArray(data) || !data.buyer || !data.fx || !Array.isArray(data.denominations) || !Array.isArray(data.restrictions)) {
+        throw new Error('Gift-card catalogue is unavailable right now. Please try again.');
+      }
       setCatalogue(data);
       setThemes(data.themes);
       setCountry(data.buyer.country);

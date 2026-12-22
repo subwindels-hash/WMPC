@@ -27,7 +27,10 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     const mutations: string[] = [];
     const integrationCalls: string[] = [];
     page.on('request', (request) => {
-      if (request.method() !== 'GET' && request.url().includes('/api/v1/')) mutations.push(request.url());
+      // The layout-wide visitor-intelligence beacon fires on every page (and is
+      // stubbed by the beforeEach route); it is analytics, not a mutation made
+      // by this page, so it is excluded from the no-mutation assertion.
+      if (request.method() !== 'GET' && request.url().includes('/api/v1/') && !request.url().includes('/visitor-intelligence/track')) mutations.push(request.url());
       if (/\/api\/v1\/(auth|wallet|orders|payments|shipments|creator|appointments|events)(\/|\?|$)/.test(request.url())) integrationCalls.push(request.url());
     });
     await page.goto('/developer/api');
@@ -40,12 +43,24 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     // any reviewed description is reworded.
     const status = page.getByText(new RegExp(`^\\d+ of ${total} operations$`));
     await expect(status).toBeVisible();
+    // The unfiltered "N of N" text is already visible before the filter
+    // re-renders, so poll until the filtered count settles instead of
+    // reading it once.
+    await expect.poll(async () => Number((await status.textContent())?.split(' ')[0] ?? -1)).toBeLessThan(total);
     const matched = Number((await status.textContent())?.split(' ')[0]);
     expect(matched).toBeGreaterThan(0);
-    expect(matched).toBeLessThan(total);
-    await page.getByLabel('Functional group').selectOption('Orders');
-    await expect(page.getByText('No endpoints matched.')).toBeVisible();
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    // Re-select until the filter lands: a selection made before hydration
+    // is silently reverted by the controlled component's first render.
+    await expect.poll(async () => {
+      await page.getByLabel('Functional group').selectOption('Orders');
+      return page.getByText('No endpoints matched.').isVisible().catch(() => false);
+    }, { timeout: 15_000 }).toBe(true);
+    // A geometry click can chase a detaching node while the empty-state
+    // panel settles; dispatch directly so the assertion targets the
+    // handler rather than layout timing.
+    const clearFilters = page.getByRole('button', { name: 'Clear filters' });
+    await clearFilters.scrollIntoViewIfNeeded();
+    await clearFilters.dispatchEvent('click');
     await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
     await search.fill('/api/v1/auth/login');
     const operation = page.locator('#auth_login');
@@ -85,7 +100,9 @@ for (const role of ['CUSTOMER', 'VENDOR', 'ADMIN']) {
     await authenticate(page);
     const total = await publishedOperationCount(request);
     await page.goto('/developer/api');
-    await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
+    // .first(): a hydration regeneration on the production server can
+    // briefly duplicate the status landmark (see journeys.spec.ts).
+    await expect(page.getByText(`${total} of ${total} operations`, { exact: true }).first()).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search endpoints' }).fill('/admin/');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Customer Help Center' })).toHaveAttribute('href', '/help');

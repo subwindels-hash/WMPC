@@ -257,8 +257,15 @@ function buildModel() {
       // Actions runner all differ), not of the repository contents. Including
       // them made the committed size non-reproducible, so the drift check
       // failed on CI while passing locally.
+      // Build outputs are excluded for the same reason: CI steps that
+      // compile the SDKs (java target/, dotnet bin/, python build/ +
+      // egg-info, node_modules) run before this drift check in the
+      // backend-gates job, and counting their output made the committed
+      // size non-reproducible there. The fingerprint covers sources.
+      const BUILD_DIRS = new Set(['node_modules', 'target', 'bin', 'obj', 'build', 'dist', '__pycache__', '.venv']);
       size = statSync(p).isDirectory()
         ? readdirSync(p, { recursive: true }).reduce((acc, f) => {
+          if (f.split(/[\\/]/).some((seg) => BUILD_DIRS.has(seg) || seg.endsWith('.egg-info'))) return acc;
           const st = statSync(path.join(p, f));
           return st.isFile() ? acc + st.size : acc;
         }, 0)

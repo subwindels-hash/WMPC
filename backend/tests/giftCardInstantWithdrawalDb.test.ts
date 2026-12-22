@@ -28,7 +28,7 @@
 import { createHmac } from 'node:crypto';
 import { expect } from 'vitest';
 import { createServer, type Server } from 'node:http';
-import { afterAllDb, beforeAllDb, describeDb, itDb, tenantPrisma, uniq, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, itDb, tenantPrisma, uniq, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { storeSecret } from '../src/services/secretsKeyManagement.service.js';
 import { getWallet } from '../src/services/wallet.service.js';
@@ -58,6 +58,7 @@ const db = tenantPrisma();
 void db;
 
 let server: Server | null = null;
+let releaseSuiteLock: (() => Promise<void>) | null = null;
 let apiBaseUrl = '';
 let productId = 0;
 let providerCode = '';
@@ -70,6 +71,7 @@ type PayoutBehavior = 'pending' | 'failed' | 'timeout' | 'duplicate';
 let payoutBehavior: PayoutBehavior = 'pending';
 let verifyBehavior: 'success' | 'pending' | 'failed' = 'success';
 let transferAttempts = 0;
+const transferAttemptsByReference = new Map<string, number>();
 const transferAmounts = new Map<string, number>();
 let lastTransferReference = '';
 
@@ -133,6 +135,7 @@ async function listenMockProviders() {
     if (req.method === 'POST' && req.url === '/transfer') {
       transferAttempts += 1;
       const reference = String(body.reference ?? '');
+      transferAttemptsByReference.set(reference, (transferAttemptsByReference.get(reference) ?? 0) + 1);
       lastTransferReference = reference;
       transferAmounts.set(reference, Number(body.amount ?? 0));
       if (payoutBehavior === 'timeout') {
@@ -277,6 +280,29 @@ async function creditWalletWithoutFunding(userId: number, amount: string) {
   });
 }
 
+/**
+ * Raw double-entry legs booked under one funding movement key, per bucket.
+ * Pool assertions use this instead of platform-wide bucket snapshots: the
+ * evidence database is shared with parallel suites, whose own funding
+ * movements land between any before/after snapshot pair.
+ */
+async function movementLegs(movementKey: string, bucket: string): Promise<{ credit: number; debit: number }> {
+  const rows = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+    tx.marketplaceFundingEntry.findMany({
+      where: { movement_key: movementKey, bucket },
+      select: { direction: true, amount: true },
+    }),
+  );
+  return rows.reduce(
+    (acc, r) => {
+      if (r.direction === 'CREDIT') acc.credit += Number(r.amount);
+      else acc.debit += Number(r.amount);
+      return acc;
+    },
+    { credit: 0, debit: 0 },
+  );
+}
+
 async function poolBalance(): Promise<number> {
   return (await fundingBalances({ currency: 'NGN' })).buckets.MARKETPLACE_SETTLEMENT;
 }
@@ -287,6 +313,10 @@ async function poolBalances() {
 
 describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal (Session 39)', () => {
   beforeAllDb(async () => {
+    // Serialize against the vendor payout/funding suites: they share the
+    // global funding ledger this suite books gift-card movements into
+    // (their resetLedger would erase them mid-scenario).
+    releaseSuiteLock = await acquireDbSuiteLock();
     process.env.WMPC_GIFT_CARD_TRADING_ENABLED = 'true';
     process.env.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID = 'test-only-provider-authorization-approval';
     process.env.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID = 'test-only-provider-settlement-approval';
@@ -335,14 +365,24 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     await storeSecret(`${secretPrefix}.api_secret`, providerSecrets.apiSecret, process.env.SECRETS_MASTER_KEY!, { category: 'payment' });
     await storeSecret(`${secretPrefix}.webhook_secret`, providerSecrets.webhookSecret, process.env.SECRETS_MASTER_KEY!, { category: 'payment' });
     await resetPolicy();
-  }, 120_000);
+  }, 600_000);
 
   afterAllDb(async () => {
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       await tx.secretEntry.deleteMany({ where: { key: { startsWith: secretPrefix } } });
-      await tx.walletWithdrawalWebhookEvent.deleteMany({});
-      await tx.walletWithdrawal.deleteMany({});
-      await tx.customerBankAccount.deleteMany({});
+      // Scoped to this suite's own users: the evidence database is shared with
+      // parallel suites, so unbounded deletes would erase their rows.
+      const suiteWithdrawalIds = (
+        await tx.walletWithdrawal.findMany({
+          where: { user: { email: { startsWith: 'gc-instant-' } } },
+          select: { id: true },
+        })
+      ).map((w) => w.id);
+      if (suiteWithdrawalIds.length) {
+        await tx.walletWithdrawalWebhookEvent.deleteMany({ where: { withdrawal_id: { in: suiteWithdrawalIds } } });
+      }
+      await tx.walletWithdrawal.deleteMany({ where: { user: { email: { startsWith: 'gc-instant-' } } } });
+      await tx.customerBankAccount.deleteMany({ where: { user: { email: { startsWith: 'gc-instant-' } } } });
       await tx.giftCardTradeWebhookEvent.deleteMany({ where: { provider_code: providerCode } });
       await tx.giftCardTradeStatusEvent.deleteMany({ where: { redemption: { provider: { code: providerCode } } } });
       await tx.giftCardTradeReconciliation.deleteMany({ where: { redemption: { provider: { code: providerCode } } } });
@@ -364,6 +404,8 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     delete process.env.SECRETS_MASTER_KEY;
     delete process.env.PAYSTACK_SECRET_KEY;
     delete process.env.PAYSTACK_API_BASE_URL;
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 120_000);
 
   itDb('AC-01: without the instant-withdrawal release gate nothing is reserved or submitted', async () => {
@@ -394,9 +436,6 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
 
   itDb('AC-02: only a provider-confirmed settlement credits the wallet and funds the payout pool', async () => {
     const userId = await createCustomer('ac02');
-    const poolBefore = await poolBalance();
-    const liabilityBefore = (await poolBalances()).CUSTOMER_WALLET_LIABILITY;
-
     // A submitted (but unverified) card must never create money.
     const quote = await createQuote({ userId, productId, cardAmount: '100.00' });
     const submitted = await submitRedemption({
@@ -408,7 +447,7 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     });
     expect(submitted.status).toBe('SUBMITTED');
     expect(Number((await getWallet(userId))?.balance ?? 0)).toBe(0);
-    expect(await poolBalance()).toBe(poolBefore);
+    expect(await movementLegs(`giftcard_proceeds:${submitted.redemptionId}`, 'MARKETPLACE_SETTLEMENT')).toEqual({ credit: 0, debit: 0 });
 
     // Provider confirms the settlement -> wallet credit + funding booking.
     const row = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
@@ -431,8 +470,10 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     });
 
     expect(Number((await getWallet(userId))?.balance)).toBe(98000);
-    expect(await poolBalance()).toBeCloseTo(poolBefore + 98000, 2);
-    expect((await poolBalances()).CUSTOMER_WALLET_LIABILITY).toBeCloseTo(liabilityBefore + 98000, 2);
+    // Booked per-movement: assert this redemption's funding legs rather than
+    // platform-wide pool snapshots (parallel suites book movements too).
+    expect(await movementLegs(`giftcard_proceeds:${submitted.redemptionId}`, 'MARKETPLACE_SETTLEMENT')).toEqual({ credit: 0, debit: 98000 });
+    expect(await movementLegs(`giftcard_proceeds:${submitted.redemptionId}`, 'CUSTOMER_WALLET_LIABILITY')).toEqual({ credit: 98000, debit: 0 });
 
     const withdrawability = await getMyWithdrawability(userId);
     expect(withdrawability.ledgerBalanceNgn).toBe('98000.00');
@@ -546,7 +587,6 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     const account = await verifiedBankAccount(userId);
     await settleRedemption(userId, '100.00');
     await applyPolicy({ fee_type: 'PERCENT', fee_percent: 1.5, fee_flat_ngn: 0, fee_min_ngn: 0, fee_max_ngn: null });
-    const before = await poolBalances();
 
     // A client-supplied fee is rejected: the server decides the price.
     await expect(initiateWalletWithdrawal({
@@ -564,10 +604,10 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     const completed = await verifyWithdrawalStatus({ userId, withdrawalUid: String(result.withdrawalId) });
     expect(completed.status).toBe('COMPLETED');
 
-    const after = await poolBalances();
-    expect(after.MARKETPLACE_SETTLEMENT).toBeCloseTo(before.MARKETPLACE_SETTLEMENT - 10000, 2);
-    expect(after.CUSTOMER_WALLET_LIABILITY).toBeCloseTo(before.CUSTOMER_WALLET_LIABILITY - 10150, 2);
-    expect(after.WMPC_REVENUE).toBeCloseTo(before.WMPC_REVENUE + 150, 2);
+    const paidKey = `giftcard_withdrawal_paid:${result.reference}`;
+    expect(await movementLegs(paidKey, 'MARKETPLACE_SETTLEMENT')).toEqual({ credit: 10000, debit: 0 });
+    expect(await movementLegs(paidKey, 'CUSTOMER_WALLET_LIABILITY')).toEqual({ credit: 0, debit: 10150 });
+    expect(await movementLegs(paidKey, 'WMPC_REVENUE')).toEqual({ credit: 150, debit: 0 });
     await resetPolicy();
   }, 90_000);
 
@@ -724,17 +764,19 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     const account = await verifiedBankAccount(userId);
     await settleRedemption(userId, '100.00');
     payoutBehavior = 'timeout';
-    const attemptsBefore = transferAttempts;
 
     await expect(initiateWalletWithdrawal({
       userId, bankAccountId: account.id, amountNgn: '15000.00', idempotencyKey: `ac11-${uniq()}`, gateway: 'PAYSTACK',
     })).rejects.toMatchObject({ code: 'PAYOUT_OUTCOME_UNKNOWN' });
-    expect(transferAttempts).toBe(attemptsBefore + 1);
 
     const row = await withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.walletWithdrawal.findFirst({ where: { user_id: userId } }));
     expect(row?.status).toBe('PROCESSING');
     expect(row?.provider_status).toBe('INITIATION_UNKNOWN');
     expect(Number((await getWallet(userId))?.frozenBalance)).toBe(15000);
+    // Exactly one provider attempt for THIS withdrawal. (A global attempt
+    // counter also moves when the poll below processes other suites' rows in
+    // the shared evidence database, so the contract is asserted per-reference.)
+    expect(transferAttemptsByReference.get(row!.reference) ?? 0).toBe(1);
 
     // The worker polls on an interval; simulate that the interval has passed.
     await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
@@ -744,7 +786,7 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     verifyBehavior = 'success';
     const summary = await processPendingWithdrawals({ limit: 10, pollAfterSeconds: 30 });
     expect(summary.polled).toBeGreaterThanOrEqual(1);
-    expect(transferAttempts).toBe(attemptsBefore + 1); // still exactly one transfer
+    expect(transferAttemptsByReference.get(row!.reference) ?? 0).toBe(1); // still exactly one transfer — never re-sent
 
     const after = await withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.walletWithdrawal.findUnique({ where: { id: row!.id } }));
     expect(after?.status).toBe('COMPLETED');
@@ -787,8 +829,6 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     });
     const completed = await verifyWithdrawalStatus({ userId, withdrawalUid: String(result.withdrawalId) });
     expect(completed.status).toBe('COMPLETED');
-    const poolAfterPayout = await poolBalance();
-    const liabilityAfterPayout = (await poolBalances()).CUSTOMER_WALLET_LIABILITY;
 
     const payload = JSON.stringify({
       id: `reverse-${uniq()}`,
@@ -807,8 +847,9 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
     // 98,000 settled - 12,000 paid + 12,000 restored
     expect(Number(wallet?.balance)).toBe(98000);
     expect(Number(wallet?.frozenBalance)).toBe(0);
-    expect(await poolBalance()).toBeCloseTo(poolAfterPayout + 12000, 2);
-    expect((await poolBalances()).CUSTOMER_WALLET_LIABILITY).toBeCloseTo(liabilityAfterPayout + 12000, 2);
+    const reversedKey = `giftcard_withdrawal_reversed:${result.reference}`;
+    expect(await movementLegs(reversedKey, 'MARKETPLACE_SETTLEMENT')).toEqual({ credit: 0, debit: 12000 });
+    expect(await movementLegs(reversedKey, 'CUSTOMER_WALLET_LIABILITY')).toEqual({ credit: 12000, debit: 0 });
     const row = await withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.walletWithdrawal.findFirst({ where: { user_id: userId } }));
     expect(row?.funding_reversal_key).toBe(`giftcard_withdrawal_reversed:${row?.reference}`);
   }, 90_000);

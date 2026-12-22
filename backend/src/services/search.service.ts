@@ -469,7 +469,16 @@ async function findMatchingVendors(
 /** One-edit typo candidates ("samsang" → "Samsung"), bounded like autocomplete.
  *  Exported for the typo-tolerance contract test. */
 export async function findFuzzyMatchedProductIds(
-  prisma: { product: { findMany: (...args: never[]) => Promise<Array<{ id: number; name: string; tags: string[] }>> } },
+  prisma: {
+    product: {
+      findMany(args: {
+        where: { status: 'ACTIVE'; vendor: { account_status: 'ACTIVE' } };
+        select: { id: true; name: true; tags: true };
+        orderBy: { updated_at: 'desc' };
+        take: number;
+      }): Promise<Array<{ id: number; name: string; tags: string[] }>>;
+    };
+  },
   q: string,
 ): Promise<number[]> {
   const queryTokens = tokenize(q).filter((token) => token.length >= 4);
@@ -646,7 +655,7 @@ async function executeSearchProducts(query: SearchQuery) {
   if (q) {
     const strictCount = await prisma.product.count({ where }).catch(() => -1);
     if (strictCount === 0) {
-      const fuzzyIds = await findFuzzyMatchedProductIds(prisma as never, q).catch(() => []);
+      const fuzzyIds = await findFuzzyMatchedProductIds(prisma, q).catch(() => []);
       if (fuzzyIds.length) {
         where.OR = [...((where.OR as unknown[] | undefined) ?? []), { id: { in: fuzzyIds } }];
       }

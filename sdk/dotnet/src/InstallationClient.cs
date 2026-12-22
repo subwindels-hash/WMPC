@@ -251,7 +251,7 @@ public sealed class InstallationClient
         }
         catch (Rejected error)
         {
-            if (error.Status < 500 && error.Status != 429)
+            if (error.Status >= 400 && error.Status < 500 && error.Status != 429)
             {
                 if (offlineLease != null) try { await offlineLease.Save(null).ConfigureAwait(false); } catch { }
                 return new Decision("deny", false, false);

@@ -16,7 +16,7 @@ package "Catalog & Fulfillment (116 models)" {
     sample tables: product_demo_metadata, product_categories, products, product_barcodes, product_visual_index, …
   end note
 }
-package "Commerce & Payments (98 models)" {
+package "Commerce & Payments (99 models)" {
   component "Commerce & Payments" as C_CommercePayments
   note right of C_CommercePayments
     sample tables: orders, order_items, order_status_history, escrow_ledger, escrow_events, …
@@ -52,7 +52,7 @@ package "Media & Assets (26 models)" {
     sample tables: banner_ads, pages, page_blocks, video_calls, model_deployments, …
   end note
 }
-package "Platform Core (490 models)" {
+package "Platform Core (491 models)" {
   component "Platform Core" as C_PlatformCore
   note right of C_PlatformCore
     sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, applause_counters, …

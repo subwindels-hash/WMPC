@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSelector, useDispatch } from 'react-redux';
 import Button from '@/components/ui/Button';
@@ -24,8 +25,13 @@ export default function CartPage() {
   const { items } = useSelector((state: RootState) => state.cart);
   const groups = groupCartByVendor(items);
   const total = selectCartTotal(items);
+  // Cart contents are persisted client-side only: SSR always renders the
+  // empty branch, so the filled branch must wait until after mount or
+  // hydration mismatches and React regenerates the whole tree.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
-  if (items.length === 0) {
+  if (!mounted || items.length === 0) {
     return (
       <main className="bg-slate-50 py-20">
         <div className="mx-auto max-w-md px-4 text-center">

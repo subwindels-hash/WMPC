@@ -69,7 +69,10 @@ describe('WMPC B2B/B2C global marketplace homepage variant (HOMEPAGE 5)', () => 
     expect(header).not.toContain('SEARCH_TABS');
     expect(header).not.toContain('role="tab"');
     expect(header).toContain('/search/image');
-    expect(header).toContain('/search/voice');
+    // Voice search is browser SpeechRecognition here; the transcript routes
+    // to /search?mode=voice (the /search/voice API post lives in the shared
+    // voiceSearch lib used by the enterprise header).
+    expect(header).toContain("params.set('mode', 'voice')");
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('onPaste');
     expect(header).toContain('Image pasted');

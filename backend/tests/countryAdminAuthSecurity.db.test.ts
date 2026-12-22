@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
+import { describeDb } from './dbGate.js';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { globalLogisticsRoutes } from '../src/routes/globalLogistics.routes.js';
@@ -12,7 +13,6 @@ import * as auth from '../src/services/auth.service.js';
 // Opt in with WMPC_RUN_DB_TESTS=1 against a migrated disposable database.
 // Provisioning stays disabled: the account and grant are seeded directly
 // as fixtures, exactly as the registry suite does.
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
 const superCtx: RequestContext = { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'test', requestId: 'test' };
 
 let adminId: number;
@@ -20,7 +20,7 @@ let email: string;
 const OLD_PASSWORD = 'old-country-admin-password-1';
 const NEW_PASSWORD = 'new-country-admin-password-2';
 
-describe.skipIf(!enabled)('country-admin authentication and session revocation', () => {
+describeDb('country-admin authentication and session revocation', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     email = `country-admin-auth-${tag}@example.test`;

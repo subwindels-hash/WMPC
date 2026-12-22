@@ -157,9 +157,12 @@ const CHECKS = [
     async run() {
       const lint = sh('npm run lint', root, { allowFail: true });
       if (!lint.ok) return fail(`lint failed:\n${lint.out.slice(-800)}`);
-      const frontendTests = sh('npm test', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/frontend-tests.log' });
+      // gate-* name: criterion 14 verifies against the upstream jobs' downloaded
+      // logs, so this run's output must not overwrite them (see criterion 14).
+      const frontendTests = sh('npm test', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/gate-frontend-tests.log' });
       if (!frontendTests.ok) return fail(`frontend regression/privacy tests failed:\n${frontendTests.out.slice(-1200)}`);
-      if (!fileContains('backend/src/index.ts', /helmet\(\)/)) return fail('helmet missing in app entry');
+      // helmet is applied with options (app.use(helmet({ ... }))), so match the call.
+      if (!fileContains('backend/src/index.ts', /helmet\(/)) return fail('helmet missing in app entry');
       if (!fileContains('backend/src/index.ts', /rateLimit|rateLimiter/)) return fail('rate limiting missing in app entry');
       const tracked = sh('git ls-files', root).out.split('\n').filter((f) => /\.(ts|tsx|js|mjs|json|env|md|sql|yml|yaml|prisma)$/.test(f) && !f.includes('package-lock'));
       // A PEM header alone is not a secret: backend/tests/authProviders.test.ts
@@ -200,7 +203,7 @@ const CHECKS = [
       }
       let tests;
       try {
-        tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-tests.log' });
+        tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/gate-backend-tests.log' });
       } finally {
         if (spawnedRedis) {
           try { spawnedRedis.kill('SIGTERM'); } catch { /* ignore */ }
@@ -219,7 +222,8 @@ const CHECKS = [
     async run() {
       const be = sh('npm run build', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-build.log' });
       if (!be.ok) return fail(`backend build failed:\n${be.out.slice(-600)}`);
-      const fe = sh('npm run build', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/frontend-build.log' });
+      // gate-* name: criterion 14 verifies against the upstream build log (see criterion 14).
+      const fe = sh('npm run build', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/gate-frontend-build.log' });
       if (!fe.ok) return fail(`frontend build failed:\n${fe.out.slice(-600)}`);
       const m = fe.out.match(/First Load JS shared by all\s+([\d.]+)\s*kB/i);
       if (m && Number(m[1]) > 250) return fail(`shared First Load JS ${m[1]} kB exceeds 250 kB budget`);
@@ -360,12 +364,32 @@ const CHECKS = [
       // nine values were wrong for two phases. --strict additionally
       // refuses to accept a measured value that no run in this pipeline
       // produced.
+      // Evidence priority: the upstream jobs' logs (downloaded above) are the
+      // pipeline's measured runs the published numbers are defined against —
+      // backend-gates deliberately runs the suite database-free
+      // (WMPC_RUN_DB_TESTS unset there; the DB-gated suites run for real in
+      // rls-evidence), frontend-gates runs in the same CI environment as
+      // this job. Criteria 3/5 re-run the suites/builds live in THIS job;
+      // their logs (gate-*.log) are only a fallback for local runs where no
+      // upstream evidence was downloaded. Previously criteria 3/5 wrote
+      // their output over the downloaded logs (sh() overwrites its evidence
+      // file), so criterion 14 verified against this job's own re-runs
+      // instead of the upstream evidence — and the published claims
+      // (7966/3433/364) matched neither.
+      const pickEvidence = (upstream, gateOwn) => {
+        if (exists(upstream)) return upstream;
+        if (exists(gateOwn)) {
+          warn(`inventory: using this gate's own ${gateOwn} — no upstream evidence downloaded; counts reflect this job's environment only`);
+          return gateOwn;
+        }
+        return null;
+      };
       const inventoryArgs = [
-        ['--backend-tests', 'operations/evidence/backend-tests.log'],
-        ['--frontend-tests', 'operations/evidence/frontend-tests.log'],
-        ['--build-log', 'operations/evidence/frontend-build.log'],
+        ['--backend-tests', pickEvidence('operations/evidence/backend-tests.log', 'operations/evidence/gate-backend-tests.log')],
+        ['--frontend-tests', pickEvidence('operations/evidence/frontend-tests.log', 'operations/evidence/gate-frontend-tests.log')],
+        ['--build-log', pickEvidence('operations/evidence/frontend-build.log', 'operations/evidence/gate-frontend-build.log')],
       ]
-        .filter(([, file]) => exists(file))
+        .filter(([, file]) => file)
         .map(([flagName, file]) => `${flagName} ${path.join(root, file)}`)
         .join(' ');
       const inventory = sh(`node scripts/verify-inventory.mjs --strict ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });

@@ -330,9 +330,22 @@ describeDb('visual builder (DB): draft/publish lifecycle on real PostgreSQL', ()
     }
     await recordConversion(experiment.id, 'visitor-1');
 
+    // Impressions are counted fire-and-forget: resolveExperimentDocument
+    // deliberately does not await the increment (the storefront response
+    // must not wait on an analytics write; failures are swallowed). The
+    // six resolves above therefore land asynchronously — poll until every
+    // increment has committed instead of asserting against writes that
+    // may still be in flight (the previous immediate assert flaked in CI
+    // at 4/6 under load). Conversions, by contrast, are awaited inside
+    // recordConversion, so the equality assert below stays exact.
+    const impressionsOf = async () => {
+      const rows = await prisma.builderExperimentVariant.findMany({ where: { experiment_id: experiment.id } });
+      return rows.find((variant) => variant.key === first.variantKey)?.impressions ?? -1;
+    };
+    await expect.poll(impressionsOf, { timeout: 10_000 }).toBeGreaterThanOrEqual(6);
+
     const variants = await prisma.builderExperimentVariant.findMany({ where: { experiment_id: experiment.id } });
     const chosen = variants.find((variant) => variant.key === first.variantKey)!;
-    expect(chosen.impressions).toBeGreaterThanOrEqual(6);
     expect(chosen.conversions).toBe(1);
   }, 60_000);
 

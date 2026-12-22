@@ -105,9 +105,9 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(header).toContain('Take a photo');
     expect(header).toContain("addEventListener('paste'");
     expect(header).toContain('We found similar Christmas decorations');
-    // voice search
+    // voice search (browser SpeechRecognition → /search?mode=voice)
     expect(header).toContain('webkitSpeechRecognition');
-    expect(header).toContain('/search/voice');
+    expect(header).toContain("params.set('mode', 'voice')");
     expect(header).toContain('Listening…');
     expect(header).toContain('Find me Christmas gifts within my budget');
     expect(header).toContain('Show me Christmas decorations near me');

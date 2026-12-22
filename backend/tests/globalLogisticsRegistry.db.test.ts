@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import { globalLogisticsRoutes } from '../src/routes/globalLogistics.routes.js';
 import { adminRoutes } from '../src/routes/admin.routes.js';
@@ -8,6 +8,7 @@ import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { databaseContextMiddleware } from '../src/middleware/databaseContext.middleware.js';
 import { signAccessToken } from '../src/utils/token.js';
 import { runWithTenantContext, withTenantContext, type RequestContext } from '../src/config/database.js';
+import { acquireDbSuiteLock } from './dbGate.js';
 import * as registry from '../src/services/delivery/global/registry.service.js';
 
 // Exercises the real migration, FORCE RLS, advisory lock and service path.
@@ -18,6 +19,7 @@ let superId: number;
 let adminId: number;
 let globalAdminId: number;
 let deliveryId: number;
+let releaseSuiteLock: (() => Promise<void>) | undefined;
 let superActor: registry.Actor;
 let adminActor: registry.Actor;
 const context = (userId: number, role: string): RequestContext => ({ ...superCtx, userId, platformRole: role });
@@ -26,6 +28,9 @@ const rate: registry.RateInput = { cityId: 'lagos', level: 'LOCAL', currency: 'N
 
 describe.skipIf(!enabled)('global logistics registry on PostgreSQL', () => {
   beforeAll(async () => {
+    // Serialize against migrationPrivilegeRegression, which REVOKEs/GRANTs
+    // privileges on the global_logistics_* tables these tests query.
+    releaseSuiteLock = await acquireDbSuiteLock();
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     rate.cityId = `test-${tag}`;
     await withTenantContext(superCtx, async (tx) => {
@@ -39,7 +44,11 @@ describe.skipIf(!enabled)('global logistics registry on PostgreSQL', () => {
     });
     superActor = { userId: superId, role: 'SUPER_ADMIN' };
     adminActor = { userId: adminId, role: 'LOGISTICS_COUNTRY_ADMIN' };
-  });
+  }, 120000);
+
+  afterAll(async () => {
+    await releaseSuiteLock?.();
+  }, 60000);
 
   it('enforces grants, isolates rows in RLS and registers only unverified agents', async () => {
     // Fixture-only direct insertion; public provisioning remains disabled.

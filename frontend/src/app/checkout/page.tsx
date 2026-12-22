@@ -61,6 +61,10 @@ function Checkout() {
   const shippingGroups = groups.filter(group => group.items.some(item => !licenses.ids.includes(item.productId)));
   const total = selectCartTotal(items);
 
+  // Persisted cart state differs between SSR (empty) and the hydrated
+  // client; the empty-cart branch must render identically until mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WALLET');
   const [giftCardCode, setGiftCardCode] = useState('');
   const [couponCode, setCouponCode] = useState('');
@@ -427,7 +431,7 @@ function Checkout() {
     }
   }
 
-  if (items.length === 0) {
+  if (!mounted || items.length === 0) {
     return (
       <main className="bg-slate-50 py-20 text-center">
         <div className="mx-auto max-w-md px-4">

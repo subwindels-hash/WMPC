@@ -147,16 +147,20 @@ export async function capabilities(_req: Request, res: Response, next: NextFunct
 
 /** Fold a modality result into the SAME response shape the text turn returns. */
 function modalityTurn(result: AssistantModalityResult, intent: string, query: string) {
-  const items = result.items.map(item => {
+  // Capture the typed fields during the map: spreading a
+  // Record<string, unknown> row loses its index signature, so later
+  // item.product_type / item.title accesses would not typecheck.
+  const mapped = result.items.map(item => {
     const id = Number(item.id);
     const type = String(item.product_type ?? '').toUpperCase();
     const route = type === 'SERVICE' || type === 'BOOKING' ? 'services' : 'products';
     // Never trust a URL supplied by a modality result for a clickable action;
     // construct the route from the catalogue identifier and its entity type.
-    return { ...item, url: Number.isSafeInteger(id) && id > 0 ? `/${route}/${id}` : '/search' };
+    const url = Number.isSafeInteger(id) && id > 0 ? `/${route}/${id}` : '/search';
+    return { row: { ...item, url }, type, title: String(item.title ?? '') };
   });
-  const services = items.filter(item => ['SERVICE', 'BOOKING'].includes(String(item.product_type ?? '').toUpperCase()));
-  const products = items.filter(item => !['SERVICE', 'BOOKING'].includes(String(item.product_type ?? '').toUpperCase()));
+  const services = mapped.filter(m => ['SERVICE', 'BOOKING'].includes(m.type)).map(m => m.row);
+  const products = mapped.filter(m => !['SERVICE', 'BOOKING'].includes(m.type)).map(m => m.row);
   return {
     sessionId: null,
     messageId: null,
@@ -165,7 +169,7 @@ function modalityTurn(result: AssistantModalityResult, intent: string, query: st
     intentGroup: 'multimodal',
     permission: 'READ' as const,
     groups: { products, services, providers: [], bookings: [] },
-    actions: items.slice(0, 3).map(item => ({ type: 'VIEW_PRODUCT', label: `View ${String(item.title ?? '')}`, permission: 'READ' as const, requiresConfirmation: false, url: String(item.url ?? '/search') })),
+    actions: mapped.slice(0, 3).map(m => ({ type: 'VIEW_PRODUCT', label: `View ${m.title}`, permission: 'READ' as const, requiresConfirmation: false, url: m.row.url })),
     requiresConfirmation: false,
     pendingApproval: false,
     fallbackSearch: { query, url: `/search?q=${encodeURIComponent(query)}` },

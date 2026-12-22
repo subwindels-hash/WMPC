@@ -7,7 +7,7 @@
  * consistent with the rest of the seed data.
  *
  * Run:
- *   DATABASE_URL='postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc' \
+ *   DATABASE_URL='postgresql://wmpc:<db-password>@127.0.0.1:5432/wmpc' \
  *     npx tsx scripts/seed-subscription-plans.ts
  */
 import { PrismaClient } from '@prisma/client';

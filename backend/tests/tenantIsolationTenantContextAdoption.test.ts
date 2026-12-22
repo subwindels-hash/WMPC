@@ -111,8 +111,12 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     writers: ['getOrCreateSeo', 'updateSeo'] },
   { file: 'src/services/productTag.service.ts', serviceId: 'productTag.service', wrappers: 5,
     writers: ['createTag', 'tagProduct', 'untagProduct', 'createCollection', 'addToCollection'] },
-  { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 15,
-    writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
+  { file: 'src/services/vendorSettlement.service.ts', serviceId: 'vendorSettlement.service', wrappers: 16,
+    // upsertSettlementAccount delegates to upsertSettlementAccountWithRetry,
+    // which carries two (tx)-style wrappers and no `const prisma = dbtx`
+    // shadow — both names are alias-free (14 aliases for the other writers).
+    aliasFree: ['upsertSettlementAccount', 'upsertSettlementAccountWithRetry'],
+    writers: ['emitSettlementEvent', 'upsertSettlementAccount', 'upsertSettlementAccountWithRetry', 'upsertSettlementRule', 'createVendorSettlement', 'checkEligibility', 'approveSettlement', 'createTransferInstruction', 'submitTransfer', 'completeTransfer', 'failTransfer', 'holdSettlement', 'releaseSettlement', 'createBatch', 'submitBatch', 'recordFundsCheck'] },
   { file: 'src/services/vendorSla.service.ts', serviceId: 'vendorSla.service', wrappers: 2,
     // getSlaConfig is a get-or-CREATE (writes on miss) — writer, adopted in phase 4 sweep.
     readerAliases: 1, // getVendorSlaScore (module 40) — vendor read wrapper
@@ -147,7 +151,22 @@ describe('module 8 withTenantContext adoption — money path', () => {
         expect(m, `${fn} present`).toBeTruthy();
         // The wrapper must appear shortly after the function opening.
         const window = src.slice(m!.index!, m!.index! + 4000);
-        const enters = window.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`));
+        let enters = window.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`));
+        if (enters === null && (aliasFree ?? []).includes(fn)) {
+          // Delegating writers (e.g. vendorSettlement's settlement-account
+          // pair): the wrapper lives in the delegatee's body, beyond the
+          // 4000-char opening window. Accept when this file's delegatee
+          // chain is scope-entered and carries the wrapper in its own body.
+          const delegate = src.match(/async function (\w+WithRetry)\s*\(/);
+          if (delegate) {
+            const bodyStart = src.indexOf(delegate[0]);
+            const rest = src.slice(bodyStart);
+            const next = rest.slice(delegate[0].length).search(/\n(?:export\s+)?async function \w+\s*\(/);
+            const body = next >= 0 ? rest.slice(0, delegate[0].length + next) : rest;
+            const bodyMatch = body.match(new RegExp(`withTenantContext\\(getServiceContext\\('${serviceId}'(?:,|\\))`));
+            if (bodyMatch && body.includes('runWithSettlementAccountScope(input')) enters = bodyMatch;
+          }
+        }
         expect(
           enters !== null,
           `${fn} must enter withTenantContext`
@@ -310,8 +329,25 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
       const m = src.match(new RegExp(`async function ${fn}\\s*\\(`));
       expect(m, `${fn} present`).toBeTruthy();
       const window = src.slice(m!.index!, m!.index! + 1200);
+      const direct = window.includes("getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null })");
+      // upsertSettlementAccount delegates to upsertSettlementAccountWithRetry,
+      // which enters through runWithSettlementAccountScope(input, …). That
+      // helper threads input.tenantId explicitly — it is a candidate in the
+      // mismatch-checked candidateTenants list and is resolved into
+      // scoped.tenantId for the callback — so the delegation is an equivalent
+      // (stronger) threading of the same input, verified here end to end.
+      let scoped = false;
+      if (fn === 'upsertSettlementAccount') {
+        const retryAt = src.indexOf('async function upsertSettlementAccountWithRetry');
+        const scopeAt = src.indexOf('async function runWithSettlementAccountScope');
+        const scopeWindow = src.slice(scopeAt, scopeAt + 4000);
+        scoped = retryAt >= 0
+          && src.slice(retryAt, retryAt + 1200).includes('runWithSettlementAccountScope(input')
+          && scopeWindow.includes('input.tenantId ?? null')
+          && scopeWindow.includes('tenantId: resolvedTenantId');
+      }
       expect(
-        window.includes("getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null })"),
+        direct || scoped,
         `${fn} must thread input.tenantId into the out-of-request service context`
       ).toBe(true);
     }
@@ -685,7 +721,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 256. Five additional ambient wrappers landed in existing service files
     // after the HeroSMS re-pin (the pin lagged the merged work, the same
     // pattern the auditLog census documented on 2026-10-19).
-    expect(spans).toBe(1249);
+    // 2026-12-18 (secure payout account changes): 1249 -> 1250 spans, files
+    // unchanged at 256. vendorSettlement.service gains one ambient wrapper
+    // (15 -> 16 in the money-path census above) in the payout-account
+    // hardening; re-pinned 2026-12-21 to the measured census.
+    expect(spans).toBe(1250);
     expect(files).toBe(256);
   });
 

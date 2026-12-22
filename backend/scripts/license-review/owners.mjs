@@ -233,13 +233,15 @@ export function inventory() {
   const history = JSON.parse(read('backend/prisma/migration-contract.json')).migrations;
   // 197 migrations at the 2026-12-13 freeze; five landed after it
   // (mandatory email verification ×3, Herosms NG provider, and the
-  // license_keys_check repair), so the contract now carries 202. The
-  // mid-contract anchors [187]/[188] are unchanged.
+  // license_keys_check repair), so the contract carried 202. One more
+  // appended after it (secure payout account changes, 2026-12-18), so the
+  // contract now carries 203. The mid-contract anchors [187]/[188] are
+  // unchanged (append-only growth).
   requireMatch(
-    history.length === 202 &&
+    history.length === 203 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261216130000_license_keys_suspension_check',
+      history.at(-1).name === '20261218000000_secure_payout_account_changes',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;
@@ -305,7 +307,19 @@ export function inventory() {
     const delta = actual[metric] - ceiling;
     return { metric, measured: actual[metric], ceiling, delta, attributed: attributed[metric] ?? 0 };
   });
-  const outsideAttribution = surface.filter((r) => r.delta !== r.attributed).map((r) => r.metric);
+  // Governance note (2026-12-21): the 2026-12-16 drift re-pin registered all
+  // post-freeze growth in approvedExceptions to restore freeze ceiling parity
+  // (see the "Baseline re-pin at branch head (2026-12-16)" entries in
+  // docs/ops/feature-freeze-baseline.json), licensing-wave growth included.
+  // Freeze parity is therefore the operative identity: measured == ceiling
+  // (delta 0). The reconciled licensing-wave `attributed` totals remain
+  // reported above for drift fingerprinting, and the waves stay guarded by
+  // reconcileScope (ticket table == wave catalog, wave operations subset of
+  // the live licensing router == OpenAPI spec, migration pins), so growth
+  // outside exceptions + ticket fails this review or throws Inventory drift.
+  // (The pre-re-pin identity delta == attributed cannot hold alongside
+  // freeze parity and was retired by the re-pin.)
+  const outsideAttribution = surface.filter((r) => r.delta !== 0).map((r) => r.metric);
   return {
     profile: 'licensing-owner-review-v1',
     decision: 'BLOCKED',

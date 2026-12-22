@@ -102,6 +102,14 @@ public sealed class WmpcOperations
     public Task<object?> AccountSecurityVerifyMyPin(object? body) =>
         _client.Request("POST", "/api/v1/account-security/pin/verify", body: body);
 
+    /// <summary>GET /api/v1/account-security/previous-payout-account · operationId: accountSecurity_myPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccountSecurityMyPreviousPayoutAccount() =>
+        _client.Request("GET", "/api/v1/account-security/previous-payout-account");
+
+    /// <summary>POST /api/v1/account-security/previous-payout-account/verify · operationId: accountSecurity_verifyMyPreviousPayoutAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AccountSecurityVerifyMyPreviousPayoutAccount(object? body) =>
+        _client.Request("POST", "/api/v1/account-security/previous-payout-account/verify", body: body);
+
     /// <summary>GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AccountSecurityMySecurityStatus() =>
         _client.Request("GET", "/api/v1/account-security/status");
@@ -4357,6 +4365,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/external-gift-cards/admin/providers · operationId: externalGiftCardMarketplace_adminUpsertProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ExternalGiftCardMarketplaceAdminUpsertProvider(object? body) =>
         _client.Request("POST", "/api/v1/external-gift-cards/admin/providers", body: body);
+
+    /// <summary>PUT /api/v1/external-gift-cards/admin/providers/{id}/commercial-approval · operationId: externalGiftCardMarketplace_adminProviderCommercialApproval · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ExternalGiftCardMarketplaceAdminProviderCommercialApproval(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/external-gift-cards/admin/providers/{id}/commercial-approval", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>POST /api/v1/external-gift-cards/admin/providers/{id}/credentials · operationId: externalGiftCardMarketplace_adminProviderCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ExternalGiftCardMarketplaceAdminProviderCredentials(string id, object? body) =>
@@ -9973,6 +9985,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_upsertAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VendorSettlementUpsertAccount(object? body) =>
         _client.Request("POST", "/api/v1/vendor-settlements/accounts", body: body);
+
+    /// <summary>GET /api/v1/vendor-settlements/accounts/pending · operationId: vendorSettlement_listPendingAccounts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VendorSettlementListPendingAccounts() =>
+        _client.Request("GET", "/api/v1/vendor-settlements/accounts/pending");
 
     /// <summary>GET /api/v1/vendor-settlements/audit · operationId: vendorSettlement_listAudit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VendorSettlementListAudit() =>

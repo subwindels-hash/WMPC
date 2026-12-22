@@ -216,7 +216,7 @@ class InstallationClient:
                         pass
             return {"use": "deny" if denied else "allow", "support": support, "updates": updates}
         except _HttpRejected as error:
-            if error.status < 500 and error.status != 429:
+            if 400 <= error.status < 500 and error.status != 429:
                 store = self._config.get("offlineLease")
                 if store is not None:
                     try:

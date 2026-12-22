@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { afterAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { acquireDbSuiteLock, afterAllDb, beforeAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   approvePayout,
@@ -73,6 +73,15 @@ const setPaidAt = (orderId: number, paidAt: Date) =>
   withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.order.update({ where: { id: orderId }, data: { paid_at: paidAt } }));
 
 describeDb('Session 38c — acceptance matrix', () => {
+  let releaseSuiteLock: (() => Promise<void>) | null = null;
+
+  beforeAllDb(async () => {
+    // Serialize against the other payout/funding suites: they share one
+    // global funding ledger (resetLedger wipes it) and one payout-policy
+    // row, so neither may land mid-scenario in another suite.
+    releaseSuiteLock = await acquireDbSuiteLock();
+  }, 600_000);
+
   beforeEach(async () => {
     await resetLedger();
     await resetPolicy();
@@ -80,6 +89,8 @@ describeDb('Session 38c — acceptance matrix', () => {
 
   afterAllDb(async () => {
     await cleanupPayoutFixtures();
+    await releaseSuiteLock?.();
+    releaseSuiteLock = null;
   }, 180_000);
 
   // 1 -------------------------------------------------------------------
