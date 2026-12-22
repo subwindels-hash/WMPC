@@ -630,6 +630,30 @@
       "delta": 4,
       "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): the four GET operations behind the new catalogue paths (categories, agencies, services, service detail).",
       "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 3,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): provider-neutral contract (services/government/providerContract.ts), Remita sandbox adapter (services/government/remitaAdapter.ts) and catalogue sync service (services/government/catalogueSync.ts). Ticket planned 2 service files for this slice; the contract/adapter/sync separation is recorded in the ticket decision addendum. Sandbox-only, fail-closed without operator-supplied profile.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): governmentProvider.routes.ts (Super-Admin readiness + catalogue sync trigger), mounted at /api/v1/government-services/provider.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): GET /api/v1/government-services/provider/readiness and POST /api/v1/government-services/provider/sync surfaced by the OpenAPI regeneration.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): the two provider-administration operations behind the new paths (readiness query, sync mutation).",
+      "ticket": "FF-2026-12-22-government-services"
     }
   ]
 }

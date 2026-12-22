@@ -27,6 +27,27 @@ decision record below):
 | 5 · Admin, reconciliation, fees | 1 | 1 | 1 | 1 | 11 | 15 | 6 |
 | **Total planned** | **11** | **8** | **8** | **3** | **28** | **34** | **10** |
 
+## Slice actuals
+
+- **Slice 1 (2026-12-22):** landed exactly on budget (4 models / 4 enums /
+  1 service / 1 route file / 4 paths / 4 ops / 2 pages).
+- **Slice 2 (2026-12-22):** services 3 (planned 2), route files 1,
+  paths/ops 2 (planned 3), models/enums/pages 0. Decision: the extra
+  service file is the provider-neutral contract module
+  (`services/government/providerContract.ts`), kept separate from the
+  Remita adapter so later providers (Slice 3+) implement the same
+  contract without importing Remita code. Net surface stays inside the
+  planned envelope (fewer paths/ops than budgeted; no new models); the
+  +1 service file is recorded per-metric in the baseline as usual.
+- **Slice 2 sandbox posture (actual):** the adapter contains zero
+  provider wire specifics (no invented endpoints, headers, field names,
+  or signature compositions). Everything Remita-specific arrives via an
+  operator-supplied profile (`WMPC_REMITA_PROFILE_JSON`) populated from
+  Remita's official sandbox documentation at provisioning. Until then
+  the provider reports NOT_CONFIGURED and every operation fails closed;
+  the PRODUCTION environment is refused in code. Live sandbox discovery
+  remains blocked on merchant authorization + approved docs.
+
 ## Decision record
 
 - **Disposition:** Approved for sandbox development, slices 1–6 as scoped.

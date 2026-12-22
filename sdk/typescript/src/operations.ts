@@ -6887,6 +6887,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/government-services/categories', { method: 'GET' });
   }
 
+  /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentProvider_get_readiness(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/provider/readiness', { method: 'GET' });
+  }
+
+  /** POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentProvider_post_sync(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/provider/sync', { method: 'POST', body });
+  }
+
   /** GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required) */
   async governmentCatalogue_get_services(): Promise<unknown> {
     return this.client.request('/api/v1/government-services/services', { method: 'GET' });

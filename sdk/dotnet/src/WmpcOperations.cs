@@ -5522,6 +5522,14 @@ public sealed class WmpcOperations
     public Task<object?> GovernmentCatalogueGetCategories() =>
         _client.Request("GET", "/api/v1/government-services/categories");
 
+    /// <summary>GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentProviderGetReadiness() =>
+        _client.Request("GET", "/api/v1/government-services/provider/readiness");
+
+    /// <summary>POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentProviderPostSync(object? body) =>
+        _client.Request("POST", "/api/v1/government-services/provider/sync", body: body);
+
     /// <summary>GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required)</summary>
     public Task<object?> GovernmentCatalogueGetServices() =>
         _client.Request("GET", "/api/v1/government-services/services");

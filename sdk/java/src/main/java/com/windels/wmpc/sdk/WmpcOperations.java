@@ -8270,6 +8270,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/government-services/categories", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentProvider_get_readiness()
+    {
+        return client.request("GET", "/api/v1/government-services/provider/readiness", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentProvider_post_sync(String body)
+    {
+        return client.request("POST", "/api/v1/government-services/provider/sync", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required) */
     public Object governmentCatalogue_get_services()
     {

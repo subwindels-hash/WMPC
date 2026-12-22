@@ -50,7 +50,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2101 -> 2105 (2026-12-22): Government Services & Payments Slice 1
         // catalogue paths (categories, agencies, services, service detail;
         // FF-2026-12-22-government-services).
-        openApiPaths: 2105,
+        // 2105 -> 2107 (2026-12-22): Slice 2 provider administration
+        // (provider/readiness, provider/sync; same ticket).
+        openApiPaths: 2107,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -62,7 +64,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2592 -> 2596 (2026-12-21): the four surfaced paths above (drift re-pin).
         // 2596 -> 2600 (2026-12-22): the four Slice 1 catalogue operations
         // above (FF-2026-12-22-government-services).
-        openApiOperations: 2600,
+        // 2600 -> 2602 (2026-12-22): the two Slice 2 provider operations
+        // above (same ticket).
+        openApiOperations: 2602,
       }),
     );
   });

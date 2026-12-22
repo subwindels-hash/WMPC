@@ -48,7 +48,7 @@
   "src/routes/developers.routes.ts": "3dcba7c2a668904c8a92f927e38f0c673e7ad5e1aca17768c573e4a27496ff31",
   "src/routes/event.routes.ts": "ac1a32acfc58b48ccbcd76b71cbba12cd5fc4b9b60b32241ab9c45582e521825",
   "src/routes/giftCardPublicApi.routes.ts": "e289320d0286083782b5e0f0e0c8bc04534a089a9c8a8a9cfcfc56c5dbb88275",
-  "src/routes/index.ts": "24c58084dc6bd453127b9fb4ed6ff922f43ded0cf645274d29f272147ad45abf",
+  "src/routes/index.ts": "54114b1bc10d056aa944a85950a437dba98c81717f07c682f8f4e9d9f714ec58",
   "src/routes/order.routes.ts": "616cca1fc3c11060add621180b9ca28bfa2c9ff77d2e824960fc8911a1e02f26",
   "src/routes/payment.routes.ts": "a21d76e064c2a25ea00d79b8f7c4e5a1abdf69e809852e32f86bb35c1a1dc682",
   "src/routes/product.routes.ts": "6de49f6c4b9a7a09227a99864c2fa929a7d0131f0da65019726e19ea659912b5",

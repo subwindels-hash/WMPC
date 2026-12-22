@@ -312,6 +312,8 @@ tags:
     description: Operations mounted at /api/v1/government-services
   - name: Government Edition
     description: Operations mounted at /api/v1/government
+  - name: Government Provider
+    description: Operations mounted at /api/v1/government-services/provider
   - name: I18n Platform
     description: Operations mounted at /api/v1/i18n
   - name: Identity Verification
@@ -28372,6 +28374,39 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/provider/readiness:
+    get:
+      operationId: governmentProvider_get_readiness
+      summary: GET /api/v1/government-services/provider/readiness
+      tags: [Government Provider]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/provider/sync:
+    post:
+      operationId: governmentProvider_post_sync
+      summary: POST /api/v1/government-services/provider/sync
+      tags: [Government Provider]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/government-services/services:
     get:
