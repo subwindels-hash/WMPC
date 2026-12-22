@@ -5514,6 +5514,22 @@ public sealed class WmpcOperations
     public Task<object?> GovernanceRepositoryAddRadar(object? body) =>
         _client.Request("POST", "/api/v1/governance-repository/technology-radar", body: body);
 
+    /// <summary>GET /api/v1/government-services/agencies · operationId: governmentCatalogue_get_agencies · public endpoint (no bearer token required)</summary>
+    public Task<object?> GovernmentCatalogueGetAgencies() =>
+        _client.Request("GET", "/api/v1/government-services/agencies");
+
+    /// <summary>GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required)</summary>
+    public Task<object?> GovernmentCatalogueGetCategories() =>
+        _client.Request("GET", "/api/v1/government-services/categories");
+
+    /// <summary>GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required)</summary>
+    public Task<object?> GovernmentCatalogueGetServices() =>
+        _client.Request("GET", "/api/v1/government-services/services");
+
+    /// <summary>GET /api/v1/government-services/services/{id} · operationId: governmentCatalogue_get_services_id · public endpoint (no bearer token required)</summary>
+    public Task<object?> GovernmentCatalogueGetServicesId(string id) =>
+        _client.Request("GET", "/api/v1/government-services/services/{id}", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GovernmentEditionCreateProcurement(object? body) =>
         _client.Request("POST", "/api/v1/government/procurement", body: body);

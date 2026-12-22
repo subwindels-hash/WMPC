@@ -5509,6 +5509,22 @@ class WmpcOperations:
         """POST /api/v1/governance-repository/technology-radar · operationId: governanceRepository_addRadar · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/governance-repository/technology-radar", body=body)
 
+    def governmentCatalogue_get_agencies(self) -> object:
+        """GET /api/v1/government-services/agencies · operationId: governmentCatalogue_get_agencies · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/government-services/agencies")
+
+    def governmentCatalogue_get_categories(self) -> object:
+        """GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/government-services/categories")
+
+    def governmentCatalogue_get_services(self) -> object:
+        """GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/government-services/services")
+
+    def governmentCatalogue_get_services_id(self, id: str) -> object:
+        """GET /api/v1/government-services/services/{id} · operationId: governmentCatalogue_get_services_id · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/government-services/services/{id}", path_params={"id": id})
+
     def governmentEdition_createProcurement(self, body: object) -> object:
         """POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/government/procurement", body=body)

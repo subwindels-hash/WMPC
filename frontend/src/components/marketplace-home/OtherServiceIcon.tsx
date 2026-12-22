@@ -26,6 +26,7 @@ const paths: Record<string, ReactNode> = {
   ESIM: <><path d="M5 2h9l5 5v15H5V2Z" /><rect x="8" y="10" width="8" height="8" rx="1" /><path d="M8 14h8M12 10v8" /></>,
   BANK_WITHDRAWAL: <><path d="m2 7 10-5 10 5H2ZM3 21h18M5 10v8M10 10v8M15 10v8M20 10v8" /></>,
   USAGE_MONITORING: <><path d="M3 3v18h19M7 17v-5h3v5M13 17V8h3v9M19 17V4h3v13" /></>,
+  GOVERNMENT_SERVICES: <><path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M12 3l9 4H3l9-4ZM3 12h18" /></>,
 };
 
 export default function OtherServiceIcon({ type }: { type: string }) {

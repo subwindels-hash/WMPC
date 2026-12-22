@@ -34,6 +34,10 @@ const SERVICES = [
   ['OTP', 'OTP'],
   ['eSIM', 'ESIM'],
   ['Usage', 'USAGE_MONITORING'],
+  // Government Services & Payments (Slice 1, 2026-12-22;
+  // FF-2026-12-22-government-services) deep-links to its own directory
+  // instead of the generic /services?type= form.
+  ['Government services', 'GOVERNMENT_SERVICES'],
 ] as const;
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -46,7 +50,8 @@ describe('homepage services strip', () => {
 
     for (const [label, type] of SERVICES) {
       const link = screen.getByRole('link', { name: label });
-      expect(link).toHaveAttribute('href', `/services?type=${type}`);
+      const expectedHref = type === 'GOVERNMENT_SERVICES' ? '/services/government' : `/services?type=${type}`;
+      expect(link).toHaveAttribute('href', expectedHref);
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       expect(link.querySelector('svg')?.children.length).toBeGreaterThan(0);
     }
@@ -60,7 +65,7 @@ describe('homepage services strip', () => {
 
     expect(rail).toHaveClass('overflow-x-auto');
     expect(rail).not.toHaveClass('grid');
-    // 23 service links + the See all services link.
+    // 24 service links + the See all services link (24th: Government services, 2026-12-22).
     expect(screen.getAllByRole('link')).toHaveLength(SERVICES.length + 1);
   });
 
@@ -102,7 +107,7 @@ describe('homepage services strip', () => {
     fireEvent(window, new Event('resize'));
     expect(screen.getByRole('button', { name: 'Scroll Other services right' })).toBeEnabled();
     expect(rail).toHaveClass('flex-nowrap');
-    expect(rail.querySelectorAll('a')).toHaveLength(23);
+    expect(rail.querySelectorAll('a')).toHaveLength(24); // 23 + Government services (2026-12-22)
     for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('shrink-0');
   });
 

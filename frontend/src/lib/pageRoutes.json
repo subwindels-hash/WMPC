@@ -288,6 +288,8 @@
   "/services",
   "/services/[id]",
   "/services/flights",
+  "/services/government",
+  "/services/government/[id]",
   "/services/listings/[id]",
   "/services/private-security",
   "/services/private-security/my",

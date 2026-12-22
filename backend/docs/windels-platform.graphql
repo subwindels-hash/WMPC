@@ -481,6 +481,28 @@ enum GoogleAdsEventStatus {
   SUPPRESSED
 }
 
+enum GovEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum GovernmentLevel {
+  FEDERAL
+  STATE
+  FCT
+  LOCAL
+}
+
+enum GovernmentServiceStatus {
+  AVAILABLE
+  UNAVAILABLE
+  DISABLED
+}
+
+enum GovProvider {
+  REMITA
+}
+
 enum HomepageTemplate {
   CLASSIC
   MINIMAL
@@ -8224,6 +8246,25 @@ type GovernancePolicy {
   created_at: DateTime!
   updated_at: DateTime!
 }
+"""Prisma model `GovernmentAgency` — see prisma/schema.prisma for constraints.
+Maps to table `government_agencies`.
+"""
+type GovernmentAgency {
+  id: Int!
+  provider: GovProvider!
+  provider_code: String!
+  name: String!
+  level: GovernmentLevel!
+  state_code: String
+  lga_code: String
+  status: GovernmentServiceStatus!
+  source: String!
+  provider_status: String
+  last_synced_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  services: [GovernmentService!]!
+}
 """Prisma model `GovernmentProcurement` — see prisma/schema.prisma for constraints.
 Maps to table `government_procurements`.
 """
@@ -8237,6 +8278,63 @@ type GovernmentProcurement {
   deadline: DateTime
   status: String!
   created_at: DateTime!
+}
+"""Prisma model `GovernmentProviderConfiguration` — see prisma/schema.prisma for constraints.
+Maps to table `government_provider_configurations`.
+"""
+type GovernmentProviderConfiguration {
+  id: Int!
+  provider: GovProvider!
+  environment: GovEnvironment!
+  is_active: Boolean!
+  merchant_id: String
+  service_type_id: String
+  callback_url: String
+  status: String!
+  last_checked_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `GovernmentService` — see prisma/schema.prisma for constraints.
+Maps to table `government_services`.
+"""
+type GovernmentService {
+  id: Int!
+  agency_id: Int!
+  provider: GovProvider!
+  provider_service_code: String!
+  name: String!
+  description: String
+  amount: Decimal
+  amount_label: String
+  currency: String!
+  instructions: String
+  processing_info: String
+  status: GovernmentServiceStatus!
+  source: String!
+  provider_status: String
+  last_synced_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  agency: GovernmentAgency!
+  fields: [GovernmentServiceField!]!
+}
+"""Prisma model `GovernmentServiceField` — see prisma/schema.prisma for constraints.
+Maps to table `government_service_fields`.
+"""
+type GovernmentServiceField {
+  id: Int!
+  service_id: Int!
+  field_key: String!
+  label: String!
+  field_type: String!
+  required: Boolean!
+  help_text: String
+  options: JSON
+  sort_order: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  service: GovernmentService!
 }
 """Prisma model `HardwareIntegration` — see prisma/schema.prisma for constraints.
 Maps to table `hardware_integrations`.
@@ -18259,6 +18357,14 @@ type Query {
   governanceRepository_listSops: JSON
   """GET /api/v1/governance-repository/technology-radar · operationId `governanceRepository_listRadar` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   governanceRepository_listRadar: JSON
+  """GET /api/v1/government-services/agencies · operationId `governmentCatalogue_get_agencies` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_agencies: JSON
+  """GET /api/v1/government-services/categories · operationId `governmentCatalogue_get_categories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_categories: JSON
+  """GET /api/v1/government-services/services · operationId `governmentCatalogue_get_services` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_services: JSON
+  """GET /api/v1/government-services/services/{id} · operationId `governmentCatalogue_get_services_id` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_services_id(id: String!): JSON
   """GET /api/v1/i18n/translation-jobs · operationId `i18nPlatform_listJobs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   i18nPlatform_listJobs: JSON
   """GET /api/v1/i18n/translation-memories · operationId `i18nPlatform_listMemories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
