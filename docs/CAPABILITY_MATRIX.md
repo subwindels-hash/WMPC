@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): NOT_PRODUCTION_CERTIFIED as of 2026-11-05.
+Release status (docs/ops/production-status.json): NOT_PRODUCTION_CERTIFIED as of 2026-12-21.
 
 ## How a tier is earned
 
@@ -98,15 +98,15 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 904 | `backend/prisma/schema.prisma` |
+| Prisma models | 906 | `backend/prisma/schema.prisma` |
 | Prisma enums | 115 | `backend/prisma/schema.prisma` |
-| Migrations | 202 | `backend/prisma/migrations/` |
+| Migrations | 203 | `backend/prisma/migrations/` |
 | Mounted API route groups | 240 | `backend/src/routes/index.ts` |
 | Route modules | 239 | `backend/src/routes/*.routes.ts` |
-| Service modules | 539 | `backend/src/services/` |
+| Service modules | 544 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 569 | `backend/tests/` |
-| Frontend test files | 245 | `frontend/tests/` |
+| Backend test files | 574 | `backend/tests/` |
+| Frontend test files | 257 | `frontend/tests/` |
 | Browser E2E specs | 19 | `frontend/e2e/` |
 | Frontend pages | 358 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
