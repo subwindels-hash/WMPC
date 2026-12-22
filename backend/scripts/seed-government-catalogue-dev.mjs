@@ -12,9 +12,9 @@
  * replaces each fixture service's fields. Safe to re-run. Manual use only —
  * deliberately NOT wired into db:seed or any boot path.
  *
- * Usage:
- *   DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc \
- *     node scripts/seed-government-catalogue-dev.mjs
+ * Usage (against a local development database; DATABASE_URL must be set,
+ * e.g. from backend/.env.local):
+ *   node scripts/seed-government-catalogue-dev.mjs
  */
 import pg from 'pg';
 

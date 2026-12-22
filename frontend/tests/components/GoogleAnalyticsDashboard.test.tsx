@@ -220,14 +220,16 @@ describe('<GoogleAnalyticsPage /> what is measured', () => {
       [34, 'Measured with their address'],
       // 155 since 2026-12-16 (was 150): /email-verification-required,
       // /developer/licensing/v1, /software-licensing, /license/verify, /software.
-      [155, 'Measured as a kind of page'],
+      // 157 since 2026-12-22: /services/government and
+      // /services/government/[id] (Government Services Slice 1).
+      [157, 'Measured as a kind of page'],
       [78, 'Never measured — staff areas'],
       [57, 'Never measured — operator consoles'],
       [18, 'Never measured — pharmacy and health'],
       [14, 'Never measured — pages opened from a personal link'],
       [2, 'Never measured — identity checks'],
     ]);
-    expect(screen.getByText(/All 358 pages of this site are classified/)).toBeInTheDocument();
+    expect(screen.getByText(/All 360 pages of this site are classified/)).toBeInTheDocument();
     expect(screen.getByText(/they cannot be switched off here/)).toBeInTheDocument();
   });
 

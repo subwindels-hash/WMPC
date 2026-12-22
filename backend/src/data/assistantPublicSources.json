@@ -2808,6 +2808,7 @@
       "parentHref": "/",
       "childHrefs": [
         "/services/flights",
+        "/services/government",
         "/services/private-security",
         "/services/voice"
       ],
@@ -2829,6 +2830,37 @@
       "keywords": [
         "all",
         "services"
+      ]
+    },
+    {
+      "href": "/services/government",
+      "title": "Government services & payments",
+      "pageTitle": "Government Services & Payments — federal, state, FCT and local services on WMPC",
+      "description": "Nigerian federal, state, FCT and local government services from WMPC Other Services. Only provider-confirmed services are payable; everything else is clearly marked unavailable.",
+      "content": "Nigerian federal, state, FCT and local government services from WMPC Other Services. Only provider-confirmed services are payable; everything else is clearly marked unavailable.",
+      "pageType": "service",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/services",
+      "childHrefs": [],
+      "navigationLocations": [
+        "All Pages Directory → Services & Experiences → Government services & payments"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "government",
+        "services",
+        "payments"
       ]
     },
     {
@@ -11528,6 +11560,11 @@
             "authOnly": false
           },
           {
+            "label": "Government services & payments",
+            "href": "/services/government",
+            "authOnly": false
+          },
+          {
             "label": "Private Security Hire",
             "href": "/services/private-security",
             "authOnly": false
@@ -14675,6 +14712,29 @@
       ],
       "linkType": "directory",
       "navigationPath": "Global Footer → Shop by Category → All services",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Government services & payments",
+      "url": "/services/government",
+      "destinationPath": "/services/government",
+      "destinationTitle": "Government services & payments",
+      "sourcePage": "All Pages Directory → Services & Experiences → Government services & payments",
+      "sourcePages": [
+        "All Pages Directory → Services & Experiences → Government services & payments"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Services & Experiences → Government services & payments",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -25976,6 +26036,8 @@
     "/services",
     "/services/[id]",
     "/services/flights",
+    "/services/government",
+    "/services/government/[id]",
     "/services/listings/[id]",
     "/services/private-security",
     "/services/private-security/my",

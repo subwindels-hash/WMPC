@@ -271,6 +271,13 @@
     "featured": true
   },
   {
+    "href": "/services/government",
+    "label": "Government services & payments",
+    "group": "Services & Experiences",
+    "description": "Nigerian federal, state, FCT and local government services from WMPC Other Services. Only provider-confirmed services are payable; everything else is clearly marked unavailable.",
+    "menu": true
+  },
+  {
     "href": "/services/private-security",
     "label": "Private Security Hire",
     "group": "Services & Experiences",
