@@ -112,7 +112,7 @@ export async function syncGovernmentCatalogue(
   let servicesUpserted = 0;
   let fieldsUpserted = 0;
 
-  await prisma.$transaction(async (tx) => {
+  await withFreshTenantContext(governmentPlatformContext(), async (tx) => {
     for (const agency of payload.agencies) {
       if (!isGovernmentLevel(agency.level)) {
         throw new GovProviderError('PROVIDER_RESPONSE_INVALID', 'Catalogue agency level is invalid');

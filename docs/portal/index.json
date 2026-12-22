@@ -4588,7 +4588,7 @@
       "name": "SBOM (CycloneDX 1.5)",
       "path": "backend/docs/sbom/wmpc-sbom.json",
       "description": "Dependency inventory derived from workspace lockfiles (sbom:check).",
-      "size": 745214
+      "size": 744730
     },
     {
       "name": "Threat model / STRIDE",
