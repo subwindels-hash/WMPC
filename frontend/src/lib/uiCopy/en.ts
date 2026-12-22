@@ -242,6 +242,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Buy now, pay later',
   'Appointments & bookings',
   'All services',
+  'Government services & payments',
   'Private Security Hire',
   'Request security personnel',
   'My security hires',

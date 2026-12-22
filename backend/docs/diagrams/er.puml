@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (906 models).
+' Machine-derived from prisma/schema.prisma (910 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -12311,6 +12311,66 @@ entity "barcode_bulk_jobs" as BarcodeBulkJob {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "government_agencies" as GovernmentAgency {
+  * id : Int
+  * provider : GovProvider
+  * provider_code : String
+  * name : String
+  * level : GovernmentLevel
+  * state_code : String
+  * lga_code : String
+  * status : GovernmentServiceStatus
+  * source : String
+  * provider_status : String
+  * last_synced_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "government_services" as GovernmentService {
+  * id : Int
+  * agency_id : Int
+  * provider : GovProvider
+  * provider_service_code : String
+  * name : String
+  * description : String
+  * amount : Decimal
+  * amount_label : String
+  * currency : String
+  * instructions : String
+  * processing_info : String
+  * status : GovernmentServiceStatus
+  * source : String
+  * provider_status : String
+  * last_synced_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "government_service_fields" as GovernmentServiceField {
+  * id : Int
+  * service_id : Int
+  * field_key : String
+  * label : String
+  * field_type : String
+  * required : Boolean
+  * help_text : String
+  * options : Json
+  * sort_order : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "government_provider_configurations" as GovernmentProviderConfiguration {
+  * id : Int
+  * provider : GovProvider
+  * environment : GovEnvironment
+  * is_active : Boolean
+  * merchant_id : String
+  * service_type_id : String
+  * callback_url : String
+  * status : String
+  * last_checked_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -13185,4 +13245,8 @@ VisitorSession ||--o{ VisitorPageView : "views"
 VisitorActivity ||--|| VisitorSession : "session"
 VisitorLocation ||--|| VisitorSession : "session"
 VisitorPageView ||--|| VisitorSession : "session"
+GovernmentAgency ||--o{ GovernmentService : "services"
+GovernmentService ||--|| GovernmentAgency : "agency"
+GovernmentService ||--o{ GovernmentServiceField : "fields"
+GovernmentServiceField ||--|| GovernmentService : "service"
 @enduml

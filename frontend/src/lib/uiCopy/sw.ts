@@ -214,6 +214,7 @@ Animals & livestock\tWanyama na mifugo
 Buy now, pay later\tNunua sasa, lipa baadaye
 Appointments & bookings\tMiadi na uhifadhi nafasi
 All services\tHuduma zote
+Government services & payments\tHuduma za serikali na malipo
 Private Security Hire\tKukodi usalama wa kibinafsi
 Request security personnel\tOmba wafanyakazi wa usalama
 My security hires\tAjira zangu za usalama

@@ -4582,7 +4582,7 @@
       "name": "ER / C4 / DDD / sequence diagrams",
       "path": "backend/docs/diagrams/",
       "description": "er.puml + er.mmd, domain-map.puml, context.puml, sequence-checkout.puml (diagrams:check).",
-      "size": 669474
+      "size": 672991
     },
     {
       "name": "SBOM (CycloneDX 1.5)",
