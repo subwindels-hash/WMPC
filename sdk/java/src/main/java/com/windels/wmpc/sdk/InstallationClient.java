@@ -263,7 +263,7 @@ public final class InstallationClient {
             }
             return new Decision(use, support, updates);
         } catch (Rejected rejected) {
-            if (rejected.status < 500 && rejected.status != 429) {
+            if (rejected.status >= 400 && rejected.status < 500 && rejected.status != 429) {
                 if (offlineLeaseStore != null) try { offlineLeaseStore.save(null); } catch (Exception ignored) {}
                 return new Decision("deny", false, false);
             }
