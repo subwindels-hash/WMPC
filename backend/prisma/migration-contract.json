@@ -816,9 +816,13 @@
     {
       "name": "20261222120000_government_services_catalogue",
       "sha256": "8174d371709b6522a586e3f597b4f842ccb00935ef68e3350e96468e3bc99914"
+    },
+    {
+      "name": "20261223100000_government_payment_lifecycle",
+      "sha256": "f5b9cd80bec28ea7d55832bfdd1921d033c0d78850eab142f5634ccec7f565af"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "f09cb2d26bd2fbd8e607d97e9566575a9f803b6f725a44752032f515a2e8363a",
-  "projection": "84bb7beaa8d98cd1910f00c02dd968238e03f9635b05819174579b562c588def"
+  "schema": "a34f5b62b78588eaa78a39b08a15d2d13a80b7bd51422f3134cf5813b5adb0c2",
+  "projection": "7d71de26e6bb54fefa3ae9b37eca6310c6ca09725e1b0af45b28fa5b33437ae1"
 }

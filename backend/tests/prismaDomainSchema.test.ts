@@ -26,7 +26,7 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     }
   });
 
-  it('preserves all 910 models, 119 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
+  it('preserves all 914 models, 121 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
     const ctx = await loadSchemaContext({
       cwd: backendRoot,
       schemaPathFromConfig: path.join(backendRoot, 'prisma'),
@@ -42,14 +42,16 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     // 883 -> 904: 21 tenant-bound models across the licensing migrations.
     // 904 -> 906 (2026-12-18): secure payout account changes add
     // VendorPayoutAccount and PayoutAccountChangeVerification.
+    // 910 -> 914 models / 119 -> 121 enums (2026-12-23): Government
+    // Services Slice 3 payment lifecycle (4 models / 2 enums).
     // 906 -> 910 models / 115 -> 119 enums (2026-12-22): Government
     // Services & Payments Slice 1 catalogue (FF-2026-12-22-government-services).
-    expect(dmmf.datamodel.models.length).toBe(910);
-    expect(dmmf.datamodel.enums.length).toBe(119);
+    expect(dmmf.datamodel.models.length).toBe(914);
+    expect(dmmf.datamodel.enums.length).toBe(121);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(910);
-    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(119);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(914);
+    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(121);
   });
 });

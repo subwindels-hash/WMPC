@@ -98,14 +98,14 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 910 | `backend/prisma/schema.prisma` |
-| Prisma enums | 119 | `backend/prisma/schema.prisma` |
-| Migrations | 204 | `backend/prisma/migrations/` |
+| Prisma models | 914 | `backend/prisma/schema.prisma` |
+| Prisma enums | 121 | `backend/prisma/schema.prisma` |
+| Migrations | 205 | `backend/prisma/migrations/` |
 | Mounted API route groups | 242 | `backend/src/routes/index.ts` |
 | Route modules | 241 | `backend/src/routes/*.routes.ts` |
-| Service modules | 548 | `backend/src/services/` |
+| Service modules | 551 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 579 | `backend/tests/` |
+| Backend test files | 581 | `backend/tests/` |
 | Frontend test files | 261 | `frontend/tests/` |
 | Browser E2E specs | 19 | `frontend/e2e/` |
 | Frontend pages | 360 | `frontend/src/app/**/page.tsx` |

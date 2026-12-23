@@ -39,6 +39,19 @@ decision record below):
   contract without importing Remita code. Net surface stays inside the
   planned envelope (fewer paths/ops than budgeted; no new models); the
   +1 service file is recorded per-metric in the baseline as usual.
+- **Slice 3 (2026-12-23):** models 4 / enums 2 / services 3 / paths 6 /
+  ops 6 (budget 7 ops) / route files 0 / pages 0 — on budget. Tenant
+  payment lifecycle tables (transaction, reference, verification,
+  notification) ship ENABLE+FORCE with the standard tenant_isolation
+  policy and join the census (879->883 enabled / 179->183 forced /
+  875->879 tenant-bound). Payment writes are payer-scoped and
+  idempotent; PAID is reachable only via server-side fetchStatus or
+  signature-verified notifications with matching amount/currency;
+  mismatches fail closed into durable verification/notification rows
+  (operator queue remains Slice 5). The webhook is profile-driven
+  exactly like the adapter — no Remita wire specifics were invented;
+  without the operator sandbox profile every operation still fails
+  closed (503 NOT_CONFIGURED) and PRODUCTION remains refused in code.
 - **Slice 2 sandbox posture (actual):** the adapter contains zero
   provider wire specifics (no invented endpoints, headers, field names,
   or signature compositions). Everything Remita-specific arrives via an

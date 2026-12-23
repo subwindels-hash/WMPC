@@ -5522,6 +5522,30 @@ public sealed class WmpcOperations
     public Task<object?> GovernmentCatalogueGetCategories() =>
         _client.Request("GET", "/api/v1/government-services/categories");
 
+    /// <summary>POST /api/v1/government-services/notifications/{provider} · operationId: governmentCatalogue_post_notifications_provider · public endpoint (no bearer token required)</summary>
+    public Task<object?> GovernmentCataloguePostNotificationsProvider(string provider, object? body) =>
+        _client.Request("POST", "/api/v1/government-services/notifications/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
+
+    /// <summary>GET /api/v1/government-services/payments · operationId: governmentCatalogue_get_payments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPayments() =>
+        _client.Request("GET", "/api/v1/government-services/payments");
+
+    /// <summary>GET /api/v1/government-services/payments/{id} · operationId: governmentCatalogue_get_payments_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPaymentsId(string id) =>
+        _client.Request("GET", "/api/v1/government-services/payments/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPaymentsIdVerifications(string id) =>
+        _client.Request("GET", "/api/v1/government-services/payments/{id}/verifications", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCataloguePostPaymentsIdVerify(string id, object? body) =>
+        _client.Request("POST", "/api/v1/government-services/payments/{id}/verify", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCataloguePostPaymentsInitiate(object? body) =>
+        _client.Request("POST", "/api/v1/government-services/payments/initiate", body: body);
+
     /// <summary>GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GovernmentProviderGetReadiness() =>
         _client.Request("GET", "/api/v1/government-services/provider/readiness");

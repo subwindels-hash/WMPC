@@ -342,3 +342,64 @@ export const localizationPriceLimiter = rateLimit({
   skip: (req) => isInternalRequest(req),
   keyGenerator: (req) => `localization:${req.ip || 'unknown'}`,
 });
+
+// Government payment initiation — TRANSPORT-layer cap (issue #225, Slice 3).
+// Initiation can mint provider references, so it is bounded per payer +
+// IP; human checkout attempts are nowhere near this budget. Keyed by
+// authenticated user (authenticate runs first on these routes).
+export const governmentInitiateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.GOVERNMENT_PAYMENT_INITIATE_RATE_LIMIT_MAX) || 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'GOVERNMENT_PAYMENT_RATE_LIMITED',
+      message: 'Too many payment attempts. Please wait a few minutes and try again',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    return `gov-initiate:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
+  },
+});
+
+// Government payment recheck (server-side status polling). Polling is
+// legitimate client behaviour after a browser return, so the budget is
+// higher than initiation but still finite per payer + IP.
+export const governmentVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.GOVERNMENT_PAYMENT_VERIFY_RATE_LIMIT_MAX) || 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'GOVERNMENT_PAYMENT_RATE_LIMITED',
+      message: 'Too many status checks. Please wait a few minutes and try again',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    return `gov-verify:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
+  },
+});
+
+// Government provider notifications — public webhook surface. The
+// signature check is the real gate; this IP budget only stops bodily
+// floods (provider retry bursts stay far below it).
+export const governmentWebhookLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.GOVERNMENT_WEBHOOK_RATE_LIMIT_MAX) || 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'GOVERNMENT_WEBHOOK_RATE_LIMITED',
+      message: 'Too many notification deliveries',
+    },
+  },
+  keyGenerator: (req) => `gov-webhook:${req.ip || 'unknown'}`,
+});

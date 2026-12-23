@@ -876,7 +876,15 @@ erDiagram
     GOVERNMENTAGENCY ||--o{ GOVERNMENTSERVICE : "services"
     GOVERNMENTSERVICE ||--|| GOVERNMENTAGENCY : "agency"
     GOVERNMENTSERVICE ||--o{ GOVERNMENTSERVICEFIELD : "fields"
+    GOVERNMENTSERVICE ||--o{ GOVERNMENTPAYMENTTRANSACTION : "payments"
     GOVERNMENTSERVICEFIELD ||--|| GOVERNMENTSERVICE : "service"
+    GOVERNMENTPAYMENTTRANSACTION ||--|| GOVERNMENTSERVICE : "service"
+    GOVERNMENTPAYMENTTRANSACTION ||--o{ GOVERNMENTPAYMENTREFERENCE : "references"
+    GOVERNMENTPAYMENTTRANSACTION ||--o{ GOVERNMENTPAYMENTVERIFICATION : "verifications"
+    GOVERNMENTPAYMENTTRANSACTION ||--o{ GOVERNMENTPAYMENTNOTIFICATION : "notifications"
+    GOVERNMENTPAYMENTREFERENCE ||--|| GOVERNMENTPAYMENTTRANSACTION : "transaction"
+    GOVERNMENTPAYMENTVERIFICATION ||--|| GOVERNMENTPAYMENTTRANSACTION : "transaction"
+    GOVERNMENTPAYMENTNOTIFICATION ||--o| GOVERNMENTPAYMENTTRANSACTION : "transaction"
     ROLE {
         Int id
         RoleName name
@@ -13243,4 +13251,77 @@ erDiagram
         DateTime last_checked_at
         DateTime created_at
         DateTime updated_at
+    }
+    GOVERNMENTPAYMENTTRANSACTION {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int agency_id
+        Int service_id
+        GovProvider provider
+        GovEnvironment environment
+        GovernmentPaymentStatus status
+        Decimal amount
+        String currency
+        String idempotency_key
+        String payer_name
+        String payer_email
+        String payer_phone
+        Json custom_fields
+        String failure_reason
+        DateTime mismatch_detected_at
+        String mismatch_reason
+        DateTime paid_at
+        DateTime verified_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTPAYMENTREFERENCE {
+        Int id
+        Int tenant_id
+        Int transaction_id
+        GovProvider provider
+        GovEnvironment environment
+        String reference
+        Decimal amount
+        String currency
+        String status
+        String provider_status
+        DateTime expires_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTPAYMENTVERIFICATION {
+        Int id
+        Int tenant_id
+        Int transaction_id
+        Int reference_id
+        Int notification_id
+        String source
+        GovernmentVerificationOutcome outcome
+        String provider_status
+        String reported_status
+        Decimal reported_amount
+        String reported_currency
+        String detail
+        DateTime created_at
+    }
+    GOVERNMENTPAYMENTNOTIFICATION {
+        Int id
+        Int tenant_id
+        Int transaction_id
+        GovProvider provider
+        GovEnvironment environment
+        String event_id
+        String reference
+        String reported_status
+        String provider_status
+        Decimal reported_amount
+        String reported_currency
+        String payload_hash
+        Boolean signature_valid
+        String outcome
+        Json payload
+        DateTime received_at
+        DateTime processed_at
     }
