@@ -75,7 +75,13 @@ const GROUPS: GroupSpec[] = [
       'flight_booking_orders', 'flight_payments', 'flight_refund_requests',
       'gift_card_authorizations',
       'gift_card_redemptions', 'gift_card_trade_quotes', 'gift_card_trade_redemptions',
-      'gift_card_wallet_redemptions', 'loyalty_accounts',
+      'gift_card_wallet_redemptions',
+      // Government Services Slice 3 (2026-12-23). A government payment is a
+      // fiscal record like any other: amount, currency, reference and status
+      // survive for tax/chargeback; the payer identity copied onto the row
+      // (payer_name/email/phone + provider-defined custom fields) is severed.
+      'government_payment_transactions',
+      'loyalty_accounts',
       'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
       'promotion_usages', 'return_requests', 'smm_orders', 'smm_subscriptions', 'tax_exemptions',
       'ticket_purchases', 'user_subscriptions', 'wallet_withdrawals', 'wallets',
@@ -420,11 +426,17 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
     'encrypted_account_number', 'account_number_hash', 'recipient_code',
     'masked_account_number', 'account_name', 'verification_status', 'is_default',
   ],
+  // Government payment payer block: name/contact entered at initiation plus
+  // the provider-defined form values, which can carry the same identifiers.
+  government_payment_transactions: ['payer_name', 'payer_email', 'payer_phone', 'custom_fields'],
 };
 
 const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
   customer_bank_accounts: { verification_status: 'REVOKED', is_default: false },
   auto_sellers: { display_name: 'Deleted seller', phone: '', status: 'REVOKED' },
+  // payer_name is NOT NULL on government_payment_transactions, so it needs a
+  // non-null tombstone; email/phone/custom_fields default to NULL.
+  government_payment_transactions: { payer_name: 'Erased Payer' },
 };
 
 /** The column to filter on for a table, defaulting to the common case. */

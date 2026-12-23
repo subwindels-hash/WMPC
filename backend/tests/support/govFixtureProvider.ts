@@ -22,11 +22,21 @@ import {
  */
 export const FIXTURE_GOV_SECRET = 'fixture-secret-for-tests-only';
 
+/** Sign a raw notification body the way FixtureGovProvider.verifyNotification expects. */
+export function signFixtureNotification(rawBody: string): string {
+  return createHmac('sha256', FIXTURE_GOV_SECRET).update(rawBody, 'utf8').digest('hex');
+}
+
 export class FixtureGovProvider implements GovProvider {
   readonly provider = 'REMITA' as const;
   readonly environment = 'SANDBOX' as const;
   private readonly catalogue: GovCataloguePayload;
   private readonly issued = new Map<string, GovReferenceRequest>();
+
+  /** Test observability: how many references were minted through this instance. */
+  generateReferenceCalls = 0;
+  /** Test override: return a status result for a reference, or null for default behaviour. */
+  statusOverride: ((reference: string) => GovStatusResult | null) | null = null;
 
   constructor(catalogue: GovCataloguePayload) {
     this.catalogue = catalogue;
@@ -37,6 +47,7 @@ export class FixtureGovProvider implements GovProvider {
   }
 
   async generateReference(request: GovReferenceRequest): Promise<GovReferenceResult> {
+    this.generateReferenceCalls += 1;
     const reference = `TEST-RRR-${request.idempotencyKey}`;
     this.issued.set(reference, request);
     return {
@@ -49,6 +60,8 @@ export class FixtureGovProvider implements GovProvider {
   }
 
   async fetchStatus(reference: string): Promise<GovStatusResult> {
+    const overridden = this.statusOverride?.(reference);
+    if (overridden) return overridden;
     const issued = this.issued.get(reference);
     if (!issued) {
       return { reference, status: 'UNKNOWN', providerStatus: 'NOT_FOUND', amount: null, currency: null, paidAt: null };

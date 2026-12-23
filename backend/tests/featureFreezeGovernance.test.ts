@@ -29,13 +29,20 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // catalogue (GovernmentAgency, GovernmentService,
         // GovernmentServiceField, GovernmentProviderConfiguration;
         // FF-2026-12-22-government-services).
-        // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
-        prismaModels: 922,
+        // 910 -> 914 (2026-12-23): Slice 3 payment lifecycle tables
+        // (GovernmentPaymentTransaction, GovernmentPaymentReference,
+        // GovernmentPaymentVerification, GovernmentPaymentNotification;
+        // same ticket).
+        // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
+        prismaModels: 926,
         // 114 + 1 (Google Ads, PR #188)
         // + 4 (2026-12-22, Government Services Slice 1: GovernmentLevel,
         // GovProvider, GovEnvironment, GovernmentServiceStatus;
         // FF-2026-12-22-government-services)
-        prismaEnums: 127,
+        // + 2 (2026-12-23, Government Services Slice 3: GovernmentPaymentStatus,
+        // GovernmentVerificationOutcome; same ticket)
+        // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
+        prismaEnums: 129,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
@@ -53,8 +60,11 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // FF-2026-12-22-government-services).
         // 2105 -> 2107 (2026-12-22): Slice 2 provider administration
         // (provider/readiness, provider/sync; same ticket).
-        // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
-        openApiPaths: 2147,
+        // 2107 -> 2113 (2026-12-23): Slice 3 payment lifecycle paths
+        // (payments initiate/list/detail/verify/verifications + notifications;
+        // same ticket).
+        // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
+        openApiPaths: 2153,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -68,7 +78,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // above (FF-2026-12-22-government-services).
         // 2600 -> 2602 (2026-12-22): the two Slice 2 provider operations
         // above (same ticket).
-        openApiOperations: 2649,
+        // 2602 -> 2608 (2026-12-23): the six Slice 3 payment lifecycle
+        // operations above (same ticket).
+        // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
+        openApiOperations: 2655,
       }),
     );
   });
@@ -116,11 +129,15 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // 906 -> 910 (2026-12-22): Government Services & Payments Slice 1 adds
     // GovernmentAgency, GovernmentService, GovernmentServiceField and
     // GovernmentProviderConfiguration (FF-2026-12-22-government-services).
-    // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
-    expect(surface.prismaModels).toBe(922);
+    // 910 -> 914 (2026-12-23): Slice 3 adds the four tenant payment
+    // lifecycle tables (same ticket).
+    // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
+    expect(surface.prismaModels).toBe(926);
     // 115 -> 119 (2026-12-22): GovernmentLevel, GovProvider, GovEnvironment,
     // GovernmentServiceStatus (same ticket).
-    expect(surface.prismaEnums).toBe(127);
+    // 119 -> 121 (2026-12-23): GovernmentPaymentStatus,
+    // GovernmentVerificationOutcome (same ticket).
+    expect(surface.prismaEnums).toBe(129);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(348);

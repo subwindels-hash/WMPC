@@ -1,4 +1,4 @@
--- Backfill audit for 20261223010000_mobility_parts (SELECT-only).
+-- Backfill audit for 20261223120000_mobility_parts (SELECT-only).
 -- Brand-new ENABLE + FORCE tables. fitment_catalog is platform reference data:
 -- its rows are expected to have a NULL tenant_id.
 SELECT 'mobility_listings' AS table_name, COUNT(*) AS null_tenant_rows

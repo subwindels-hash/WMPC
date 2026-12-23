@@ -8511,6 +8511,42 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/government-services/categories');
     }
 
+    /** POST /api/v1/government-services/notifications/{provider} · operationId: governmentCatalogue_post_notifications_provider · public endpoint (no bearer token required) */
+    public function governmentCatalogue_post_notifications_provider(string $provider, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/government-services/notifications/{provider}', ['provider' => $provider], body: $body);
+    }
+
+    /** GET /api/v1/government-services/payments · operationId: governmentCatalogue_get_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentCatalogue_get_payments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/payments');
+    }
+
+    /** GET /api/v1/government-services/payments/{id} · operationId: governmentCatalogue_get_payments_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentCatalogue_get_payments_id(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/payments/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentCatalogue_get_payments_id_verifications(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/payments/{id}/verifications', ['id' => $id]);
+    }
+
+    /** POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentCatalogue_post_payments_id_verify(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/government-services/payments/{id}/verify', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentCatalogue_post_payments_initiate(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/government-services/payments/initiate', body: $body);
+    }
+
     /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
     public function governmentProvider_get_readiness(): mixed
     {

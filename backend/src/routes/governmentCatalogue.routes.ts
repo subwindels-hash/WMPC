@@ -1,19 +1,35 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { publicCatalogLimiter } from '../middleware/rateLimit.middleware.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { captureRawBody } from '../middleware/rawBody.middleware.js';
+import {
+  governmentInitiateLimiter,
+  governmentVerifyLimiter,
+  governmentWebhookLimiter,
+  publicCatalogLimiter,
+} from '../middleware/rateLimit.middleware.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import * as catalogue from '../services/governmentCatalogue.service.js';
+import * as lifecycle from '../services/government/paymentLifecycle.service.js';
+import * as verification from '../services/government/paymentVerification.service.js';
+import * as notificationService from '../services/government/paymentNotification.service.js';
 
 /**
  * Government Services & Payments — public catalogue (issue #225, Slice 1).
  *
  * Read-only discovery: categories, agencies, services, and service detail
  * with provider-defined fields. Public like the rest of Other Services and
- * rate-limited with the shared public-catalogue limiter. No payment action
- * exists in this slice — writes and payments arrive in Slices 3–5 behind
- * authentication, RBAC, and server-side verification.
+ * rate-limited with the shared public-catalogue limiter.
+ *
+ * Slice 3 addendum (2026-12-23): the payment lifecycle routes below
+ * (initiate / read / recheck / verification history + the public
+ * provider-notification webhook) live on this same router — the freeze
+ * budget for the slice allows zero new route files. Payment actions
+ * are authenticated and payer-scoped; the webhook is signature-
+ * verified. Browser return never settles a payment: status comes
+ * only from server-side provider checks or verified notifications.
  */
 const router = Router();
 router.use(publicCatalogLimiter);
@@ -94,6 +110,153 @@ router.get(
       throw createError(404, 'GOVERNMENT_SERVICE_NOT_FOUND', 'Government service not found');
     }
     successResponse(res, detail);
+  }),
+);
+
+/* ------------------------------------------------------------------ */
+/* Slice 3 — payment lifecycle (authenticated, payer-scoped)           */
+/* ------------------------------------------------------------------ */
+
+function payerId(req: Request): number {
+  const id = req.user?.userId;
+  if (!id) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  return id;
+}
+
+function paymentIdParam(req: Request): number {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    throw createError(404, 'GOVERNMENT_PAYMENT_NOT_FOUND', 'Government payment not found');
+  }
+  return id;
+}
+
+const initiatePaymentSchema = z
+  .object({
+    serviceId: z.number().int().positive(),
+    amount: z
+      .string()
+      .trim()
+      .regex(/^\d+(\.\d{1,2})?$/, 'amount must be a decimal string')
+      .optional(),
+    currency: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, 'currency must be a 3-letter code')
+      .optional(),
+    payer: z
+      .object({
+        name: z.string().trim().min(1).max(200),
+        email: z.string().trim().email().max(254).optional(),
+        phone: z.string().trim().min(7).max(32).optional(),
+      })
+      .strict(),
+    customFields: z
+      .record(z.string(), z.string().trim().min(1).max(512))
+      .refine((value) => Object.keys(value).length <= 50, 'too many custom fields')
+      .optional(),
+    idempotencyKey: z.string().trim().min(8).max(128),
+  })
+  .strict();
+
+const paymentListQuerySchema = z
+  .object({
+    status: z.enum(['CREATED', 'PENDING', 'PAID', 'FAILED', 'EXPIRED']).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
+const verificationListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
+router.post(
+  '/payments/initiate',
+  authenticate,
+  governmentInitiateLimiter,
+  wrap(async (req, res) => {
+    const input = initiatePaymentSchema.parse(req.body);
+    const view = await lifecycle.initiateGovernmentPayment(payerId(req), {
+      serviceId: input.serviceId,
+      amount: input.amount ?? null,
+      currency: input.currency ?? null,
+      payer: { name: input.payer.name, email: input.payer.email ?? null, phone: input.payer.phone ?? null },
+      customFields: input.customFields ?? null,
+      idempotencyKey: input.idempotencyKey,
+    });
+    successResponse(res, view, view.replayed ? 200 : 201);
+  }),
+);
+
+router.get('/payments', authenticate, wrap(async (req, res) => {
+  const q = paymentListQuerySchema.parse(req.query);
+  const result = await lifecycle.listMyGovernmentPayments(payerId(req), {
+    status: q.status ?? null,
+    page: q.page,
+    limit: q.limit,
+  });
+  successResponse(res, result.items, 200, {
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      totalPages: Math.max(1, Math.ceil(result.total / result.limit)),
+    },
+  });
+}));
+
+router.get('/payments/:id', authenticate, wrap(async (req, res) => {
+  successResponse(res, await lifecycle.getGovernmentPayment(payerId(req), paymentIdParam(req)));
+}));
+
+// Server-side recheck — the only client-triggerable path to a status
+// change, and it re-fetches provider state instead of trusting the
+// browser's return parameters.
+router.post(
+  '/payments/:id/verify',
+  authenticate,
+  governmentVerifyLimiter,
+  wrap(async (req, res) => {
+    successResponse(res, await verification.recheckGovernmentPayment(payerId(req), paymentIdParam(req)));
+  }),
+);
+
+router.get('/payments/:id/verifications', authenticate, wrap(async (req, res) => {
+  const q = verificationListQuerySchema.parse(req.query);
+  const result = await verification.listGovernmentPaymentVerifications(payerId(req), paymentIdParam(req), {
+    page: q.page,
+    limit: q.limit,
+  });
+  successResponse(res, result.items, 200, {
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      totalPages: Math.max(1, Math.ceil(result.total / result.limit)),
+    },
+  });
+}));
+
+// Provider notifications — public, signature-verified, exact raw bytes
+// retained for the adapter's verify-before-parse check.
+router.post(
+  '/notifications/:provider',
+  governmentWebhookLimiter,
+  express.raw({ type: '*/*', limit: '1mb' }),
+  captureRawBody,
+  wrap(async (req, res) => {
+    const rawBody =
+      req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '');
+    const result = await notificationService.handleGovernmentNotification({
+      providerId: String(req.params.provider ?? ''),
+      rawBody,
+      headers: req.headers,
+    });
+    successResponse(res, result);
   }),
 );
 

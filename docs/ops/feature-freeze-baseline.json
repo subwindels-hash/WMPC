@@ -657,6 +657,36 @@
     },
     {
       "metric": "prismaModels",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): tenant payment lifecycle tables (GovernmentPaymentTransaction, GovernmentPaymentReference, GovernmentPaymentVerification, GovernmentPaymentNotification) with tenant_id + ENABLE/FORCE RLS.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): GovernmentPaymentStatus and GovernmentVerificationOutcome.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 3,
+      "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): paymentLifecycle (idempotent initiation + reads), paymentVerification (fail-closed evaluation + recheck) and paymentNotification (signature-first idempotent webhook handling) services.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 6,
+      "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): POST /api/v1/government-services/payments/initiate, GET /api/v1/government-services/payments, GET /api/v1/government-services/payments/{id}, POST /api/v1/government-services/payments/{id}/verify, GET /api/v1/government-services/payments/{id}/verifications, POST /api/v1/government-services/notifications/{provider} surfaced by the OpenAPI regeneration.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 6,
+      "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): the six payment-lifecycle operations behind the new paths (budget allowed 7; 6 landed).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaModels",
       "delta": 9,
       "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
       "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"

@@ -1,4 +1,4 @@
--- Backfill audit for 20261223000000_automotive_marketplace (SELECT-only).
+-- Backfill audit for 20261223110000_automotive_marketplace (SELECT-only).
 -- Brand-new tables with tenant_id NOT NULL, ENABLE + FORCE from birth; kept for
 -- coverage-invariant parity (tenantRlsBackfillAuditCoverage.test.ts).
 SELECT 'auto_configs' AS table_name, COUNT(*) AS null_tenant_rows

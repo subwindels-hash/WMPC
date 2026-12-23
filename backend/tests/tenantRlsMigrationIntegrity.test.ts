@@ -255,8 +255,10 @@ describe('tenant RLS migration integrity', () => {
     // vendor_payout_accounts and payout_account_change_verifications, each
     // with tenant_id + ENABLE + FORCE + tenant_isolation policy in
     // 20261218000000_secure_payout_account_changes.
-    // 875 -> 884 (2026-12-23): nine automotive marketplace tables.
-    // 884 -> 887: three parts and compatibility tables.
-    expect(tenantBoundTables.size).toBe(887);
+    // 875 -> 879 (2026-12-23): Government Services Slice 3 adds the four
+    // tenant payment lifecycle tables, each with tenant_id + ENABLE + FORCE
+    // + tenant_isolation policy in 20261223100000_government_payment_lifecycle.
+    // 879 -> 891: nine automotive and three parts and compatibility tables.
+    expect(tenantBoundTables.size).toBe(891);
   });
 });
