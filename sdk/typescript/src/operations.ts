@@ -6877,6 +6877,36 @@ export class WmpcOperations {
     return this.client.request('/api/v1/governance-repository/technology-radar', { method: 'POST', body });
   }
 
+  /** GET /api/v1/government-services/agencies · operationId: governmentCatalogue_get_agencies · public endpoint (no bearer token required) */
+  async governmentCatalogue_get_agencies(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/agencies', { method: 'GET' });
+  }
+
+  /** GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required) */
+  async governmentCatalogue_get_categories(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/categories', { method: 'GET' });
+  }
+
+  /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentProvider_get_readiness(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/provider/readiness', { method: 'GET' });
+  }
+
+  /** POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentProvider_post_sync(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/provider/sync', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required) */
+  async governmentCatalogue_get_services(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/services', { method: 'GET' });
+  }
+
+  /** GET /api/v1/government-services/services/{id} · operationId: governmentCatalogue_get_services_id · public endpoint (no bearer token required) */
+  async governmentCatalogue_get_services_id(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/services/{id}', { method: 'GET', pathParams: { id } });
+  }
+
   /** POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS) */
   async governmentEdition_createProcurement(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/government/procurement', { method: 'POST', body });

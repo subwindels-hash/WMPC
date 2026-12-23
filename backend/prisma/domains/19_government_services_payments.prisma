@@ -1,0 +1,168 @@
+// ============================================================
+// WMPC — Government Services & Payments — bounded context 19.
+//
+// Platform-global reference catalogue for government billers
+// (issue #225). Customers discover agencies/services here, see the
+// provider-defined fields each service requires, and — from Slice 3 —
+// generate payment references (RRR) against these records.
+//
+//   • government_agencies            federal / state / FCT / local agencies
+//   • government_services            payable services per agency
+//   • government_service_fields      provider-defined form fields per service
+//   • government_provider_configs    non-secret provider configuration
+//
+// Design rules encoded here, not only in code:
+//   • Catalogue tables are GLOBAL reference data (one catalogue for
+//     every tenant). They carry NO tenant_id and ship NO ROW LEVEL
+//     SECURITY statements, so the FORCE-RLS census ignores them
+//     (verifiedInventory.rlsTenantTables unchanged). Access is
+//     API-mediated: public reads; writes are Slice 5 admin RBAC.
+//     Tenant-owned payment tables arrive in Slice 3 WITH tenant_id
+//     + ENABLE + FORCE ROW LEVEL SECURITY and join the census then.
+//   • Availability is fail-closed and DERIVED (service code): a
+//     service is purchasable only when agency + service are
+//     AVAILABLE and the provider configuration for the active
+//     environment is active. Nothing may present an unverified
+//     service as available (directive §2/§5.3).
+//   • No secrets in rows. GovernmentProviderConfiguration holds
+//     identifiers and status only — API keys live in environment /
+//     secret management (§5.2), never in the database, logs,
+//     responses, or frontend code.
+//   • Provenance is mandatory: every catalogue row carries its
+//     source (SYNCED | ADMIN_MANAGED | DEV_FIXTURE), the provider's
+//     last reported status verbatim, and the last sync timestamp.
+//     Development fixtures are labelled as such and ship UNAVAILABLE.
+//
+// Slice 1 scope: catalogue read model only. Payment transactions,
+// references, verifications, notifications, receipts and
+// reconciliation are Slice 3–5 additions to this domain file.
+// ============================================================
+
+enum GovernmentLevel {
+  FEDERAL
+  STATE
+  FCT
+  LOCAL
+}
+
+enum GovProvider {
+  REMITA
+}
+
+enum GovEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum GovernmentServiceStatus {
+  AVAILABLE
+  UNAVAILABLE
+  DISABLED
+}
+
+model GovernmentAgency {
+  id              Int                     @id @default(autoincrement())
+  provider        GovProvider             @default(REMITA)
+  /// Provider's own agency/biller code (e.g. Remita billerId). Unique per provider.
+  provider_code   String
+  name            String
+  /// FEDERAL | STATE | FCT | LOCAL
+  level           GovernmentLevel
+  /// State code (e.g. "LAGOS") for STATE/LOCAL rows; null for FEDERAL/FCT.
+  state_code      String?
+  /// Local Government Area within state_code; LOCAL rows only.
+  lga_code        String?
+  status          GovernmentServiceStatus @default(UNAVAILABLE)
+  /// SYNCED | ADMIN_MANAGED | DEV_FIXTURE
+  source          String                  @default("ADMIN_MANAGED")
+  /// Last provider-reported availability string, verbatim.
+  provider_status String?
+  last_synced_at  DateTime?
+  created_at      DateTime                @default(now()) @map("created_at")
+  updated_at      DateTime                @updatedAt @map("updated_at")
+
+  services        GovernmentService[]
+
+  @@unique([provider, provider_code])
+  @@index([level])
+  @@index([state_code])
+  @@index([status])
+  @@map("government_agencies")
+}
+
+model GovernmentService {
+  id                    Int                     @id @default(autoincrement())
+  agency_id             Int                     @map("agency_id")
+  provider              GovProvider             @default(REMITA)
+  /// Provider's own service/biller code. Unique per provider.
+  provider_service_code String
+  name                  String
+  description           String?
+  /// Fixed government charge when provider/administrators publish one;
+  /// null means "amount as assessed" (confirmed at reference time).
+  amount                Decimal?                @db.Decimal(12, 2)
+  amount_label          String?
+  currency              String                  @default("NGN") @db.Char(3)
+  instructions          String?
+  processing_info       String?
+  status                GovernmentServiceStatus @default(UNAVAILABLE)
+  /// SYNCED | ADMIN_MANAGED | DEV_FIXTURE
+  source                String                  @default("ADMIN_MANAGED")
+  /// Last provider-reported availability string, verbatim.
+  provider_status       String?
+  last_synced_at        DateTime?
+  created_at            DateTime                @default(now()) @map("created_at")
+  updated_at            DateTime                @updatedAt @map("updated_at")
+
+  agency                GovernmentAgency        @relation(fields: [agency_id], references: [id], onDelete: Restrict)
+  fields                GovernmentServiceField[]
+
+  @@unique([provider, provider_service_code])
+  @@index([agency_id])
+  @@index([status])
+  @@map("government_services")
+}
+
+model GovernmentServiceField {
+  id         Int      @id @default(autoincrement())
+  service_id Int      @map("service_id")
+  /// Stable provider/admin field key (e.g. "payer_name", "tax_id").
+  field_key  String
+  label      String
+  /// TEXT | EMAIL | PHONE | NUMBER | DATE | SELECT — a rendering hint;
+  /// server-side validation remains authoritative (Slice 3).
+  field_type String   @default("TEXT")
+  required   Boolean  @default(false)
+  help_text  String?
+  /// SELECT options / validation constraints as supplied by the provider.
+  options    Json?
+  sort_order Int      @default(0) @map("sort_order")
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  service    GovernmentService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([service_id, field_key])
+  @@index([service_id])
+  @@map("government_service_fields")
+}
+
+model GovernmentProviderConfiguration {
+  id              Int            @id @default(autoincrement())
+  provider        GovProvider
+  environment     GovEnvironment @default(SANDBOX)
+  is_active       Boolean        @default(false) @map("is_active")
+  /// Non-secret merchant identifier (safe to show in admin). The API
+  /// key itself NEVER lives here — environment / secret manager only.
+  merchant_id     String?
+  service_type_id String?
+  callback_url    String?
+  /// NOT_CONFIGURED | SANDBOX_READY | ... provider account status text.
+  status          String         @default("NOT_CONFIGURED")
+  last_checked_at DateTime?
+  created_at      DateTime       @default(now()) @map("created_at")
+  updated_at      DateTime       @updatedAt @map("updated_at")
+
+  @@unique([provider, environment])
+  @@map("government_provider_configurations")
+}

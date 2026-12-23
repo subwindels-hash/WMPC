@@ -214,6 +214,7 @@ Animals & livestock\tAnimaux et bétail
 Buy now, pay later\tAchetez maintenant, payez plus tard
 Appointments & bookings\tRendez-vous et réservations
 All services\tTous les services
+Government services & payments\tServices gouvernementaux et paiements
 Private Security Hire\tLocation de sécurité privée
 Request security personnel\tDemander du personnel de sécurité
 My security hires\tMes recrutements de sécurité

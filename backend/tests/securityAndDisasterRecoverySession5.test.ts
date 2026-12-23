@@ -395,13 +395,14 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
       const drillEvidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, jsonFiles[0]), 'utf8'));
       expect(drillEvidence.passed).toBe(true);
       expect(drillEvidence.scope).toBe('full-catalog');
-      // 906 = every Prisma model's table (governance prismaModels pin) minus
+      // 910 = every Prisma model's table (governance prismaModels pin) minus
       // nothing; _prisma_migrations is not counted by the drill. Bumped from
       // 879 on 2026-12-16 for the licensing console, NG-services and email
-      // verification domains, and from 904 on 2026-12-21 for the two
-      // payout-account-change tables (governance pin is likewise 906).
-      expect(drillEvidence.tableCount).toBe(906);
-      expect(drillEvidence.verifiedTables).toBe(906);
+      // verification domains, from 904 on 2026-12-21 for the two
+      // payout-account-change tables, and from 906 on 2026-12-22 for the
+      // four Government Services catalogue tables (FF-2026-12-22-government-services).
+      expect(drillEvidence.tableCount).toBe(910);
+      expect(drillEvidence.verifiedTables).toBe(910);
       expect(drillEvidence.mismatchedTables).toBe(0);
 
       // Run post-restore business & financial invariants against the restored wmpc_drill database

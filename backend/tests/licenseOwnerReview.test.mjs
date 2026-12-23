@@ -22,9 +22,10 @@ it('reconciles the ticket without granting release or converting six waves into 
   expect(packet.operations.filter((row) => row.attributedWave === 'B')).toEqual([
     { operation: 'POST /api/v1/licensing/admin/licenses/{id}/payments', attributedWave: 'B' },
   ]);
-  // 188–197 were the ticket's E/F/G groups; 198–203 are the six
-  // post-freeze migrations, which fall to the unattributed G bucket.
-  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGGG']);
+  // 188–197 were the ticket's E/F/G groups; 198–204 are the seven
+  // post-freeze migrations, which fall to the unattributed G bucket
+  // (204th appended 2026-12-22: government services catalogue).
+  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGGGG']);
 });
 it('rejects double counting, missing operations, dropped migrations and changed ticket counts', () => {
   const copy = structuredClone(waves);

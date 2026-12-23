@@ -25,9 +25,16 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 904 -> 906 (2026-12-18): VendorPayoutAccount +
         // PayoutAccountChangeVerification (secure payout account changes;
         // drift re-pin 2026-12-21).
-        prismaModels: 906,
+        // 906 -> 910 (2026-12-22): Government Services & Payments Slice 1
+        // catalogue (GovernmentAgency, GovernmentService,
+        // GovernmentServiceField, GovernmentProviderConfiguration;
+        // FF-2026-12-22-government-services).
+        prismaModels: 910,
         // 114 + 1 (Google Ads, PR #188)
-        prismaEnums: 115,
+        // + 4 (2026-12-22, Government Services Slice 1: GovernmentLevel,
+        // GovProvider, GovEnvironment, GovernmentServiceStatus;
+        // FF-2026-12-22-government-services)
+        prismaEnums: 119,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
@@ -40,7 +47,12 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2097 -> 2101 (2026-12-21): OpenAPI regeneration surfaced four routes
         // already in the router tree (3 secure-payout + 1 gift-card
         // commercial-approval; drift re-pin 2026-12-21).
-        openApiPaths: 2101,
+        // 2101 -> 2105 (2026-12-22): Government Services & Payments Slice 1
+        // catalogue paths (categories, agencies, services, service detail;
+        // FF-2026-12-22-government-services).
+        // 2105 -> 2107 (2026-12-22): Slice 2 provider administration
+        // (provider/readiness, provider/sync; same ticket).
+        openApiPaths: 2107,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -50,7 +62,11 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 2 (Email verification operations: redeem + resend; FF-2026-12-11)
         // 2502 -> 2592 (2026-12-16): same drift re-pin as openApiPaths above.
         // 2592 -> 2596 (2026-12-21): the four surfaced paths above (drift re-pin).
-        openApiOperations: 2596,
+        // 2596 -> 2600 (2026-12-22): the four Slice 1 catalogue operations
+        // above (FF-2026-12-22-government-services).
+        // 2600 -> 2602 (2026-12-22): the two Slice 2 provider operations
+        // above (same ticket).
+        openApiOperations: 2602,
       }),
     );
   });
@@ -95,8 +111,13 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // 904 -> 906 (2026-12-18): secure payout account changes add
     // VendorPayoutAccount and PayoutAccountChangeVerification (drift re-pin
     // 2026-12-21 in approvedExceptions).
-    expect(surface.prismaModels).toBe(906);
-    expect(surface.prismaEnums).toBe(115);
+    // 906 -> 910 (2026-12-22): Government Services & Payments Slice 1 adds
+    // GovernmentAgency, GovernmentService, GovernmentServiceField and
+    // GovernmentProviderConfiguration (FF-2026-12-22-government-services).
+    expect(surface.prismaModels).toBe(910);
+    // 115 -> 119 (2026-12-22): GovernmentLevel, GovProvider, GovEnvironment,
+    // GovernmentServiceStatus (same ticket).
+    expect(surface.prismaEnums).toBe(119);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(348);

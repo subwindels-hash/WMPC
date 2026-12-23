@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:d87bfc97470c",
+  "serialNumber": "urn:uuid:86a24afd2fe2",
   "metadata": {
     "component": {
       "type": "application",
@@ -3737,8 +3737,8 @@
     {
       "type": "library",
       "name": "dom-serializer",
-      "version": "3.1.1",
-      "purl": "pkg:npm/dom-serializer@3.1.1",
+      "version": "3.2.0",
+      "purl": "pkg:npm/dom-serializer@3.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -3773,8 +3773,8 @@
     {
       "type": "library",
       "name": "domutils",
-      "version": "4.0.2",
-      "purl": "pkg:npm/domutils@4.0.2",
+      "version": "4.1.2",
+      "purl": "pkg:npm/domutils@4.1.2",
       "licenses": [
         {
           "license": "BSD-2-Clause"
@@ -3946,6 +3946,18 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "entities",
+      "version": "9.0.0",
+      "purl": "pkg:npm/entities@9.0.0",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
         }
       ],
       "group": "wmpc-backend"
@@ -10754,8 +10766,8 @@
     {
       "type": "library",
       "name": "axios",
-      "version": "1.20.0",
-      "purl": "pkg:npm/axios@1.20.0",
+      "version": "1.23.0",
+      "purl": "pkg:npm/axios@1.23.0",
       "licenses": [
         {
           "license": "MIT"
@@ -11164,18 +11176,6 @@
       "name": "css.escape",
       "version": "1.5.1",
       "purl": "pkg:npm/css.escape@1.5.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "cssesc",
-      "version": "3.0.0",
-      "purl": "pkg:npm/cssesc@3.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -11894,8 +11894,8 @@
     {
       "type": "library",
       "name": "es-toolkit",
-      "version": "1.50.0",
-      "purl": "pkg:npm/es-toolkit@1.50.0",
+      "version": "1.54.0",
+      "purl": "pkg:npm/es-toolkit@1.54.0",
       "licenses": [
         {
           "license": "MIT"
@@ -14354,8 +14354,8 @@
     {
       "type": "library",
       "name": "postcss-selector-parser",
-      "version": "6.1.5",
-      "purl": "pkg:npm/postcss-selector-parser@6.1.5",
+      "version": "6.1.6",
+      "purl": "pkg:npm/postcss-selector-parser@6.1.6",
       "licenses": [
         {
           "license": "MIT"
@@ -14404,18 +14404,6 @@
       "name": "prop-types",
       "version": "15.8.1",
       "purl": "pkg:npm/prop-types@15.8.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-frontend"
-    },
-    {
-      "type": "library",
-      "name": "proxy-from-env",
-      "version": "2.1.0",
-      "purl": "pkg:npm/proxy-from-env@2.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -20824,8 +20812,8 @@
     {
       "type": "library",
       "name": "axios",
-      "version": "1.20.0",
-      "purl": "pkg:npm/axios@1.20.0",
+      "version": "1.23.0",
+      "purl": "pkg:npm/axios@1.23.0",
       "licenses": [
         {
           "license": "MIT"
@@ -30901,18 +30889,6 @@
       "name": "prop-types",
       "version": "15.8.1",
       "purl": "pkg:npm/prop-types@15.8.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "proxy-from-env",
-      "version": "2.1.0",
-      "purl": "pkg:npm/proxy-from-env@2.1.0",
       "licenses": [
         {
           "license": "MIT"

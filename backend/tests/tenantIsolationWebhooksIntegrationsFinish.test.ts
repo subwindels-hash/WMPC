@@ -53,6 +53,14 @@ const PLATFORM_GLOBAL_TABLES = [
   // tenant_id (the audit trail is platform-scoped like platform_feature_audits).
   'global_logistics_agent_rates', 'global_logistics_agents',
   'global_logistics_audit', 'global_logistics_country_grants',
+  // Government Services & Payments catalogue (issue #225, Slice 1,
+  // 2026-12-22): one platform-wide reference catalogue of agencies,
+  // services, provider-defined fields and provider configuration, read by
+  // every tenant and owned by no tenant — global by design, like the
+  // logistics registry above. Tenant-owned payment tables arrive in
+  // Slice 3 WITH tenant_id and join the tenant-bound assertions instead.
+  'government_agencies', 'government_provider_configurations',
+  'government_service_fields', 'government_services',
 ];
 
 describe('webhooks/integrations + final unbound tables finish module', () => {

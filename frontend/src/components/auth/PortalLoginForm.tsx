@@ -156,6 +156,10 @@ export default function PortalLoginForm({
     }
 
     const userRole = (result.payload as any)?.user?.roleName as string | undefined;
+    if ((result.payload as any)?.user?.emailVerified === false) {
+      router.replace('/email-verification-required');
+      return;
+    }
     const requested = safeRedirect(new URLSearchParams(window.location.search).get('redirect'));
 
     // A visitor who signed in on the customer portal and asked to return to

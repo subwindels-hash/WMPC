@@ -59,37 +59,37 @@
       "metric": "prismaModels",
       "delta": 6,
       "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiPaths",
       "delta": 9,
       "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiOperations",
       "delta": 10,
       "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "frontendPages",
       "delta": 11,
       "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
@@ -190,7 +190,7 @@
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob — saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
+      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob \u2014 saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
       "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
     },
     {
@@ -244,14 +244,14 @@
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) — first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §4; migration 20261121000000_ai_agent_ecosystem)"
+      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) \u2014 first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a74; migration 20261121000000_ai_agent_ecosystem)"
     },
     {
       "metric": "backendServices",
       "delta": 1,
-      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts — goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §3)"
+      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts \u2014 goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a73)"
     },
     {
       "metric": "openApiPaths",
@@ -588,6 +588,72 @@
       "delta": 1,
       "reason": "Operation behind the gift-card commercial-approval path surfaced by the 2026-12-21 OpenAPI regeneration (PUT). Registered as drift re-pin 2026-12-21 (2592 + 3 + 1 = 2596 measured). Owner sign-off pending.",
       "ticket": "Drift re-pin 2026-12-21 (OpenAPI regeneration; measured by scripts/verify-feature-freeze.mjs)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): global catalogue tables GovernmentAgency, GovernmentService, GovernmentServiceField, GovernmentProviderConfiguration (prisma/domains/19_government_services_payments.prisma). Platform-global reference data \u2014 no tenant_id, no RLS; payment tables arrive in Slice 3 with tenant isolation.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): GovernmentLevel (FEDERAL/STATE/FCT/LOCAL), GovProvider (REMITA), GovEnvironment (SANDBOX/PRODUCTION), GovernmentServiceStatus (AVAILABLE/UNAVAILABLE/DISABLED).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): governmentCatalogue.service.ts \u2014 read-only catalogue (categories/agencies/services/detail) with fail-closed derived availability; no payment actions in this slice.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): governmentCatalogue.routes.ts mounted at /api/v1/government-services (public, rate-limited discovery endpoints).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): /services/government (directory with level/state/search filters) and /services/government/[id] (service detail with provider-defined fields); homepage Other Services tile links to the directory.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): public catalogue paths surfaced by the OpenAPI regeneration \u2014 GET /api/v1/government-services/categories, GET /api/v1/government-services/agencies, GET /api/v1/government-services/services, GET /api/v1/government-services/services/{id}.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 1 (2026-12-22, issue #225): the four GET operations behind the new catalogue paths (categories, agencies, services, service detail).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 3,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): provider-neutral contract (services/government/providerContract.ts), Remita sandbox adapter (services/government/remitaAdapter.ts) and catalogue sync service (services/government/catalogueSync.ts). Ticket planned 2 service files for this slice; the contract/adapter/sync separation is recorded in the ticket decision addendum. Sandbox-only, fail-closed without operator-supplied profile.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): governmentProvider.routes.ts (Super-Admin readiness + catalogue sync trigger), mounted at /api/v1/government-services/provider.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): GET /api/v1/government-services/provider/readiness and POST /api/v1/government-services/provider/sync surfaced by the OpenAPI regeneration.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 2 (2026-12-22, issue #225): the two provider-administration operations behind the new paths (readiness query, sync mutation).",
+      "ticket": "FF-2026-12-22-government-services"
     }
   ]
 }

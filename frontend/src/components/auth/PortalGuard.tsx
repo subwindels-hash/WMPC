@@ -26,18 +26,21 @@ export default function PortalGuard({ children, requiredRole, fallbackRoute }: P
       : [requiredRole];
   const primaryRole = Array.isArray(requiredRole) ? requiredRole[0] : requiredRole;
   const allowed = Boolean(user?.roleName && allowedRoles.includes(user.roleName));
+  const unverified = authenticated && user?.emailVerified === false;
 
   useEffect(() => {
     if (!hasInitialized || isLoading) return;
     if (!authenticated) {
       const portalSlug = primaryRole.toLowerCase().replaceAll('_', '-');
       router.replace(fallbackRoute || `/${portalSlug}/login`);
+    } else if (unverified) {
+      router.replace('/email-verification-required');
     } else if (!allowed && user) {
       router.replace(DASHBOARD_ROUTES[user.roleName] || '/dashboard');
     }
-  }, [hasInitialized, isLoading, authenticated, allowed, user, primaryRole, fallbackRoute, router]);
+  }, [hasInitialized, isLoading, authenticated, allowed, unverified, user, primaryRole, fallbackRoute, router]);
 
-  if (!hasInitialized || isLoading || !authenticated || !allowed) {
+  if (!hasInitialized || isLoading || !authenticated || !allowed || unverified) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50" aria-busy="true">
         <Loading size="lg" text={`Checking ${ROLE_LABELS[primaryRole] || primaryRole} access…`} />

@@ -11,6 +11,9 @@ import { authenticate } from '../src/middleware/auth.middleware.js';
 import { requireRoles } from '../src/middleware/rbac.middleware.js';
 import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { signAccessToken } from '../src/utils/token.js';
+import { createServer } from 'node:http';
+import { initSocketServer } from '../src/socket/index.js';
+import { io as clientIo } from 'socket.io-client';
 
 /**
  * Email verification + shared-token isolation on real PostgreSQL.
@@ -262,6 +265,121 @@ describeDb('email verification (real PostgreSQL)', () => {
     expect(rows).toHaveLength(2);
     expect(rows.find(row => row.id === verified.id)?.email).toBe(verified.email);
     expect(rows.find(row => row.id === held.id)?.email).toBe(held.email);
+  });
+
+  it('denies unverified and revoked sessions at the realtime handshake', async () => {
+    const user = await makeUser('socket-gate');
+    const details = await withTenantContext(superCtx, (tx) => tx.user.findUnique({
+      where: { id: user.id }, select: { role_id: true, auth_token_version: true, role: { select: { name: true } } },
+    }));
+    if (!details) throw new Error('User fixture missing');
+    const token = signAccessToken({
+      userId: user.id, email: user.email, roleId: details.role_id,
+      roleName: details.role.name, tokenVersion: details.auth_token_version,
+    });
+
+    const httpServer = createServer();
+    const io = initSocketServer(httpServer);
+    await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', () => resolve()));
+    const { port } = httpServer.address() as { port: number };
+    const attempt = (value: string) => new Promise<{ connected: boolean; message?: string }>((resolve) => {
+      const client = clientIo(`http://127.0.0.1:${port}`, { auth: { token: value }, transports: ['websocket'], reconnection: false });
+      client.once('connect', () => { client.disconnect(); resolve({ connected: true }); });
+      client.once('connect_error', (error) => { client.disconnect(); resolve({ connected: false, message: error.message }); });
+    });
+    try {
+      // Unverified address: the handshake is refused before any room join.
+      const unverified = await attempt(token);
+      expect(unverified.connected).toBe(false);
+      expect(unverified.message).toContain('Email verification required');
+
+      // Verified address: the same credential connects.
+      await withTenantContext(superCtx, (tx) =>
+        tx.user.update({ where: { id: user.id }, data: { email_verified: true } }));
+      await expect(attempt(token)).resolves.toMatchObject({ connected: true });
+
+      // Token-version bump (as verifyEmail performs): the stale credential
+      // is refused at handshake too — realtime is not a revocation bypass.
+      await withTenantContext(superCtx, (tx) =>
+        tx.user.update({ where: { id: user.id }, data: { auth_token_version: { increment: 1 } } }));
+      const revoked = await attempt(token);
+      expect(revoked.connected).toBe(false);
+      expect(revoked.message).toContain('Session revoked');
+    } finally {
+      io.close();
+      await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+    }
+  }, 30_000);
+
+  it('rejects a tampered token without burning the genuine link', async () => {
+    const user = await makeUser('verify-tampered');
+    const raw = randomBytes(32).toString('hex');
+    await seedToken(user.id, VERIFY, raw);
+    // One hex digit flipped: a forged/altered link must fail closed...
+    const tampered = `${raw.slice(0, -1)}${raw.endsWith('0') ? '1' : '0'}`;
+    await expect(auth.verifyEmail(tampered)).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_TOKEN' });
+    // ...and the attempt must not consume or retire the real link. The
+    // redemption also reports the account role for post-verification routing.
+    await expect(auth.verifyEmail(raw)).resolves.toMatchObject({ email: user.email, roleName: 'CUSTOMER' });
+  });
+
+  it('changeVerificationEmail proves the current password and rotates the pending address', async () => {
+    const user = await makeUser('change-email');
+    const raw = randomBytes(32).toString('hex');
+    await seedDigestToken(user.id, raw);
+
+    // Wrong current password: no rotation, the pending address is untouched.
+    await expect(auth.changeVerificationEmail(user.id, 'moved@example.test', 'Wrong-Password-1'))
+      .rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+
+    // An address owned by another account is refused at the service layer
+    // (the controller converts this to the generic anti-enumeration response).
+    const other = await makeUser('change-email-taken');
+    await expect(auth.changeVerificationEmail(user.id, other.email, 'Seed-Password-1'))
+      .rejects.toMatchObject({ code: 'EMAIL_EXISTS' });
+
+    const moved = `moved-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+    await auth.changeVerificationEmail(user.id, moved, 'Seed-Password-1');
+
+    const after = await withTenantContext(superCtx, (tx) =>
+      tx.user.findUnique({ where: { id: user.id }, select: { email: true, email_verified: true } }));
+    expect(after).toMatchObject({ email: moved, email_verified: false });
+
+    // The link issued for the old address is retired by the rotation...
+    await expect(auth.verifyEmail(raw)).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_TOKEN' });
+    // ...and exactly one live link exists for the new address.
+    expect(await liveTokens(user.id, VERIFY)).toHaveLength(1);
+  });
+
+  it('cleanup preserves linked records while anonymizing the login identity', async () => {
+    const user = await makeUser('cleanup-preserves');
+    // A pre-existing compliance/financial-style record keyed to the user FK:
+    // deletion must never cascade it away.
+    await withTenantContext(superCtx, (tx) => tx.auditLog.create({
+      data: {
+        user_id: user.id, role: 'USER', action_type: 'FINANCE_LEDGER_POSTED',
+        entity_type: 'user', entity_id: user.id, metadata: { amount: '100.00', currency: 'NGN' },
+      },
+    }));
+    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    await withTenantContext(superCtx, (tx) => tx.$executeRaw`UPDATE users SET created_at=${sixDaysAgo}, account_deletion_scheduled_at=${sixDaysAgo} WHERE id=${user.id}`);
+
+    await auth.cleanupExpiredUnverifiedAccounts(new Date());
+
+    // The user row itself survives (soft delete): direct identifiers are
+    // anonymized, the password is unusable, the status is DEACTIVATED.
+    const row = await withTenantContext(superCtx, (tx) => tx.user.findUnique({
+      where: { id: user.id },
+      select: { id: true, email: true, account_status: true, password_hash: true },
+    }));
+    expect(row).toMatchObject({ account_status: 'DEACTIVATED', email: `deleted-unverified-${user.id}@invalid.local` });
+    expect(row?.password_hash).not.toBe('Seed-Password-1');
+
+    // The linked record is retained byte-for-byte under the same FK identity.
+    const kept = await withTenantContext(superCtx, (tx) => tx.auditLog.findMany({
+      where: { user_id: user.id, action_type: 'FINANCE_LEDGER_POSTED' },
+    }));
+    expect(kept).toHaveLength(1);
   });
 });
 

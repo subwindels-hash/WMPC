@@ -812,9 +812,13 @@
     {
       "name": "20261218000000_secure_payout_account_changes",
       "sha256": "af993204b9acfcc41716da5bf8b1cc3a816a4bf48145a3b2833c222664631f1c"
+    },
+    {
+      "name": "20261222120000_government_services_catalogue",
+      "sha256": "8174d371709b6522a586e3f597b4f842ccb00935ef68e3350e96468e3bc99914"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "d76a0920489dccbaabfe1ffa4269e9885f37229eefdf5fd14fba4a9d6fe868b0",
-  "projection": "396fe01909837d4cc5520a76d4324fa015171e39ed666e3f26c3ee5f5d7427f5"
+  "schema": "f09cb2d26bd2fbd8e607d97e9566575a9f803b6f725a44752032f515a2e8363a",
+  "projection": "84bb7beaa8d98cd1910f00c02dd968238e03f9635b05819174579b562c588def"
 }

@@ -53,7 +53,11 @@ describe('every page of the site is classified', () => {
       // catalogue unchanged). The five: /email-verification-required,
       // /developer/licensing/v1, /software-licensing, /license/verify and
       // /software — all default-deny standard pages, none catalogue-worthy.
-      .toEqual({ total: 358, excluded: 169, standard: 155, catalogue: 34 });
+      // 2026-12-22: 358 -> 360 pages, standard 155 -> 157 (excluded and
+      // catalogue unchanged). Government Services & Payments Slice 1
+      // (FF-2026-12-22-government-services): /services/government and
+      // /services/government/[id] — public standard pages.
+      .toEqual({ total: 360, excluded: 169, standard: 157, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
     expect(reasons).toEqual({ staff: 78, console: 57, health: 18, credential: 14, identity: 2 });

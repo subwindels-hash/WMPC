@@ -41,6 +41,7 @@ const SERVICES = [
   { type: 'OTP', label: 'OTP', icon: '🔐' },
   { type: 'ESIM', label: 'eSIM', icon: '🌍' },
   { type: 'USAGE_MONITORING', label: 'Usage', icon: '📊' },
+  { type: 'GOVERNMENT_SERVICES', label: 'Government services', href: '/services/government', icon: '🏛️' },
 ] as const;
 
 export default function OtherServices() {
@@ -109,7 +110,7 @@ export default function OtherServices() {
         {SERVICES.map((service) => (
           <Link
             key={service.type}
-            href={`/services?type=${service.type}`}
+            href={'href' in service ? service.href : `/services?type=${service.type}`}
             aria-label={'name' in service ? service.name : undefined}
             title={'name' in service ? service.name : service.label}
             className="group flex w-[calc((100%_-_1.5rem)/4)] shrink-0 snap-start flex-col items-center sm:w-[calc((100%_-_2.5rem)/6)] lg:w-[calc((100%_-_3.5rem)/8)] xl:w-[calc((100%_-_4.5rem)/10)] justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"

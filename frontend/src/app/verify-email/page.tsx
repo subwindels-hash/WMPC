@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Alert from '@/components/ui/Alert';
+import { DASHBOARD_ROUTES } from '@/lib/constants';
 
 /**
  * Landing page for the confirmation link sent by `issueEmailVerification`.
@@ -26,6 +27,7 @@ function VerifyEmailStatus() {
   const token = searchParams.get('token') || '';
   const [state, setState] = useState<'working' | 'done' | 'error'>('working');
   const [email, setEmail] = useState('');
+  const [roleName, setRoleName] = useState('');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -40,6 +42,7 @@ function VerifyEmailStatus() {
       .then((res) => {
         if (cancelled) return;
         setEmail(res?.data?.data?.email || '');
+        setRoleName(res?.data?.data?.roleName || '');
         setState('done');
       })
       .catch((err: any) => {
@@ -62,7 +65,8 @@ function VerifyEmailStatus() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Confirm your email</h1>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-800">WMPC account security</p>
+          <h1 className="mt-2 text-2xl font-bold text-gray-900">Confirm your email</h1>
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
@@ -77,8 +81,11 @@ function VerifyEmailStatus() {
               <Alert variant="success">
                 {email ? `${email} is confirmed.` : 'Your email address is confirmed.'}
               </Alert>
-              <a href="/login" className="block text-center text-sm text-primary-600 hover:text-primary-700">
-                Continue to sign in
+              <a
+                href={roleName ? (DASHBOARD_ROUTES[roleName] || '/dashboard') : '/login'}
+                className="block text-center text-sm text-primary-600 hover:text-primary-700"
+              >
+                {roleName ? 'Continue to your dashboard' : 'Continue to sign in'}
               </a>
             </div>
           ) : null}

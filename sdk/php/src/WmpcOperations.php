@@ -8253,6 +8253,42 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/governance-repository/technology-radar', body: $body);
     }
 
+    /** GET /api/v1/government-services/agencies · operationId: governmentCatalogue_get_agencies · public endpoint (no bearer token required) */
+    public function governmentCatalogue_get_agencies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/agencies');
+    }
+
+    /** GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required) */
+    public function governmentCatalogue_get_categories(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/categories');
+    }
+
+    /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentProvider_get_readiness(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/provider/readiness');
+    }
+
+    /** POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function governmentProvider_post_sync(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/government-services/provider/sync', body: $body);
+    }
+
+    /** GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required) */
+    public function governmentCatalogue_get_services(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/services');
+    }
+
+    /** GET /api/v1/government-services/services/{id} · operationId: governmentCatalogue_get_services_id · public endpoint (no bearer token required) */
+    public function governmentCatalogue_get_services_id(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/government-services/services/{id}', ['id' => $id]);
+    }
+
     /** POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS) */
     public function governmentEdition_createProcurement(array $body): mixed
     {

@@ -22,12 +22,17 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
   const [showTimeoutHelp, setShowTimeoutHelp] = useState(false);
   const authenticated = isAuthenticated && Boolean(user);
   const allowed = Boolean(!allowedRoles || (user && allowedRoles.includes(user.roleName)));
+  // DB-authoritative verification state (login payload / profile fetch): an
+  // unverified session is sent to the verification page and dashboard
+  // children (and their effects) are never mounted.
+  const unverified = authenticated && user?.emailVerified === false;
 
   useEffect(() => {
     if (!hasInitialized || isLoading) return;
     if (!authenticated) router.replace(redirectTo);
+    else if (unverified) router.replace('/email-verification-required');
     else if (!allowed) router.replace('/access-denied');
-  }, [hasInitialized, isLoading, authenticated, allowed, redirectTo, router]);
+  }, [hasInitialized, isLoading, authenticated, allowed, unverified, redirectTo, router]);
 
   // Show helper if auth check takes unusually long (backend down, slow network)
   useEffect(() => {
@@ -38,7 +43,7 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
 
   // Do not mount children (or start their effects) until both session and
   // role have been verified. AuthSession restores the session once globally.
-  if (!hasInitialized || isLoading || !authenticated || !allowed) {
+  if (!hasInitialized || isLoading || !authenticated || !allowed || unverified) {
     // If we have resolved that user is not authenticated, show redirecting state
     // with a fallback link in case router.replace is blocked or slow.
     if (hasInitialized && !isLoading && !authenticated) {
@@ -51,6 +56,17 @@ export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/
               Go to sign in
             </Link>
           </p>
+        </div>
+      );
+    }
+    if (hasInitialized && !isLoading && unverified) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
+          <Loading size="lg" text="Verify your email to continue…" />
+          <p className="mt-4 text-sm text-slate-500">Redirecting to email verification…</p>
+          <Link href="/email-verification-required" className="mt-2 font-semibold text-primary-700 hover:underline">
+            Verify your email address
+          </Link>
         </div>
       );
     }

@@ -8258,6 +8258,42 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/governance-repository/technology-radar", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/government-services/agencies · operationId: governmentCatalogue_get_agencies · public endpoint (no bearer token required) */
+    public Object governmentCatalogue_get_agencies()
+    {
+        return client.request("GET", "/api/v1/government-services/agencies", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required) */
+    public Object governmentCatalogue_get_categories()
+    {
+        return client.request("GET", "/api/v1/government-services/categories", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentProvider_get_readiness()
+    {
+        return client.request("GET", "/api/v1/government-services/provider/readiness", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/government-services/provider/sync · operationId: governmentProvider_post_sync · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentProvider_post_sync(String body)
+    {
+        return client.request("POST", "/api/v1/government-services/provider/sync", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/government-services/services · operationId: governmentCatalogue_get_services · public endpoint (no bearer token required) */
+    public Object governmentCatalogue_get_services()
+    {
+        return client.request("GET", "/api/v1/government-services/services", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/services/{id} · operationId: governmentCatalogue_get_services_id · public endpoint (no bearer token required) */
+    public Object governmentCatalogue_get_services_id(String id)
+    {
+        return client.request("GET", "/api/v1/government-services/services/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** POST /api/v1/government/procurement · operationId: governmentEdition_createProcurement · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object governmentEdition_createProcurement(String body)
     {

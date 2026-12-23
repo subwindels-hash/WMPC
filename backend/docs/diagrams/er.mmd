@@ -873,6 +873,10 @@ erDiagram
     VISITORACTIVITY ||--|| VISITORSESSION : "session"
     VISITORLOCATION ||--|| VISITORSESSION : "session"
     VISITORPAGEVIEW ||--|| VISITORSESSION : "session"
+    GOVERNMENTAGENCY ||--o{ GOVERNMENTSERVICE : "services"
+    GOVERNMENTSERVICE ||--|| GOVERNMENTAGENCY : "agency"
+    GOVERNMENTSERVICE ||--o{ GOVERNMENTSERVICEFIELD : "fields"
+    GOVERNMENTSERVICEFIELD ||--|| GOVERNMENTSERVICE : "service"
     ROLE {
         Int id
         RoleName name
@@ -13177,6 +13181,66 @@ erDiagram
         Json results
         Json options
         String error
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTAGENCY {
+        Int id
+        GovProvider provider
+        String provider_code
+        String name
+        GovernmentLevel level
+        String state_code
+        String lga_code
+        GovernmentServiceStatus status
+        String source
+        String provider_status
+        DateTime last_synced_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTSERVICE {
+        Int id
+        Int agency_id
+        GovProvider provider
+        String provider_service_code
+        String name
+        String description
+        Decimal amount
+        String amount_label
+        String currency
+        String instructions
+        String processing_info
+        GovernmentServiceStatus status
+        String source
+        String provider_status
+        DateTime last_synced_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTSERVICEFIELD {
+        Int id
+        Int service_id
+        String field_key
+        String label
+        String field_type
+        Boolean required
+        String help_text
+        Json options
+        Int sort_order
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOVERNMENTPROVIDERCONFIGURATION {
+        Int id
+        GovProvider provider
+        GovEnvironment environment
+        Boolean is_active
+        String merchant_id
+        String service_type_id
+        String callback_url
+        String status
+        DateTime last_checked_at
         DateTime created_at
         DateTime updated_at
     }
