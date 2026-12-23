@@ -11,7 +11,10 @@ export default function Compatibility({ productId }: { productId: number }) {
   const [data, setData] = useState<Data | null>(null);
   useEffect(() => {
     if (!Number.isInteger(productId)) return;
-    api.get(`/mobility/products/${productId}`).then((res) => setData(res.data?.data ?? null)).catch(() => setData(null));
+    api.get(`/mobility/products/${productId}`)
+      // Ignore anything that is not a parts record: this panel must never take the product page down.
+      .then((res) => setData(Array.isArray(res.data?.data?.fitments) ? res.data.data : null))
+      .catch(() => setData(null));
   }, [productId]);
   if (!data) return null;
   return (

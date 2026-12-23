@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import express from 'express';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { describeDb } from './dbGate.js';
+import { beforeAllDb, describeDb } from './dbGate.js';
 
 // Notifications have their own suite; here we only assert who gets told.
 const told = vi.hoisted(() => [] as Array<{ userId: number; title: string }>);
@@ -67,7 +67,13 @@ async function publishedVehicle() {
 }
 
 describeDb('automotive marketplace end to end', () => {
+  // Standard roles come from the shared fixtures, which insert them with fixed ids.
+  beforeAllDb(() => {});
   beforeAll(async () => {
+    // CI runs on an empty migrated database: create the rows this suite relies on.
+    await db(async (tx) => {
+      await tx.tenant.upsert({ where: { slug: 'wmpc' }, update: {}, create: { slug: 'wmpc', name: 'WMPC' } });
+    });
     tenantId = await defaultTenantId();
     const app = express();
     app.use(express.json());

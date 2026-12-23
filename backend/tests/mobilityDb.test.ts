@@ -4,17 +4,17 @@
  * settlement and delivery. Requests go through the mounted HTTP API. Needs a disposable migrated database:
  *   WMPC_RUN_DB_TESTS=1 npx vitest run tests/mobilityDb
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { beforeAllDb, describeDb, tenantPrisma, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { runWithTenantContext } from '../src/config/database.js';
+import { signAccessToken } from '../src/utils/token.js';
 import { seedMarketplaceCategories } from '../prisma/marketplace-categories.js';
 
-const enabled = process.env.WMPC_RUN_DB_TESTS === '1';
-
-describe.skipIf(!enabled)('mobility parts on a real database', () => {
-  const prisma = new PrismaClient(prismaClientOptions());
+// Builds its own tenant, roles, users and wallets: CI's database is migrated but not seeded.
+describeDb('mobility parts on a real database', () => {
+  const prisma = tenantPrisma();
   const tag = Date.now().toString(36);
   let vendor: number, buyer: number, admin: number;
   let server: Server;
@@ -22,12 +22,23 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
   const tokens: Record<string, string> = {};
   let mobility: typeof import('../src/services/mobility.service.js');
   let category: (slug: string) => Promise<number>;
+  /** For direct service calls, which in production run inside a request context. */
+  const asStaff = <T>(fn: () => Promise<T>) => runWithTenantContext(TEST_SUPER_CONTEXT, fn) as Promise<T>;
 
+  // Standard roles come from the shared fixtures, which insert them with fixed ids.
+  beforeAllDb(() => {});
   beforeAll(async () => {
-    const tenant = await prisma.tenant.findUniqueOrThrow({ where: { slug: 'wmpc' } });
+    const tenant = await prisma.tenant.upsert({ where: { slug: 'wmpc' }, update: {}, create: { slug: 'wmpc', name: 'WMPC' } });
     await seedMarketplaceCategories(prisma, tenant.id);
-    const user = async (email: string) => (await prisma.user.findUniqueOrThrow({ where: { email } })).id;
-    [vendor, buyer, admin] = await Promise.all(['vendor@windels.com', 'customer@windels.com', 'superadmin@windels.com'].map(user));
+    const user = async (who: string, roleName: string) => {
+      const role = await prisma.role.findUniqueOrThrow({ where: { name: roleName } });
+      const u = await prisma.user.create({ data: { email: `${who}-${tag}@example.test`, first_name: 'Mobility', last_name: who, password_hash: 'x', role_id: role.id, tenant_id: tenant.id, email_verified: true } });
+      tokens[who] = signAccessToken({ userId: u.id, email: u.email, roleId: role.id, roleName, tokenVersion: 0 });
+      return u.id;
+    };
+    vendor = await user('vendor', 'VENDOR');
+    buyer = await user('buyer', 'CUSTOMER');
+    admin = await user('admin', 'SUPER_ADMIN');
     mobility = await import('../src/services/mobility.service.js');
     const app = express();
     app.use(express.json());
@@ -37,16 +48,12 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
     app.use((await import('../src/middleware/errorHandler.js')).globalErrorHandler);
     server = app.listen(0);
     url = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
-    for (const [who, email, password] of [['vendor', 'vendor@windels.com', 'Vendor@2024'], ['buyer', 'customer@windels.com', 'Customer@2024'], ['admin', 'superadmin@windels.com', 'SuperAdmin@2024']]) {
-      const res = await fetch(`${url}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-tenant-id': 'wmpc' }, body: JSON.stringify({ email, password }) });
-      tokens[who!] = ((await res.json()) as { data: { accessToken: string } }).data.accessToken;
-    }
     category = async (slug) => (await prisma.productCategory.findUniqueOrThrow({ where: { slug } })).id;
-    await prisma.wallet.upsert({ where: { user_id: buyer }, update: { balance: 5_000_000, is_frozen: false }, create: { user_id: buyer, balance: 5_000_000, tenant_id: tenant.id } });
-    // Escrow release needs a vendor wallet; the base seed does not create one.
-    await prisma.wallet.upsert({ where: { user_id: vendor }, update: {}, create: { user_id: vendor, tenant_id: tenant.id } });
+    await prisma.wallet.create({ data: { user_id: buyer, balance: 5_000_000, tenant_id: tenant.id } });
+    // Escrow release needs a vendor wallet.
+    await prisma.wallet.create({ data: { user_id: vendor, tenant_id: tenant.id } });
   }, 120_000);
-  afterAll(async () => { server?.close(); await prisma.$disconnect(); });
+  afterAll(() => { server?.close(); });
 
   const api = async (who: string, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
     const res = await fetch(url + path, {
@@ -70,9 +77,9 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
 
   it('lists, reviews, finds by compatibility and sells through the existing order engine', async () => {
     const input = await pads();
-    const { productId, status } = await mobility.saveListing(vendor, input);
+    const { productId, status } = await asStaff(() => mobility.saveListing(vendor, input));
     expect(status).toBe('PENDING_REVIEW');
-    expect((await mobility.search({ make: 'Toyota', q: tag })).total).toBe(0);
+    expect((await asStaff(() => mobility.search({ make: 'Toyota', q: tag }))).total).toBe(0);
     // A vendor cannot publish around the review.
     await api('vendor', 'POST', `/vendor-products/${productId}/publish`, { action: 'publish_now' });
     await api('vendor', 'PUT', `/products/${productId}`, { status: 'ACTIVE' });
@@ -80,14 +87,14 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
     expect((await api('buyer', 'POST', `/admin/mobility/listings/${productId}/review`, { approve: true })).status).toBe(403);
     expect((await api('admin', 'POST', `/admin/mobility/listings/${productId}/review`, { approve: true })).status).toBe(200);
 
-    const find = async (extra: Record<string, unknown>) => (await mobility.search({ q: tag, ...extra })).items.map((i) => i.id);
+    const find = async (extra: Record<string, unknown>) => (await asStaff(() => mobility.search({ q: tag, ...extra }))).items.map((i) => i.id);
     expect(await find({ kind: 'AUTOMOTIVE', make: 'toyota', model: 'camry', year: 2020 })).toEqual([productId]);
     expect(await find({ make: 'Toyota', year: 2015 })).toEqual([]);
     expect(await find({ make: 'Honda' })).toEqual([]);
     expect(await find({ kind: 'BICYCLE' })).toEqual([]);
     expect(await find({ partNumber: `04465 ${tag.toUpperCase()}` })).toEqual([productId]);
     expect(await find({ condition: 'NEW', minPrice: 20_000, maxPrice: 30_000 })).toEqual([productId]);
-    expect((await mobility.compatibility(productId))?.fitments).toHaveLength(1);
+    expect((await asStaff(() => mobility.compatibility(productId)))?.fitments).toHaveLength(1);
 
     const placed = await api('buyer', 'POST', '/orders', {
       vendorId: vendor, items: [{ productId, quantity: 2, productName: 'Brake pads', unitPrice: 1 }], paymentMethod: 'WALLET', shippingAddress: address,
@@ -100,7 +107,7 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
     expect((await prisma.escrowLedger.findUniqueOrThrow({ where: { order_id: id } })).status).toBe('HELD');
     expect(await prisma.walletLedger.count({ where: { related_entity: 'order', related_entity_id: id, type: 'DEBIT' } })).toBe(1);
     const { ensureSettlementForPaidOrder } = await import('../src/services/vendorPayout.service.js');
-    await expect.poll(async () => (await ensureSettlementForPaidOrder(id)).settlementId, { timeout: 20_000 }).not.toBeNull();
+    await expect.poll(async () => (await asStaff(() => ensureSettlementForPaidOrder(id))).settlementId, { timeout: 20_000 }).not.toBeNull();
 
     for (const status of ['PROCESSING', 'SHIPPED']) {
       const moved = await api('vendor', 'PUT', `/orders/${id}/status`, { status });
@@ -116,8 +123,8 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
       name: `Flat ${tag}`, destinationState: `Mob-${tag}`, method: 'HOME_DELIVERY', serviceLevel: 'STANDARD', basis: 'FLAT', baseAmount: 2_500,
     });
     expect(rule.status, JSON.stringify(rule.json)).toBeLessThan(300);
-    const { productId } = await mobility.saveListing(vendor, { ...(await pads()), name: `Shipped pads ${tag}`, sku: `SHIP-${tag}` });
-    await mobility.reviewListing(admin, productId, true);
+    const { productId } = await asStaff(async () => mobility.saveListing(vendor, { ...(await pads()), name: `Shipped pads ${tag}`, sku: `SHIP-${tag}` }));
+    await asStaff(() => mobility.reviewListing(admin, productId, true));
     const quote = await api('buyer', 'POST', '/delivery/quotes', {
       vendorId: vendor, address: { line1: address.address, city: address.city, state: `Mob-${tag}`, country: 'NG' },
       items: [{ productId, quantity: 1 }], method: 'HOME_DELIVERY', serviceLevel: 'STANDARD',
@@ -169,33 +176,33 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
   }, 120_000);
 
   it('lists a bicycle and a motorcycle part and finds them', async () => {
-    const bike = await mobility.saveListing(vendor, {
+    const bike = await asStaff(async () => mobility.saveListing(vendor, {
       ...base(), listingType: 'BICYCLE', categoryId: await category('bicycles--mountain-bikes'), name: `Trail bike ${tag}`,
       brand: 'Trek', model: 'Marlin 5', sku: `BIKE-${tag}`, fitments: [{ bicycleType: 'Mountain', frameSize: 'M', wheelSize: '29' }],
-    });
-    const chain = await mobility.saveListing(vendor, {
+    }));
+    const chain = await asStaff(async () => mobility.saveListing(vendor, {
       ...base(), listingType: 'MOTORCYCLE_PART', categoryId: await category('motorcycle-parts--chains-sprockets'), name: `Chain kit ${tag}`,
       brand: 'DID', sku: `CHAIN-${tag}`, fitments: [{ make: 'Bajaj', model: 'Boxer', engineCc: 100, partNumber: 'DID-428' }],
-    });
-    for (const id of [bike.productId, chain.productId]) await mobility.reviewListing(admin, id, true);
-    expect((await mobility.search({ q: tag, kind: 'BICYCLE', make: 'trek' })).items.map((i) => i.id)).toEqual([bike.productId]);
-    expect((await mobility.search({ q: tag, wheelSize: '29' })).items.map((i) => i.id)).toEqual([bike.productId]);
-    expect((await mobility.search({ q: tag, make: 'Bajaj', cc: 100 })).items.map((i) => i.id)).toEqual([chain.productId]);
-    expect((await mobility.search({ q: tag, make: 'Bajaj', cc: 150 })).total).toBe(0);
+    }));
+    for (const id of [bike.productId, chain.productId]) await asStaff(() => mobility.reviewListing(admin, id, true));
+    expect((await asStaff(() => mobility.search({ q: tag, kind: 'BICYCLE', make: 'trek' }))).items.map((i) => i.id)).toEqual([bike.productId]);
+    expect((await asStaff(() => mobility.search({ q: tag, wheelSize: '29' }))).items.map((i) => i.id)).toEqual([bike.productId]);
+    expect((await asStaff(() => mobility.search({ q: tag, make: 'Bajaj', cc: 100 }))).items.map((i) => i.id)).toEqual([chain.productId]);
+    expect((await asStaff(() => mobility.search({ q: tag, make: 'Bajaj', cc: 150 }))).total).toBe(0);
   }, 120_000);
 
   it('enforces category, brand and collection-only rules', async () => {
     const input = { ...(await pads()), name: `Pickup pads ${tag}`, sku: `PICK-${tag}`, shippingAvailable: false };
-    await expect(mobility.saveListing(vendor, { ...input, listingType: 'BICYCLE_PART' })).rejects.toMatchObject({ code: 'TYPE_CATEGORY_MISMATCH' });
-    await expect(mobility.saveListing(vendor, { ...input, fitments: [] })).rejects.toMatchObject({ code: 'FITMENT_REQUIRED' });
-    await expect(mobility.saveListing(vendor, { ...input, categoryId: await category('automotive-vehicles--luxury-cars') })).rejects.toMatchObject({ code: 'VEHICLE_CATEGORY' });
+    await expect(asStaff(() => mobility.saveListing(vendor, { ...input, listingType: 'BICYCLE_PART' }))).rejects.toMatchObject({ code: 'TYPE_CATEGORY_MISMATCH' });
+    await expect(asStaff(() => mobility.saveListing(vendor, { ...input, fitments: [] }))).rejects.toMatchObject({ code: 'FITMENT_REQUIRED' });
+    await expect(asStaff(async () => mobility.saveListing(vendor, { ...input, categoryId: await category('automotive-vehicles--luxury-cars') }))).rejects.toMatchObject({ code: 'VEHICLE_CATEGORY' });
 
-    const brand = await mobility.addCatalog({ kind: 'AUTOMOTIVE', make: `Make${tag}` });
-    await mobility.setCatalogActive(brand.id, false);
-    await expect(mobility.saveListing(vendor, { ...input, fitments: [{ make: `Make${tag}` }] })).rejects.toMatchObject({ code: 'BRAND_DISABLED' });
+    const brand = await asStaff(() => mobility.addCatalog({ kind: 'AUTOMOTIVE', make: `Make${tag}` }));
+    await asStaff(() => mobility.setCatalogActive(brand.id, false));
+    await expect(asStaff(() => mobility.saveListing(vendor, { ...input, fitments: [{ make: `Make${tag}` }] }))).rejects.toMatchObject({ code: 'BRAND_DISABLED' });
 
-    const { productId } = await mobility.saveListing(vendor, input);
-    await mobility.reviewListing(admin, productId, true);
+    const { productId } = await asStaff(() => mobility.saveListing(vendor, input));
+    await asStaff(() => mobility.reviewListing(admin, productId, true));
     const buy = () => api('buyer', 'POST', '/orders', {
       vendorId: vendor, items: [{ productId, quantity: 1, productName: 'Brake pads', unitPrice: 1 }], paymentMethod: 'WALLET', shippingAddress: address, deliveryMethod: 'HOME_DELIVERY',
     });
@@ -204,16 +211,16 @@ describe.skipIf(!enabled)('mobility parts on a real database', () => {
     const id = await category('automotive-parts--brake-systems');
     await prisma.productCategory.update({ where: { id }, data: { is_active: false } });
     try {
-      expect((await mobility.search({ q: tag, make: 'Toyota' })).total).toBe(0);
+      expect((await asStaff(() => mobility.search({ q: tag, make: 'Toyota' }))).total).toBe(0);
       expect((await buy()).code).toBe('CATEGORY_DISABLED');
-      await expect(mobility.saveListing(vendor, input)).rejects.toMatchObject({ code: 'CATEGORY_DISABLED' });
+      await expect(asStaff(() => mobility.saveListing(vendor, input))).rejects.toMatchObject({ code: 'CATEGORY_DISABLED' });
     } finally {
       await prisma.productCategory.update({ where: { id }, data: { is_active: true } });
     }
 
-    expect(await mobility.setCommission(id, 7.5)).toEqual({ categories: 1, rate: 7.5 });
+    expect(await asStaff(() => mobility.setCommission(id, 7.5))).toEqual({ categories: 1, rate: 7.5 });
     const { resolveCommissionRate } = await import('../src/services/commission.service.js');
     // A vendor-specific rate would win, so use an account without one.
-    expect((await resolveCommissionRate({ vendorId: admin, categoryId: id, orderAmount: 1000 })).amount).toBe(75);
+    expect((await asStaff(() => resolveCommissionRate({ vendorId: admin, categoryId: id, orderAmount: 1000 }))).amount).toBe(75);
   }, 120_000);
 });
