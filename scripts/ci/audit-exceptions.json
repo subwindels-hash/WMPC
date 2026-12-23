@@ -35,6 +35,18 @@
       "workspaces": [
         "frontend"
       ]
+    },
+    {
+      "package": "domutils",
+      "advisory": "GHSA-67qx-9g9r-35qr",
+      "severity": "high",
+      "reason": "Advisory published after 2026-12-22 (found by the dependency audit during PR #226 CI run 51211402467). Same exposure as the GHSA-42h4-gpjh-8xhf entry above: no patched 3.x exists \u2014 latest 3.2.2 is installed and in the <=4.0.2 range; the fix landed in the 4.1.x line already used by the backend. Frontend exposure is build-time only: critters (Next.js production CSS inlining) -> htmlparser2@8 -> domutils@3.2.2 parses first-party CSS/HTML during `next build`; it is never shipped to browsers or executed by the production server. Forcing domutils@4 under htmlparser2@8 risks API breakage in Next's pinned critters chain.",
+      "remediation": "Upgrade when Next.js/critters moves to an htmlparser2 release that accepts domutils ^4 (or when a patched 3.x ships); re-review at or before expiry, alongside GHSA-42h4-gpjh-8xhf.",
+      "owner": "Frontend / Platform engineering",
+      "until": "2027-03-31",
+      "workspaces": [
+        "frontend"
+      ]
     }
   ]
 }

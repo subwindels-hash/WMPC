@@ -11062,7 +11062,7 @@
       "title": "Verify Email",
       "pageTitle": "Verify Email",
       "description": "Verify Email workspace and resources on Windels Marketplace Community.",
-      "content": "Verify Email workspace and resources on Windels Marketplace Community. Confirming your address…",
+      "content": "Verify Email workspace and resources on Windels Marketplace Community. WMPC account security Confirming your address…",
       "pageType": "landing",
       "group": "Marketplace",
       "badge": null,
@@ -23668,29 +23668,6 @@
         "Site Directory (Marketplace)"
       ],
       "linkType": "directory",
-      "navigationPath": null,
-      "visibility": "PUBLIC",
-      "allowedRoles": [
-        "PUBLIC",
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": false
-    },
-    {
-      "title": "Continue to sign in",
-      "url": "/login",
-      "destinationPath": "/login",
-      "destinationTitle": "Sign in",
-      "sourcePage": "/verify-email",
-      "sourcePages": [
-        "/verify-email"
-      ],
-      "linkType": "contextual",
       "navigationPath": null,
       "visibility": "PUBLIC",
       "allowedRoles": [
