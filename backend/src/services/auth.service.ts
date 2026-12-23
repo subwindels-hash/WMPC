@@ -90,7 +90,7 @@ export async function resolveRegistrationTenantId(): Promise<number> {
 }
 
 export async function register(input: RegisterInput) {
-  if (!env.EMAIL_FROM) {
+  if (!env.EMAIL_FROM || !env.SMTP_HOST) {
     throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Account registration is temporarily unavailable because verification email delivery is not configured');
   }
   // Module 12 — the email-uniqueness check is a PLATFORM-level identity

@@ -67,7 +67,7 @@ This is the shortest list, and the one that matters most.
 
 | # | Module | What is missing |
 |---|---|---|
-| B1 | **Email verification for password sign-ups** | ✅ **CLOSED in code 2026-12-11 — blocked only on SMTP + freeze sign-off** — `issueEmailVerification` + `verifyEmail` implemented and proven end to end against the running API. Token storage reuses `password_reset_tokens` (new `purpose` column), so `freeze:check` is unchanged. **Still open:** no HTTP route, no `/verify-email` page (both raise the frozen ceiling → need an owner `approvedExceptions` entry), and no SMTP provider (A9). Registration still writes `email_verified: true` because the opt-in flag defaults off |
+| B1 | **Email verification for password sign-ups** | ✅ **CLOSED 2026-12-11; mandatory completion 2026-12-23 — blocked only on operator SMTP credentials (A9)** — `issueEmailVerification` + `verifyEmail` implemented and proven end to end against the running API. Token storage reuses `password_reset_tokens` (new `purpose` column), so `freeze:check` is unchanged. **Current state (2026-12-23, PR #226):** HTTP routes and the `/verify-email` page exist (freeze exception FF-2026-12-11); verification is unconditional (the opt-in flag is retired) for password, admin-created, cashier and unverified-claim OAuth accounts; DB-authoritative middleware + realtime handshake deny unverified sessions; daily cleanup soft-deletes accounts unverified after five days (audit-logged, records preserved). The nodemailer SMTP transport is implemented (`backend/src/utils/email.ts`) — the only remaining item is operator-provisioned SMTP credentials/`EMAIL_FROM` in the deployment environment (A9), with provisioning fail-closed (503) until set |
 | B2 | **Barcode / Label Studio templates** | 13 of 20 are `status: 'PLANNED'` and throw `422 TEMPLATE_NOT_IMPLEMENTED`: VDA 4902, VDA 4992, VDA 4994, AIAG, Ford GTL, VW GTL, General Motors, Caterpillar, GS1 logistics, Odette, Galia, Bosch, Material (MAT). Only 7 implemented |
 | B3 | **Store Builder** | Store-design import/export, storefront-wide document search, scheduled publishing. Document A/B tests keep private counters and never feed platform analytics |
 | B4 | **Refresh-token family revocation policy** | Policy undecided; `backend/tests/refreshTokenFamilyPolicyDb.test.ts` is written but disabled pending owner approval |
@@ -227,3 +227,10 @@ frontend `tsc --noEmit` clean · 26 unit/contract + 6 DB-backed tests passing.
 **Honest remaining gaps:** no SMTP transport (`WMPC_EMAIL_VERIFICATION_REQUIRED` stays `false`, so
 registration still writes `email_verified: true`) · exception sign-off pending · full sharded backend
 typecheck never completed in-session · no CI run (Actions still dead on billing).
+
+**Addendum (2026-12-23, PR #226) — all four gaps above are closed:** the SMTP transport exists in code
+(nodemailer, `backend/src/utils/email.ts`, with bounded timeouts and an explicit sender guard); the
+`WMPC_EMAIL_VERIFICATION_REQUIRED` flag is retired and registration always starts unverified, with
+provisioning fail-closed (503) until both `EMAIL_FROM` and `SMTP_HOST` are set; the freeze exception
+FF-2026-12-11 is registered and CI is green (run `51235467852`, including the Production release gate).
+What remains is purely operational: provision real SMTP credentials in the deployment environment (A9).

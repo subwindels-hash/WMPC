@@ -58,7 +58,7 @@
   "src/routes/wallet.routes.ts": "4bb7dfeaaed9c2db8b878539ccc4572250e357bcc08ac806406787f4e3fa5af5",
   "src/services/apiIdempotency.service.ts": "f7bb2c00c75dcd3a2da63ae8471b0c038bcdd248ba666a20741cfcdd0e6dea7c",
   "src/services/appointment.service.ts": "89c1c7a846a40872df9797a754ceaae03e582ddc767475f516bd00ec3b5a2e11",
-  "src/services/auth.service.ts": "740024202ccaaa1db3739ef099564892eb5f06abf423e99068badd6836875642",
+  "src/services/auth.service.ts": "e50cc434a20b06fe6432482bed3d3509ac42f662e9672c2555472451de3f7221",
   "src/services/developerPlatform.service.ts": "4b78d0dcd0d969bf67d90d44b180c65974cd077bf0217e9d85b79fa24e7ca714",
   "src/services/digitalProduct.service.ts": "8b33ad4be5aa78a0c528e87750b59cb9fdd45bbbb22dd0cbbc173db819b0f05a",
   "src/services/event.service.ts": "3a1a9c7a0e6690808618c39e187bd631b001640326f5adad21991760f1253b71",

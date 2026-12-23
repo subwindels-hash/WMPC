@@ -377,7 +377,7 @@ export async function createCashier(
     pin?: string;
   },
 ) {
-  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Cashier provisioning requires configured verification email delivery');
+  if (!process.env.EMAIL_FROM || !process.env.SMTP_HOST) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Cashier provisioning requires configured verification email delivery');
   const result = await withTenantContext(getServiceContext('retail.stores'), async (dbtx) => {
     const prisma = dbtx as unknown as PrismaClient;
     const branch = await prisma.retailBranch.findFirst({

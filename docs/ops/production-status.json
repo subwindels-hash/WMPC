@@ -27,7 +27,7 @@
     "graphQlQueries": 1164,
     "graphQlMutations": 1438,
     "rlsTenantTables": 879,
-    "backendTestsPassed": 6571,
+    "backendTestsPassed": 6575,
     "frontendTestsPassed": 3449,
     "frontendStaticPages": 374
   },

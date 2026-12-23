@@ -56,7 +56,7 @@ interface CreateAdminInput {
 }
 
 export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {
-  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
+  if (!process.env.EMAIL_FROM || !process.env.SMTP_HOST) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   const result = await withTenantContext(getServiceContext('admin.service'), async (dbtx) => {
@@ -127,7 +127,7 @@ export async function bootstrapFirstSuperAdmin(input: {
   lastName: string;
   phone?: string;
 }) {
-  if (!process.env.EMAIL_FROM) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
+  if (!process.env.EMAIL_FROM || !process.env.SMTP_HOST) throw createError(503, 'EMAIL_VERIFICATION_UNAVAILABLE', 'Administrator provisioning requires configured verification email delivery');
   const bootstrapCtx = {
     tenantId: null,
     userId: null,

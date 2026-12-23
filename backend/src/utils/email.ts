@@ -17,6 +17,11 @@ function getTransporter(): Transporter {
       auth: env.SMTP_USER
         ? { user: env.SMTP_USER, pass: env.SMTP_PASS }
         : undefined,
+      // Bounded waits: a hung SMTP handshake must fail the send (callers
+      // treat false as "not delivered"), never stall the request path.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
     });
   }
   return transporter;
@@ -32,6 +37,15 @@ interface EmailMessage {
 export async function sendEmail(message: EmailMessage): Promise<boolean> {
   // In test environments we never touch the network.
   if (env.NODE_ENV === 'test') return true;
+
+  // Explicit sender guard: without EMAIL_FROM there is no legitimate
+  // envelope sender, and registration/provisioning already refuse to create
+  // unverifiable accounts in this state. Report not-delivered instead of
+  // letting nodemailer throw (which would log envelope/receipt details).
+  if (!env.EMAIL_FROM) {
+    console.warn('[email] EMAIL_FROM is not configured — message not sent (subject: %s)', message.subject);
+    return false;
+  }
 
   try {
     await getTransporter().sendMail({
