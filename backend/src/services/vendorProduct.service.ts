@@ -333,7 +333,7 @@ export interface WizardInput {
   draftId?: number;
 }
 
-const CONDITIONS = ['NEW', 'REFURBISHED', 'USED_LIKE_NEW', 'USED_GOOD', 'USED_ACCEPTABLE', 'FOR_PARTS'];
+const CONDITIONS = ['NEW', 'FOREIGN_USED', 'NIGERIAN_USED', 'USED', 'REFURBISHED', 'USED_LIKE_NEW', 'USED_GOOD', 'USED_ACCEPTABLE', 'FOR_PARTS'];
 
 export function validateWizardPricing(input: WizardInput): string[] {
   const errors: string[] = [];
@@ -767,6 +767,8 @@ export async function publishAction(vendorId: number, productId: number, action:
       case 'archive': to = 'ARCHIVED'; break;
       default: throw createError(400, 'INVALID_ACTION', `Unknown action ${action}`);
     }
+    const { needsReview } = await import('./mobility.service.js');
+    if (await needsReview(tx, productId, from, to)) to = 'PENDING_REVIEW';
     if (from !== to && !canTransitionStatus(from, to)) {
       throw createError(400, 'INVALID_TRANSITION', `A product in state ${from} cannot move to ${to}.`);
     }

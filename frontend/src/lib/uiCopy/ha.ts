@@ -28,6 +28,9 @@ Shop\tShago
 Deals\tRangwame
 Live Shopping\tSiyayya kai tsaye
 Live auctions\tGwanjon kai tsaye
+Cars & Vehicles\tMotoci da ababen hawa
+Search vehicles\tNemo ababen hawa
+Vehicle parts and bicycles\tKayan gyaran ababen hawa da kekuna
 Vendors\tDillalai
 Food vendors\tDillalan abinci
 My Account\tAsusuna

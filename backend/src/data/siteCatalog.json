@@ -31,6 +31,30 @@
     "featured": true
   },
   {
+    "href": "/cars",
+    "label": "Cars & Vehicles",
+    "group": "Shop",
+    "description": "New and used cars, SUVs, trucks and electric vehicles from reviewed sellers and dealerships.",
+    "menu": true,
+    "featured": true
+  },
+  {
+    "href": "/cars/parts",
+    "label": "Vehicle parts and bicycles",
+    "group": "Shop",
+    "description": "Find car, motorcycle and bicycle parts that fit, and buy bicycles.",
+    "menu": false,
+    "featured": false
+  },
+  {
+    "href": "/cars/search",
+    "label": "Search vehicles",
+    "group": "Shop",
+    "description": "Filter vehicles by make, price, mileage, condition and location.",
+    "menu": false,
+    "featured": false
+  },
+  {
     "href": "/categories",
     "label": "Categories",
     "group": "Shop",

@@ -668,6 +668,10 @@ export async function createOrder(input: CreateOrderInput) {
   const pins = await priceLicensePackages(prisma,input,priced,!!(securityPriceOverrides||auctionPriceOverrides));
   const subtotal = priced.subtotal;
 
+  // Automotive & Mobility: closed categories and collection-only items.
+  const { assertMobilityPurchasable } = await import('./mobility.service.js');
+  await assertMobilityPurchasable(prisma, productIds, input.deliveryMethod);
+
   // WMPC Animal & Livestock: reuse ONE cart/checkout/order/payment engine,
   // but enforce animal geo/policy/eligibility rules before payment amount is
   // finalized. No separate animal checkout is created.
@@ -769,7 +773,7 @@ export async function createOrder(input: CreateOrderInput) {
       // Delivery Service — the customer paid against a stored quote. Validate
       // ownership, expiry, request hash and amount; a mismatch is a hard
       // failure, never a silent re-price.
-      const { validateQuoteForCheckout, buildParcelsFromCart } = await import('./delivery/quote.service.js');
+      const { validateQuoteForCheckout, buildParcelsFromCart, QuoteValidationError } = await import('./delivery/quote.service.js');
       const parcels = await buildParcelsFromCart(
         input.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       );
@@ -783,6 +787,10 @@ export async function createOrder(input: CreateOrderInput) {
         address: input.shippingAddress as never,
         parcels: parcels.parcels,
         cashOnDelivery: Boolean(input.cashOnDelivery),
+      }).catch((error: unknown) => {
+        // A stale or tampered quote is the buyer's to fix, not a server fault.
+        if (error instanceof QuoteValidationError) throw createError(409, error.code, error.message);
+        throw error;
       });
       shippingFee = validated.amount;
       deliveryQuote = {

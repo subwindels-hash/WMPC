@@ -28,6 +28,9 @@ Shop\tṢọ́ọ̀bù
 Deals\tÀwọn ìdínwó
 Live Shopping\tRírà lórí ẹ̀rọ
 Live auctions\tAwọn titaja taara
+Cars & Vehicles\tỌkọ ayọ́kẹ́lẹ́ àti ohun ìrìnnà
+Search vehicles\tWá ọkọ
+Vehicle parts and bicycles\tẸ̀yà ọkọ̀ àti kẹ̀kẹ́
 Vendors\tÀwọn olùtà
 Food vendors\tÀwọn olùtà oúnjẹ
 My Account\tÀkọsílẹ̀ mi

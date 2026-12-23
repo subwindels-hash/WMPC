@@ -28,6 +28,9 @@ Shop\tỤlọ ahịa
 Deals\tMbelata ọnụ ahịa
 Live Shopping\tỊzụ ahịa ndụ
 Live auctions\tAhịa ahịa ndụ
+Cars & Vehicles\tỤgbọ ala na ụgbọ njem
+Search vehicles\tChọọ ụgbọ ala
+Vehicle parts and bicycles\tAkụkụ ụgbọ ala na ịnyịnya igwe
 Vendors\tNdị na-ere ahịa
 Food vendors\tNdị na-ere nri
 My Account\tAkaụntụ m

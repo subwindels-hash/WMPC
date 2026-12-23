@@ -289,6 +289,11 @@ export async function updateProduct(productId: number, vendorId: number, data: P
   if (product.vendor_id !== vendorId) {
     throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
   }
+    if (data.status !== undefined) {
+      const current = await prisma.product.findUniqueOrThrow({ where: { id: productId }, select: { status: true } });
+      const { needsReview } = await import('./mobility.service.js');
+      if (await needsReview(prisma, productId, current.status, data.status)) throw createError(409, 'REVIEW_REQUIRED', 'This listing must be approved by the marketplace first');
+    }
   const updated = await prisma.product.update({
     where: { id: productId },
     data: {

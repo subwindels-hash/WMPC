@@ -258,10 +258,9 @@ describe('tenant RLS migration integrity', () => {
     // 875 -> 879 (2026-12-23): Government Services Slice 3 adds the four
     // tenant payment lifecycle tables, each with tenant_id + ENABLE + FORCE
     // + tenant_isolation policy in 20261223100000_government_payment_lifecycle.
-    // 879 -> 881 (2026-12-23): Government Services Slice 4 adds the two
-    // tenant receipt tables (government_payment_receipts,
-    // government_receipt_deliveries) in
-    // 20261223120000_government_receipts_history.
-    expect(tenantBoundTables.size).toBe(881);
+    // 879 -> 891: nine automotive and three parts and compatibility tables.
+    // 891 -> 893 (2026-12-23): Government Services Slice 4 adds the two
+    // tenant receipt tables in 20261223120000_government_receipts_history.
+    expect(tenantBoundTables.size).toBe(893);
   });
 });

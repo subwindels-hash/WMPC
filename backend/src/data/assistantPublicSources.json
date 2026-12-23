@@ -1816,6 +1816,101 @@
       ]
     },
     {
+      "href": "/cars",
+      "title": "Cars & Vehicles",
+      "pageTitle": "Cars & Vehicles",
+      "description": "New and used cars, SUVs, trucks and electric vehicles from reviewed sellers and dealerships.",
+      "content": "New and used cars, SUVs, trucks and electric vehicles from reviewed sellers and dealerships. WMPC Cars & Vehicles Every listing is reviewed before it goes live. Payments made through WMPC are held until handover is confirmed and reviewed. Loading the showroom… Verified Dealerships No verified dealerships yet. Auction Listings No vehicle auctions are running right now.",
+      "pageType": "marketplace",
+      "group": "Shop",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [
+        "/cars/my",
+        "/cars/parts",
+        "/cars/search",
+        "/cars/sell"
+      ],
+      "navigationLocations": [
+        "All Pages Directory → Shop → Cars & Vehicles"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "cars",
+        "vehicles"
+      ]
+    },
+    {
+      "href": "/cars/parts",
+      "title": "Vehicle parts and bicycles",
+      "pageTitle": "Vehicle parts and bicycles",
+      "description": "Find car, motorcycle and bicycle parts that fit, and buy bicycles.",
+      "content": "Find car, motorcycle and bicycle parts that fit, and buy bicycles. Enter your car, motorcycle or bicycle to see what fits it. available` : 'Out of stock'} · ($ )` : ''} Nothing matches. Try fewer details, or search by part number. Year: AUTOMOTIVE MOTORCYCLE",
+      "pageType": "marketplace",
+      "group": "Shop",
+      "badge": null,
+      "parentHref": "/cars",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "vehicle",
+        "parts",
+        "and",
+        "bicycles",
+        "cars"
+      ]
+    },
+    {
+      "href": "/cars/search",
+      "title": "Search vehicles",
+      "pageTitle": "Search vehicles",
+      "description": "Filter vehicles by make, price, mileage, condition and location.",
+      "content": "Filter vehicles by make, price, mileage, condition and location. No vehicles match these filters.",
+      "pageType": "marketplace",
+      "group": "Shop",
+      "badge": null,
+      "parentHref": "/cars",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "search",
+        "vehicles",
+        "cars"
+      ]
+    },
+    {
       "href": "/categories",
       "title": "Categories",
       "pageTitle": "Shop by Category — WMPC",
@@ -7598,6 +7693,93 @@
       ]
     },
     {
+      "href": "/cars/my",
+      "title": "Cars — My",
+      "pageTitle": "Cars — My",
+      "description": "Cars — My workspace and resources on Windels Marketplace Community.",
+      "content": "Cars — My workspace and resources on Windels Marketplace Community. No reservations or purchases yet. Browse vehicles Price · held by WMPC Pay the balance before , or the deposit is refunded. Enquiries and inspections HANDOVER: BUYER_CONFIRMED",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/cars",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "cars",
+        "my"
+      ]
+    },
+    {
+      "href": "/cars/sell",
+      "title": "Cars — Sell",
+      "pageTitle": "Cars — Sell",
+      "description": "Cars — Sell workspace and resources on Windels Marketplace Community.",
+      "content": "Cars — Sell workspace and resources on Windels Marketplace Community. Changing your name, type, phone, country or registration number sends your profile back for verification. Sale proceeds arrive in your WMPC wallet after review. Withdraw them through the usual wallet payout process. Private verification documents PDF, JPEG or PNG up to 8 MB. Visible only to you and WMPC reviewers. You can add vehicles once WMPC has verified your seller profile. views · enquiries · orders ` : ''} Reservations, deliveries and sales history Enquiries and inspections No enquiries yet. HANDOVER: BUYER_CONFIRMED",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/cars",
+      "childHrefs": [
+        "/cars/sell/parts"
+      ],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "cars",
+        "sell"
+      ]
+    },
+    {
+      "href": "/cars/sell/parts",
+      "title": "Cars — Sell — Parts",
+      "pageTitle": "Cars — Sell — Parts",
+      "description": "Cars — Sell — Parts workspace and resources on Windels Marketplace Community.",
+      "content": "Cars — Sell — Parts workspace and resources on Windels Marketplace Community. For a complete car or motorcycle, use Sell a vehicle . Sales go through your normal WMPC orders and payouts. Nothing listed yet. · in stock · · SKU",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/cars/sell",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "cars",
+        "sell",
+        "parts"
+      ]
+    },
+    {
       "href": "/checkout",
       "title": "Checkout",
       "pageTitle": "Checkout",
@@ -7809,6 +7991,7 @@
         "/dashboard/admin/animal-livestock",
         "/dashboard/admin/announcements",
         "/dashboard/admin/auctions",
+        "/dashboard/admin/automotive",
         "/dashboard/admin/bi",
         "/dashboard/admin/blog",
         "/dashboard/admin/campaigns",
@@ -8039,6 +8222,59 @@
         "dashboard",
         "admin",
         "auctions"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/automotive",
+      "title": "Dashboard — Admin — Automotive",
+      "pageTitle": "Dashboard — Admin — Automotive",
+      "description": "Dashboard — Admin — Automotive workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Automotive workspace and resources on Windels Marketplace Community. Settings, commissions and fees Only a Super Admin can change these. Seller and dealership verification # · · , · ` : ''} · Documents to review Listings and featured placement Reservations, orders, disputes and releases Releasing pays the seller’s wallet less commission. Check the handover documents first. Seller withdrawals then go through the existing Security & Payouts review. # · · held · buyer # → seller # · Reports and review moderation Nothing to moderate. · # · · ` : 'system'}",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [
+        "/dashboard/admin/automotive/mobility"
+      ],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "automotive"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/automotive/mobility",
+      "title": "Dashboard — Admin — Automotive — Mobility",
+      "pageTitle": "Dashboard — Admin — Automotive — Mobility",
+      "description": "Dashboard — Admin — Automotive — Mobility workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Automotive — Mobility workspace and resources on Windels Marketplace Community. Vehicles · Refunds, returns and shipping use the platform pages: Refunds , Returns , Shipping and delivery . No listings here. All marketplace order disputes. Resolving records a decision; money is returned from Refunds. Categories and commission Disabling closes listing, search and checkout for that category. A vendor-specific commission rate still overrides the category rate. %` : ''} Rename Commission Brands and compatibility database Leave model empty to add a brand. Disabling a brand blocks new or edited listings that use it. · –$ )` : ''} onClick= `, ))}> }",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin/automotive",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "automotive",
+        "mobility"
       ]
     },
     {
@@ -11456,6 +11692,11 @@
             "authOnly": false
           },
           {
+            "label": "Cars & Vehicles",
+            "href": "/cars",
+            "authOnly": false
+          },
+          {
             "label": "Categories",
             "href": "/categories",
             "authOnly": false
@@ -13203,6 +13444,98 @@
       ],
       "linkType": "contextual",
       "navigationPath": "Global Footer → Shop by Category → Shop all products",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Cars & Vehicles",
+      "url": "/cars",
+      "destinationPath": "/cars",
+      "destinationTitle": "Cars & Vehicles",
+      "sourcePage": "All Pages Directory → Shop → Cars & Vehicles",
+      "sourcePages": [
+        "All Pages Directory → Shop → Cars & Vehicles"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Shop → Cars & Vehicles",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Vehicle parts and bicycles",
+      "url": "/cars/parts",
+      "destinationPath": "/cars/parts",
+      "destinationTitle": "Vehicle parts and bicycles",
+      "sourcePage": "Site Directory (Shop)",
+      "sourcePages": [
+        "Site Directory (Shop)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Clear",
+      "url": "/cars/parts",
+      "destinationPath": "/cars/parts",
+      "destinationTitle": "Vehicle parts and bicycles",
+      "sourcePage": "/cars/parts",
+      "sourcePages": [
+        "/cars/parts"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Search vehicles",
+      "url": "/cars/search",
+      "destinationPath": "/cars/search",
+      "destinationTitle": "Search vehicles",
+      "sourcePage": "Site Directory (Shop)",
+      "sourcePages": [
+        "Site Directory (Shop)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -20238,6 +20571,143 @@
       "authOnly": true
     },
     {
+      "title": "Cars — My",
+      "url": "/cars/my",
+      "destinationPath": "/cars/my",
+      "destinationTitle": "Cars — My",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Browse vehicles",
+      "url": "/cars",
+      "destinationPath": "/cars",
+      "destinationTitle": "Cars & Vehicles",
+      "sourcePage": "/cars/my",
+      "sourcePages": [
+        "/cars/my"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Shop → Cars & Vehicles",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Cars — Sell",
+      "url": "/cars/sell",
+      "destinationPath": "/cars/sell",
+      "destinationTitle": "Cars — Sell",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "WMPC wallet",
+      "url": "/wallet",
+      "destinationPath": "/wallet",
+      "destinationTitle": "My wallet",
+      "sourcePage": "/cars/sell",
+      "sourcePages": [
+        "/cars/sell"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Let Us Help You → My wallet",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Cars — Sell — Parts",
+      "url": "/cars/sell/parts",
+      "destinationPath": "/cars/sell/parts",
+      "destinationTitle": "Cars — Sell — Parts",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Sell a vehicle",
+      "url": "/cars/sell",
+      "destinationPath": "/cars/sell",
+      "destinationTitle": "Cars — Sell",
+      "sourcePage": "/cars/sell/parts",
+      "sourcePages": [
+        "/cars/sell/parts"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "Checkout",
       "url": "/checkout",
       "destinationPath": "/checkout",
@@ -20641,6 +21111,159 @@
         "Site Directory (Workspace)"
       ],
       "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Automotive",
+      "url": "/dashboard/admin/automotive",
+      "destinationPath": "/dashboard/admin/automotive",
+      "destinationTitle": "Dashboard — Admin — Automotive",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Parts, accessories and bicycles",
+      "url": "/dashboard/admin/automotive/mobility",
+      "destinationPath": "/dashboard/admin/automotive/mobility",
+      "destinationTitle": "Dashboard — Admin — Automotive — Mobility",
+      "sourcePage": "/dashboard/admin/automotive",
+      "sourcePages": [
+        "/dashboard/admin/automotive"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Security & Payouts",
+      "url": "/dashboard/super-admin/security",
+      "destinationPath": "/dashboard/super-admin/security",
+      "destinationTitle": "Dashboard — Super Admin — Security",
+      "sourcePage": "/dashboard/admin/automotive",
+      "sourcePages": [
+        "/dashboard/admin/automotive"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Automotive — Mobility",
+      "url": "/dashboard/admin/automotive/mobility",
+      "destinationPath": "/dashboard/admin/automotive/mobility",
+      "destinationTitle": "Dashboard — Admin — Automotive — Mobility",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vehicles",
+      "url": "/dashboard/admin/automotive",
+      "destinationPath": "/dashboard/admin/automotive",
+      "destinationTitle": "Dashboard — Admin — Automotive",
+      "sourcePage": "/dashboard/admin/automotive/mobility",
+      "sourcePages": [
+        "/dashboard/admin/automotive/mobility"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Refunds",
+      "url": "/dashboard/admin/refunds",
+      "destinationPath": "/dashboard/admin/refunds",
+      "destinationTitle": "Dashboard — Admin — Refunds",
+      "sourcePage": "/dashboard/admin/automotive/mobility",
+      "sourcePages": [
+        "/dashboard/admin/automotive/mobility"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Returns",
+      "url": "/returns",
+      "destinationPath": "/returns",
+      "destinationTitle": "Returns & refunds",
+      "sourcePage": "/dashboard/admin/automotive/mobility",
+      "sourcePages": [
+        "/dashboard/admin/automotive/mobility"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Let Us Help You → Returns & refunds",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Shipping and delivery",
+      "url": "/admin/delivery",
+      "destinationPath": "/admin/delivery",
+      "destinationTitle": "Admin — Delivery",
+      "sourcePage": "/dashboard/admin/automotive/mobility",
+      "sourcePages": [
+        "/dashboard/admin/automotive/mobility"
+      ],
+      "linkType": "contextual",
       "navigationPath": null,
       "visibility": "ROLE_RESTRICTED",
       "allowedRoles": [
@@ -25812,6 +26435,13 @@
     "/branding",
     "/business-rules",
     "/calendar",
+    "/cars",
+    "/cars/[slug]",
+    "/cars/my",
+    "/cars/parts",
+    "/cars/search",
+    "/cars/sell",
+    "/cars/sell/parts",
     "/cart",
     "/categories",
     "/certifications",
@@ -25846,6 +26476,8 @@
     "/dashboard/admin/animal-livestock",
     "/dashboard/admin/announcements",
     "/dashboard/admin/auctions",
+    "/dashboard/admin/automotive",
+    "/dashboard/admin/automotive/mobility",
     "/dashboard/admin/bi",
     "/dashboard/admin/blog",
     "/dashboard/admin/campaigns",

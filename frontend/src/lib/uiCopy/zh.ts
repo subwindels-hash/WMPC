@@ -29,6 +29,9 @@ Shop\t商城
 Deals\t优惠
 Live Shopping\t直播购物
 Live auctions\t实时拍卖
+Cars & Vehicles\t汽车与车辆
+Search vehicles\t搜索车辆
+Vehicle parts and bicycles\t车辆配件和自行车
 Vendors\t商家
 Food vendors\t餐饮商家
 My Account\t我的账户

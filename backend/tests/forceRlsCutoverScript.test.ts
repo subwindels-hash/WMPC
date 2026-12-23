@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 877 tenant-bound tables, 177 already FORCE, 700 candidates', () => {
+  it('census matches reality: 891 tenant-bound tables, 191 already FORCE, 700 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -82,17 +82,18 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // each shipped ENABLE+FORCE by 20261218000000_secure_payout_account_changes,
     // so `enabled` and `forced` move together and the ENABLE-only candidate
     // set is unchanged (checked-in cutover/rollback scripts remain correct).
+    // 895/195/700 -> 897/197/700 (2026-12-23): Government Services Slice 4
+    // adds government_payment_receipts and government_receipt_deliveries in
+    // 20261223120000_government_receipts_history (enabled/forced move
+    // together; candidate set unchanged).
     // 879/179/700 -> 883/183/700 (2026-12-23): Government Services Slice 3
     // adds government_payment_transactions, government_payment_references,
     // government_payment_verifications and government_payment_notifications,
     // each shipped ENABLE+FORCE by 20261223100000_government_payment_lifecycle,
     // so enabled/forced move together and the candidate set is unchanged.
-    // 883/183/700 -> 885/185/700 (2026-12-23): Government Services Slice 4
-    // adds government_payment_receipts and government_receipt_deliveries,
-    // each shipped ENABLE+FORCE by 20261223120000_government_receipts_history,
-    // so enabled/forced move together and the candidate set is unchanged.
-    expect(enabled.size).toBe(885);
-    expect(forced.size).toBe(185);
+    // + nine automotive and three parts tables (2026-12-23), also ENABLE+FORCE.
+    expect(enabled.size).toBe(897);
+    expect(forced.size).toBe(197);
     expect(candidates.length).toBe(700);
     expect(forced.has('license_keys')).toBe(true);
     expect(rollback).not.toContain('ALTER TABLE "license_keys" NO FORCE');

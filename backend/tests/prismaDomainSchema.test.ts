@@ -18,7 +18,7 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     expect(baseText).not.toMatch(/^\s*(model|enum)\s+\w+/m);
 
     const files = listPrismaSchemaFiles(backendRoot);
-    expect(files.length).toBe(20); // 1 base + 19 domain files (19th: government services, 2026-12-22)
+    expect(files.length).toBe(22); // 1 base + 21 domain files (20th automotive, 21st mobility parts, 2026-12-23)
     for (const domainFile of files.slice(1)) {
       expect(path.basename(domainFile)).toMatch(/^\d{2}_[a-z0-9_]+\.prisma$/);
       const text = fs.readFileSync(domainFile, 'utf8');
@@ -26,13 +26,13 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     }
   });
 
-  it('preserves all 916 models, 122 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
+  it('preserves all 928 models, 130 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
     const ctx = await loadSchemaContext({
       cwd: backendRoot,
       schemaPathFromConfig: path.join(backendRoot, 'prisma'),
       ignoreEnvVarErrors: true,
     });
-    expect(ctx.schemaFiles.length).toBe(20);
+    expect(ctx.schemaFiles.length).toBe(22);
 
     const entries = loadPrismaSchemaEntries(backendRoot);
     const dmmf = await getDMMF({ datamodel: entries });
@@ -42,18 +42,16 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     // 883 -> 904: 21 tenant-bound models across the licensing migrations.
     // 904 -> 906 (2026-12-18): secure payout account changes add
     // VendorPayoutAccount and PayoutAccountChangeVerification.
-    // 910 -> 914 models / 119 -> 121 enums (2026-12-23): Government
+    // 910 -> 926 models / 119 -> 129 enums (2026-12-23): Government
     // Services Slice 3 payment lifecycle (4 models / 2 enums).
     // 906 -> 910 models / 115 -> 119 enums (2026-12-22): Government
     // Services & Payments Slice 1 catalogue (FF-2026-12-22-government-services).
-    // 914 -> 916 models / 121 -> 122 enums (2026-12-23): Government
-    // Services Slice 4 receipts (2 models / 1 enum).
-    expect(dmmf.datamodel.models.length).toBe(916);
-    expect(dmmf.datamodel.enums.length).toBe(122);
+    expect(dmmf.datamodel.models.length).toBe(928);
+    expect(dmmf.datamodel.enums.length).toBe(130);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(916);
-    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(122);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(928);
+    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(130);
   });
 });

@@ -20,16 +20,16 @@
     "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
-    "prismaModels": 916,
-    "prismaEnums": 122,
-    "openApiPaths": 2117,
-    "openApiOperations": 2612,
-    "graphQlQueries": 1170,
-    "graphQlMutations": 1442,
-    "rlsTenantTables": 885,
-    "backendTestsPassed": 6593,
-    "frontendTestsPassed": 3456,
-    "frontendStaticPages": 375
+    "prismaModels": 928,
+    "prismaEnums": 130,
+    "openApiPaths": 2157,
+    "openApiOperations": 2659,
+    "graphQlQueries": 1192,
+    "graphQlMutations": 1467,
+    "rlsTenantTables": 897,
+    "backendTestsPassed": 6601,
+    "frontendTestsPassed": 3461,
+    "frontendStaticPages": 383
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -1543,12 +1543,12 @@
         "status": "PASS",
         "command": "node scripts/verify-feature-freeze.mjs",
         "counts": {
-          "prismaModels": 864,
-          "prismaEnums": 114,
+          "prismaModels": 926,
+          "prismaEnums": 129,
           "backendServices": 497,
           "backendRoutes": 236,
-          "openApiPaths": 1929,
-          "openApiOperations": 2391,
+          "openApiPaths": 2153,
+          "openApiOperations": 2655,
           "frontendPages": 324
         },
         "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
@@ -2218,14 +2218,14 @@
       }
     },
     "repositoryInventory": {
-      "prismaModels": 864,
-      "prismaEnums": 114,
+      "prismaModels": 926,
+      "prismaEnums": 129,
       "prismaDomainModules": 16,
       "prismaSchemaFilesValidated": 17,
       "backendServiceModules": 497,
       "backendRouteModules": 236,
-      "openApiPaths": 1929,
-      "openApiOperations": 2391,
+      "openApiPaths": 2153,
+      "openApiOperations": 2655,
       "frontendStaticPages": 324,
       "capabilities": 23,
       "routeGroups": 236,

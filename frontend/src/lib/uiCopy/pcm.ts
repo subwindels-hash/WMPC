@@ -29,6 +29,9 @@ Shop\tShop
 Deals\tDeals
 Live Shopping\tLive shopping
 Live auctions\tLive auction dem
+Cars & Vehicles\tCars & Motors
+Search vehicles\tFind motor
+Vehicle parts and bicycles\tMotor parts and bicycle
 Vendors\tSellers
 Food vendors\tFood sellers
 My Account\tMy account

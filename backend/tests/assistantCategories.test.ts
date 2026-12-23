@@ -35,7 +35,7 @@ beforeEach(() => {
 describe('marketplace category knowledge', () => {
   it('retrieves every active department, even when it has no products', async () => {
     const categories = await retrieveMarketplaceCategories();
-    expect(categories).toHaveLength(31);
+    expect(categories).toHaveLength(36);
     expect(mocks.categories).toHaveBeenCalledWith(expect.objectContaining({ where: { is_active: true, parent_id: null } }));
   });
 
@@ -49,7 +49,7 @@ describe('marketplace category knowledge', () => {
   it('answers the full directory and detailed subcategory requests without inventing listings', async () => {
     const directory = await publicAssistantTurn('List all marketplace categories');
     expect(directory.grounding.source).toBe('website.category_directory');
-    expect(directory.answer).toContain('31 active marketplace departments');
+    expect(directory.answer).toContain('36 active marketplace departments');
     expect(directory.answer).toContain('More Finds');
     const detail = await publicAssistantTurn('What are the subcategories in Electronics?');
     expect(detail.answer).toContain('15 subcategories in Electronics');
@@ -67,7 +67,7 @@ describe('marketplace category knowledge', () => {
     expect(industrial.grounding.source).toBe('website.category');
   });
 
-  it('handles all 31 supplied departments through the public assistant', async () => {
+  it('handles all 36 supplied departments through the public assistant', async () => {
     for (const [name] of MARKETPLACE_CATEGORIES) {
       const result = await publicAssistantTurn(`Tell me about ${name} category`);
       expect(result.grounding.source, name).toBe('website.category');
@@ -124,7 +124,7 @@ describe('marketplace category knowledge', () => {
   it.each(['category', 'find category', 'show me the categories'])('opens the full category directory for %s', async message => {
     const result = await publicAssistantTurn(message);
     expect(result.grounding.source).toBe('website.category_directory');
-    expect(result.answer).toContain('31 active marketplace departments');
+    expect(result.answer).toContain('36 active marketplace departments');
   });
 
   it('disambiguates repeated subcategory names and respects an explicit parent', async () => {

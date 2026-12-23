@@ -238,16 +238,16 @@ export function inventory() {
   // contract now carries 203. One more appended after it (government
   // services catalogue, 2026-12-22), so the contract now carries 204.
   // One more appended after it (government payment lifecycle,
-  // 2026-12-23), so the contract now carries 205.
-  // One more appended after it (government receipts + history,
-  // 2026-12-23), so the contract now carries 206.
+  // 2026-12-23): 205. Then the automotive marketplace and parts: 207.
+  // Government receipts + history inserts at 20261223120000 (ordinal
+  // 207, just before mobility_parts): 208.
   // The mid-contract anchors [187]/[188] are unchanged (append-only
   // growth).
   requireMatch(
-    history.length === 206 &&
+    history.length === 208 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261223120000_government_receipts_history',
+      history.at(-1).name === '20261223120000_mobility_parts',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;

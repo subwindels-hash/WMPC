@@ -377,7 +377,7 @@ export async function storePublicBuffer(buffer: Buffer, extension: string, conte
 
 /** Only a server-derived tenant, release UUID and verified digest may name a
  * package. Never place it below the public /uploads directory or S3 prefix. */
-export async function storePrivateFile(buffer: Buffer, tenant: number, id: string, digest: string, purpose: 'releases' | 'support' | 'digital') {
+export async function storePrivateFile(buffer: Buffer, tenant: number, id: string, digest: string, purpose: 'releases' | 'support' | 'digital' | 'automotive') {
   if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)
     || buffer.length === 0 || buffer.length > 16 * 1024 * 1024
     || crypto.createHash('sha256').update(buffer).digest('hex') !== digest) {
@@ -412,7 +412,7 @@ export async function storePrivateFile(buffer: Buffer, tenant: number, id: strin
 }
 
 /** Read only after participant/entitlement checks. Never return a storage URL. */
-export async function deletePrivateFile(tenant: number, id: string, digest: string, purpose: 'releases'|'support'|'digital'): Promise<void> {
+export async function deletePrivateFile(tenant: number, id: string, digest: string, purpose: 'releases'|'support'|'digital'|'automotive'): Promise<void> {
   if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest))
     throw createError(422, 'PRIVATE_FILE_INVALID', 'Invalid private file reference');
   const relative = `${purpose}/${tenant}/${id}/${digest}`;
@@ -426,7 +426,7 @@ export async function deletePrivateFile(tenant: number, id: string, digest: stri
   await fs.promises.rm(path.resolve('uploads-private', relative), { force: true });
 }
 
-export async function readPrivateFile(tenant: number, id: string, digest: string, size: number, purpose: 'support'|'releases'|'digital') {
+export async function readPrivateFile(tenant: number, id: string, digest: string, size: number, purpose: 'support'|'releases'|'digital'|'automotive') {
   const unavailable = () => createError(503,'FILE_UNAVAILABLE','Private file unavailable');
   const maxSize = purpose === 'support' ? MAX_VERIFIED_IMAGE_BYTES : 16 * 1024 * 1024;
   if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)

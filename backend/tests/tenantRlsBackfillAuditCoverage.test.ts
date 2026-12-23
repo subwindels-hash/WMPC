@@ -97,6 +97,9 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-barcode-studio-backfill-audit.sql',
   // Web Push & Expo mobile push device subscriptions (20261127120000_post_purchase_reviews_alerts_push).
   'tenant-rls-push-subscriptions-backfill-audit.sql',
+  // Automotive marketplace (20261223110000_automotive_marketplace).
+  'tenant-rls-automotive-backfill-audit.sql',
+  'tenant-rls-mobility-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

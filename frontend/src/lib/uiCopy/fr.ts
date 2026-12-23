@@ -28,6 +28,9 @@ Shop\tBoutique
 Deals\tOffres
 Live Shopping\tAchat en direct
 Live auctions\tEnchères en direct
+Cars & Vehicles\tVoitures et véhicules
+Search vehicles\tRechercher des véhicules
+Vehicle parts and bicycles\tPièces de véhicules et vélos
 Vendors\tVendeurs
 Food vendors\tVendeurs de nourriture
 My Account\tMon compte

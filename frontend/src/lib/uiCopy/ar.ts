@@ -28,6 +28,9 @@ Shop\tالمتجر
 Deals\tالعروض
 Live Shopping\tالتسوق المباشر
 Live auctions\tمزادات مباشرة
+Cars & Vehicles\tالسيارات والمركبات
+Search vehicles\tالبحث عن المركبات
+Vehicle parts and bicycles\tقطع غيار المركبات والدراجات
 Vendors\tالبائعون
 Food vendors\tبائعو الطعام
 My Account\tحسابي

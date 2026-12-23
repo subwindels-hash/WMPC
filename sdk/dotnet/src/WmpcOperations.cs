@@ -234,6 +234,46 @@ public sealed class WmpcOperations
     public Task<object?> AdminSetAutoDeleteSetting(object? body) =>
         _client.Request("PUT", "/api/v1/admin/auto-delete", body: body);
 
+    /// <summary>GET /api/v1/admin/automotive/config · operationId: automotiveAdmin_get_config · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminGetConfig() =>
+        _client.Request("GET", "/api/v1/admin/automotive/config");
+
+    /// <summary>PATCH /api/v1/admin/automotive/config · operationId: automotiveAdmin_patch_config · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPatchConfig(object? body) =>
+        _client.Request("PATCH", "/api/v1/admin/automotive/config", body: body);
+
+    /// <summary>POST /api/v1/admin/automotive/documents/{id}/review · operationId: automotiveAdmin_post_documents_id_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostDocumentsIdReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/documents/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/automotive/orders · operationId: automotiveAdmin_get_orders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminGetOrders() =>
+        _client.Request("GET", "/api/v1/admin/automotive/orders");
+
+    /// <summary>POST /api/v1/admin/automotive/orders/{id}/resolve · operationId: automotiveAdmin_post_orders_id_resolve · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostOrdersIdResolve(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/orders/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/automotive/overview · operationId: automotiveAdmin_get_overview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminGetOverview() =>
+        _client.Request("GET", "/api/v1/admin/automotive/overview");
+
+    /// <summary>POST /api/v1/admin/automotive/reports/{id}/resolve · operationId: automotiveAdmin_post_reports_id_resolve · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostReportsIdResolve(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/reports/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/automotive/reviews/{id}/moderate · operationId: automotiveAdmin_post_reviews_id_moderate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostReviewsIdModerate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/reviews/{id}/moderate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/automotive/sellers/{id}/review · operationId: automotiveAdmin_post_sellers_id_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostSellersIdReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/sellers/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/automotive/vehicles/{id}/moderate · operationId: automotiveAdmin_post_vehicles_id_moderate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveAdminPostVehiclesIdModerate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/automotive/vehicles/{id}/moderate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminDeliveryAuditTrail() =>
         _client.Request("GET", "/api/v1/admin/delivery/audit");
@@ -653,6 +693,38 @@ public sealed class WmpcOperations
     /// <summary>PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminUpdateMetaPixelSettings(object? body) =>
         _client.Request("PUT", "/api/v1/admin/meta-pixel", body: body);
+
+    /// <summary>GET /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_get_catalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminGetCatalog() =>
+        _client.Request("GET", "/api/v1/admin/mobility/catalog");
+
+    /// <summary>POST /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_post_catalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminPostCatalog(object? body) =>
+        _client.Request("POST", "/api/v1/admin/mobility/catalog", body: body);
+
+    /// <summary>PATCH /api/v1/admin/mobility/catalog/{id} · operationId: mobilityAdmin_patch_catalog_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminPatchCatalogId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/admin/mobility/catalog/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_get_commissions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminGetCommissions() =>
+        _client.Request("GET", "/api/v1/admin/mobility/commissions");
+
+    /// <summary>POST /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_post_commissions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminPostCommissions(object? body) =>
+        _client.Request("POST", "/api/v1/admin/mobility/commissions", body: body);
+
+    /// <summary>GET /api/v1/admin/mobility/listings · operationId: mobilityAdmin_get_listings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminGetListings() =>
+        _client.Request("GET", "/api/v1/admin/mobility/listings");
+
+    /// <summary>POST /api/v1/admin/mobility/listings/{id}/feature · operationId: mobilityAdmin_post_listings_id_feature · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminPostListingsIdFeature(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/mobility/listings/{id}/feature", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/mobility/listings/{id}/review · operationId: mobilityAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityAdminPostListingsIdReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/mobility/listings/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminModerationQueueHandler() =>
@@ -2301,6 +2373,98 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AuthResendVerification(object? body) =>
         _client.Request("POST", "/api/v1/auth/verify-email/resend", body: body);
+
+    /// <summary>GET /api/v1/automotive/documents · operationId: automotive_get_documents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetDocuments() =>
+        _client.Request("GET", "/api/v1/automotive/documents");
+
+    /// <summary>POST /api/v1/automotive/documents · operationId: automotive_post_documents · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostDocuments(object? body) =>
+        _client.Request("POST", "/api/v1/automotive/documents", body: body);
+
+    /// <summary>GET /api/v1/automotive/documents/{id}/download · operationId: automotive_get_documents_id_download · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetDocumentsIdDownload(string id) =>
+        _client.Request("GET", "/api/v1/automotive/documents/{id}/download", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/automotive/home · operationId: automotive_get_home · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotiveGetHome() =>
+        _client.Request("GET", "/api/v1/automotive/home");
+
+    /// <summary>PATCH /api/v1/automotive/inquiries/{id} · operationId: automotive_patch_inquiries_id · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePatchInquiriesId(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/automotive/inquiries/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/automotive/me/inquiries · operationId: automotive_get_me_inquiries · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetMeInquiries() =>
+        _client.Request("GET", "/api/v1/automotive/me/inquiries");
+
+    /// <summary>GET /api/v1/automotive/me/orders · operationId: automotive_get_me_orders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetMeOrders() =>
+        _client.Request("GET", "/api/v1/automotive/me/orders");
+
+    /// <summary>POST /api/v1/automotive/orders/{id}/{action} · operationId: automotive_post_orders_id_action · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostOrdersIdAction(string id, string action, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/orders/{id}/{action}", new Dictionary<string, object?> { ["id"] = id, ["action"] = action }, body: body);
+
+    /// <summary>POST /api/v1/automotive/orders/{id}/review · operationId: automotive_post_orders_id_review · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostOrdersIdReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/orders/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/automotive/seller · operationId: automotive_get_seller · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetSeller() =>
+        _client.Request("GET", "/api/v1/automotive/seller");
+
+    /// <summary>PUT /api/v1/automotive/seller · operationId: automotive_put_seller · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePutSeller(object? body) =>
+        _client.Request("PUT", "/api/v1/automotive/seller", body: body);
+
+    /// <summary>GET /api/v1/automotive/seller/inquiries · operationId: automotive_get_seller_inquiries · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetSellerInquiries() =>
+        _client.Request("GET", "/api/v1/automotive/seller/inquiries");
+
+    /// <summary>GET /api/v1/automotive/seller/orders · operationId: automotive_get_seller_orders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetSellerOrders() =>
+        _client.Request("GET", "/api/v1/automotive/seller/orders");
+
+    /// <summary>POST /api/v1/automotive/seller/photos · operationId: automotive_post_seller_photos · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostSellerPhotos(object? body) =>
+        _client.Request("POST", "/api/v1/automotive/seller/photos", body: body);
+
+    /// <summary>GET /api/v1/automotive/seller/vehicles · operationId: automotive_get_seller_vehicles · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AutomotiveGetSellerVehicles() =>
+        _client.Request("GET", "/api/v1/automotive/seller/vehicles");
+
+    /// <summary>POST /api/v1/automotive/seller/vehicles · operationId: automotive_post_seller_vehicles · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostSellerVehicles(object? body) =>
+        _client.Request("POST", "/api/v1/automotive/seller/vehicles", body: body);
+
+    /// <summary>PUT /api/v1/automotive/seller/vehicles/{id} · operationId: automotive_put_seller_vehicles_id · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePutSellerVehiclesId(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/automotive/seller/vehicles/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/automotive/seller/vehicles/{id}/{action} · operationId: automotive_post_seller_vehicles_id_action · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostSellerVehiclesIdAction(string id, string action, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/seller/vehicles/{id}/{action}", new Dictionary<string, object?> { ["id"] = id, ["action"] = action }, body: body);
+
+    /// <summary>GET /api/v1/automotive/vehicles · operationId: automotive_get_vehicles · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotiveGetVehicles() =>
+        _client.Request("GET", "/api/v1/automotive/vehicles");
+
+    /// <summary>POST /api/v1/automotive/vehicles/{id}/inquiries · operationId: automotive_post_vehicles_id_inquiries · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostVehiclesIdInquiries(string id, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/vehicles/{id}/inquiries", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/automotive/vehicles/{id}/orders · operationId: automotive_post_vehicles_id_orders · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostVehiclesIdOrders(string id, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/vehicles/{id}/orders", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/automotive/vehicles/{id}/report · operationId: automotive_post_vehicles_id_report · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotivePostVehiclesIdReport(string id, object? body) =>
+        _client.Request("POST", "/api/v1/automotive/vehicles/{id}/report", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/automotive/vehicles/{slug} · operationId: automotive_get_vehicles_slug · public endpoint (no bearer token required)</summary>
+    public Task<object?> AutomotiveGetVehiclesSlug(string slug) =>
+        _client.Request("GET", "/api/v1/automotive/vehicles/{slug}", new Dictionary<string, object?> { ["slug"] = slug });
 
     /// <summary>GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> B2bAccountGet() =>
@@ -6665,6 +6829,30 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/maturity/dimensions · operationId: maturityModel_upsertDimension · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> MaturityModelUpsertDimension(object? body) =>
         _client.Request("POST", "/api/v1/maturity/dimensions", body: body);
+
+    /// <summary>GET /api/v1/mobility/catalog · operationId: mobility_get_catalog · public endpoint (no bearer token required)</summary>
+    public Task<object?> MobilityGetCatalog() =>
+        _client.Request("GET", "/api/v1/mobility/catalog");
+
+    /// <summary>GET /api/v1/mobility/categories · operationId: mobility_get_categories · public endpoint (no bearer token required)</summary>
+    public Task<object?> MobilityGetCategories() =>
+        _client.Request("GET", "/api/v1/mobility/categories");
+
+    /// <summary>GET /api/v1/mobility/listings · operationId: mobility_get_listings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityGetListings() =>
+        _client.Request("GET", "/api/v1/mobility/listings");
+
+    /// <summary>POST /api/v1/mobility/listings · operationId: mobility_post_listings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MobilityPostListings(object? body) =>
+        _client.Request("POST", "/api/v1/mobility/listings", body: body);
+
+    /// <summary>GET /api/v1/mobility/products/{id} · operationId: mobility_get_products_id · public endpoint (no bearer token required)</summary>
+    public Task<object?> MobilityGetProductsId(string id) =>
+        _client.Request("GET", "/api/v1/mobility/products/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/mobility/search · operationId: mobility_get_search · public endpoint (no bearer token required)</summary>
+    public Task<object?> MobilityGetSearch() =>
+        _client.Request("GET", "/api/v1/mobility/search");
 
     /// <summary>GET /api/v1/monetization/admin/banners · operationId: monetization_adminListBanners · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> MonetizationAdminListBanners() =>

@@ -147,7 +147,7 @@ export function showMobileBottomNavigation(_pathname: string | null): boolean {
  * Listing pages (`/products`, `/services`, `/auctions`) and every other route
  * keep the bar exactly where it is today.
  */
-const PRODUCT_DETAIL_PREFIXES = ['/products/', '/services/', '/auctions/', '/pharmacy/medicines/'];
+const PRODUCT_DETAIL_PREFIXES = ['/products/', '/services/', '/auctions/', '/pharmacy/medicines/', '/cars/'];
 
 export function showAnnouncementBar(pathname: string | null): boolean {
   if (!pathname) return true;

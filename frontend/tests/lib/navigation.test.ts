@@ -15,6 +15,10 @@ import {
 import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
 
 const SYSTEM_ROUTES = new Set([
+  // Signed-in vehicle buyer and seller workspaces.
+  '/cars/my',
+  '/cars/sell',
+  '/cars/sell/parts',
   '/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/portal', '/access-denied',
   '/checkout', '/checkout/blockonomics', '/checkout/tg', '/checkout/wa', '/offline',
   // Return leg of the social sign-in redirect. It is never linked from the
