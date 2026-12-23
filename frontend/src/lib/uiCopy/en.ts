@@ -243,6 +243,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Appointments & bookings',
   'All services',
   'Government services & payments',
+  'My government payments',
   'Private Security Hire',
   'Request security personnel',
   'My security hires',

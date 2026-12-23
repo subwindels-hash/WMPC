@@ -139,6 +139,11 @@ export default function GovernmentDirectoryClient() {
             {govProviderNotice(categories.provider)}
           </p>
         ) : null}
+        <p className="mt-3 text-sm">
+          <Link href="/services/government/payments" className="font-semibold text-emerald-800 underline">
+            My government payments &amp; receipts
+          </Link>
+        </p>
       </header>
 
       <div className="mb-6 flex flex-col gap-3">

@@ -215,6 +215,7 @@ Buy now, pay later\tCompre agora, pague depois
 Appointments & bookings\tMarcações e reservas
 All services\tTodos os serviços
 Government services & payments\tServiços governamentais e pagamentos
+My government payments\tMeus pagamentos governamentais
 Private Security Hire\tContratação de segurança privada
 Request security personnel\tSolicitar pessoal de segurança
 My security hires\tAs minhas contratações de segurança

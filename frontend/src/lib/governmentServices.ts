@@ -3,11 +3,13 @@ import api from '@/lib/api';
 /**
  * Government Services & Payments — public catalogue client (issue #225).
  *
- * Types mirror the Slice 1 backend contract under
+ * Types mirror the backend contract under
  * `/api/v1/government-services/*`. Availability is derived server-side
  * (agency ∧ service ∧ provider-active); DEV_FIXTURE rows are labelled
- * development examples and never purchasable. No payment helpers exist in
- * this slice — payments arrive in Slice 3 behind server-side verification.
+ * development examples and never purchasable. Slice 4 adds the
+ * payer-scoped helpers (history, RRR retrieval, WMPC receipts) below —
+ * status always comes from server-side provider verification; a
+ * WMPC receipt is WMPC's confirmation, never an agency receipt.
  */
 
 export type GovernmentLevel = 'FEDERAL' | 'STATE' | 'FCT' | 'LOCAL';
@@ -142,6 +144,178 @@ export async function fetchGovServices(filters: GovFilters = {}): Promise<GovSer
 
 export async function fetchGovService(id: number): Promise<GovServiceDetail> {
   return unwrap<GovServiceDetail>(api.get<ApiEnvelope<GovServiceDetail>>(`/government-services/services/${id}`));
+}
+
+/* ------------------------------------------------------------------ */
+/* Slice 4 — customer history, RRR retrieval, WMPC receipts            */
+/* ------------------------------------------------------------------ */
+
+export type GovPaymentStatus = 'CREATED' | 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED';
+
+export interface GovTransactionRef {
+  id: number;
+  serviceId: number;
+  agencyId: number;
+  provider: string;
+  environment: string;
+  status: GovPaymentStatus;
+  amount: string;
+  currency: string;
+  reference: string | null;
+  referenceExpiresAt: string | null;
+  payer: { name: string; email: string | null; phone: string | null };
+  failureReason: string | null;
+  paidAt: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface GovHistoryItem extends GovTransactionRef {
+  receipt: {
+    receiptNumber: string;
+    issuedAt: string;
+    agencyReceiptReference: string | null;
+  } | null;
+}
+
+export interface GovHistoryPage {
+  items: GovHistoryItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface GovReceiptDelivery {
+  channel: string;
+  status: string;
+  attempts: number;
+  recipientEmail: string | null;
+  lastErrorCode: string | null;
+  lastAttemptAt: string | null;
+  sentAt: string | null;
+}
+
+export interface GovReceipt {
+  receiptNumber: string;
+  issuer: 'WMPC';
+  kind: 'WMPC_CONFIRMATION';
+  statement: string;
+  agencyStatement: string;
+  agencyReceipt: { reference: string | null; available: boolean };
+  reference: string | null;
+  transactionId: number;
+  provider: string;
+  environment: string;
+  amount: string;
+  currency: string;
+  agencyName: string;
+  serviceName: string;
+  payer: { name: string; email: string | null };
+  paidAt: string;
+  issuedAt: string;
+  delivery: GovReceiptDelivery | null;
+}
+
+export interface GovReferenceLookup {
+  transaction: GovTransactionRef;
+  receipt: GovReceipt | null;
+}
+
+type ApiEnvelopeWithMeta<T> = ApiEnvelope<T> & {
+  meta?: { pagination?: { page: number; limit: number; total: number; totalPages: number } };
+};
+
+/** Payer history (newest first) with receipt availability per row. */
+export async function fetchGovPaymentHistory(filters: {
+  status?: GovPaymentStatus;
+  page?: number;
+  limit?: number;
+} = {}): Promise<GovHistoryPage> {
+  const response = await api.get<ApiEnvelopeWithMeta<GovHistoryItem[]>>(
+    `/government-services/payments/history${buildQuery({
+      status: filters.status,
+      page: filters.page,
+      limit: filters.limit,
+    })}`,
+  );
+  const pagination = response.data.meta?.pagination;
+  return {
+    items: response.data.data,
+    total: pagination?.total ?? response.data.data.length,
+    page: pagination?.page ?? filters.page ?? 1,
+    limit: pagination?.limit ?? filters.limit ?? 20,
+    totalPages: pagination?.totalPages ?? 1,
+  };
+}
+
+/** The payer's WMPC confirmation receipt for one PAID transaction. */
+export async function fetchGovReceipt(transactionId: number): Promise<GovReceipt> {
+  return unwrap<GovReceipt>(api.get<ApiEnvelope<GovReceipt>>(`/government-services/payments/${transactionId}/receipt`));
+}
+
+/** Retrieve one of the payer's transactions by provider reference (RRR). */
+export async function fetchGovPaymentByReference(reference: string): Promise<GovReferenceLookup> {
+  return unwrap<GovReferenceLookup>(
+    api.get<ApiEnvelope<GovReferenceLookup>>(
+      `/government-services/payments/by-reference/${encodeURIComponent(reference)}`,
+    ),
+  );
+}
+
+/** Queue a fresh email delivery of the WMPC receipt; returns the updated receipt view. */
+export async function resendGovReceipt(transactionId: number): Promise<GovReceipt> {
+  return unwrap<GovReceipt>(api.post<ApiEnvelope<GovReceipt>>(`/government-services/payments/${transactionId}/receipt/resend`));
+}
+
+const GOV_PAYMENT_STATUS_LABELS: Record<GovPaymentStatus, string> = {
+  CREATED: 'Created',
+  PENDING: 'Awaiting payment',
+  PAID: 'Paid',
+  FAILED: 'Failed',
+  EXPIRED: 'Expired',
+};
+
+/** Human label for a payment status code. Pure. */
+export function govPaymentStatusLabel(status: GovPaymentStatus): string {
+  return GOV_PAYMENT_STATUS_LABELS[status] ?? status;
+}
+
+/** Currency-formatted payment amount; falls back to the raw code + amount. Pure. */
+export function formatGovPaymentAmount(amount: string, currency: string): string {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return `${currency} ${amount}`;
+  try {
+    return new Intl.NumberFormat('en-NG', { style: 'currency', currency: currency || 'NGN' }).format(value);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
+/** Locale date-time for receipt/history timestamps; verbatim ISO when unparseable. Pure. */
+export function formatGovDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('en-NG', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+/** True when an axios-style error is a 401 (session missing/expired). Pure. */
+export function isUnauthenticatedError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { response?: { status?: unknown } }).response?.status === 401
+  );
+}
+
+/** True when the API answered 409 RECEIPT_NOT_AVAILABLE. Pure. */
+export function isReceiptUnavailableError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const response = (error as { response?: { status?: unknown; data?: { error?: { code?: unknown } } } }).response;
+  return response?.status === 409 && response?.data?.error?.code === 'GOVERNMENT_RECEIPT_NOT_AVAILABLE';
 }
 
 /** Human label for a catalogue state code, e.g. LAGOS → Lagos, AKWA IBOM → Akwa Ibom. Pure. */

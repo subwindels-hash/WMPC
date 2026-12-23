@@ -684,6 +684,42 @@
       "delta": 6,
       "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): the six payment-lifecycle operations behind the new paths (budget allowed 7; 6 landed).",
       "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): tenant receipt tables (GovernmentPaymentReceipt, GovernmentReceiptDelivery) with tenant_id + ENABLE/FORCE RLS; the receipt is WMPC's confirmation, never an agency receipt.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): GovernmentReceiptDeliveryStatus.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): paymentReceipt (idempotent WMPC receipt issuance at settlement, durable email delivery attempts, enriched payer history and RRR retrieval).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): GET /api/v1/government-services/payments/history, GET /api/v1/government-services/payments/by-reference/{reference}, GET /api/v1/government-services/payments/{id}/receipt, POST /api/v1/government-services/payments/{id}/receipt/resend surfaced by the OpenAPI regeneration.",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): the four customer-completion operations behind the new paths (budget allowed 5; 4 landed).",
+      "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 2,
+      "reason": "Government Services & Payments Slice 4 (2026-12-23, issue #225): payer payment-history page (/services/government/payments) and WMPC receipt page (/services/government/payments/[id]/receipt) under the existing government-services section.",
+      "ticket": "FF-2026-12-22-government-services"
     }
   ]
 }

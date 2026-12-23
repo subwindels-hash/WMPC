@@ -80,7 +80,12 @@ const GROUPS: GroupSpec[] = [
       // fiscal record like any other: amount, currency, reference and status
       // survive for tax/chargeback; the payer identity copied onto the row
       // (payer_name/email/phone + provider-defined custom fields) is severed.
-      'government_payment_transactions',
+      // Slice 4 (2026-12-23): the WMPC receipt and its delivery attempts
+      // mirror the same payer snapshots (receipt payer_name/email,
+      // delivery recipient_email) and sever them identically; receipt
+      // number, amount and references survive as fiscal evidence.
+      'government_payment_transactions', 'government_payment_receipts',
+      'government_receipt_deliveries',
       'loyalty_accounts',
       'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
       'promotion_usages', 'return_requests', 'smm_orders', 'smm_subscriptions', 'tax_exemptions',
@@ -424,6 +429,9 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
   // Government payment payer block: name/contact entered at initiation plus
   // the provider-defined form values, which can carry the same identifiers.
   government_payment_transactions: ['payer_name', 'payer_email', 'payer_phone', 'custom_fields'],
+  // Slice 4 receipt/delivery snapshots of the same payer identity.
+  government_payment_receipts: ['payer_name', 'payer_email'],
+  government_receipt_deliveries: ['recipient_email'],
 };
 
 const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
@@ -431,6 +439,9 @@ const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
   // payer_name is NOT NULL on government_payment_transactions, so it needs a
   // non-null tombstone; email/phone/custom_fields default to NULL.
   government_payment_transactions: { payer_name: 'Erased Payer' },
+  // Same NOT NULL tombstone on the receipt snapshot; its payer_email and
+  // the delivery recipient_email are nullable and default to NULL.
+  government_payment_receipts: { payer_name: 'Erased Payer' },
 };
 
 /** The column to filter on for a table, defaulting to the common case. */

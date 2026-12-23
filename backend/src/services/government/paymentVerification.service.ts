@@ -42,6 +42,10 @@ import {
   writeGovAudit,
   type GovTransactionView,
 } from './paymentLifecycle.service.js';
+import {
+  dispatchReceiptDeliveryBestEffort,
+  ensureGovernmentReceipt,
+} from './paymentReceipt.service.js';
 
 /* ------------------------------------------------------------------ */
 /* Pure evaluation                                                     */
@@ -140,6 +144,11 @@ export interface ApplyOutcomeResult {
   outcome: GovernmentVerificationOutcome;
   detail: string | null;
   status: GovernmentPaymentStatus;
+  /**
+   * Slice 4: latest receipt-delivery row id when this application
+   * confirmed/held PAID — dispatch AFTER the caller commits.
+   */
+  receiptDeliveryId: number | null;
 }
 
 const TERMINAL_STATUSES: readonly GovernmentPaymentStatus[] = ['PAID', 'FAILED'];
@@ -248,7 +257,19 @@ export async function applyReportedOutcome(
     });
   }
 
-  return { outcome, detail, status: nextStatus };
+  // Slice 4: a confirmed PAID always materialises its WMPC receipt
+  // inside this same transaction (idempotent). The email dispatch
+  // itself happens after the caller commits — see receiptDeliveryId.
+  let receiptDeliveryId: number | null = null;
+  if (outcome === 'PAID_CONFIRMED' && nextStatus === 'PAID') {
+    const ensured = await ensureGovernmentReceipt(tx, input.transaction.id, {
+      userId: input.audit.userId ?? input.transaction.user_id,
+      role: input.audit.role,
+    });
+    receiptDeliveryId = ensured?.deliveryId ?? null;
+  }
+
+  return { outcome, detail, status: nextStatus, receiptDeliveryId };
 }
 
 /* ------------------------------------------------------------------ */
@@ -346,14 +367,14 @@ export async function recheckGovernmentPayment(
     throw toGovProviderHttpError(providerError);
   }
 
-  return withFreshTenantContext(ctx, async (tx) => {
+  const settled = await withFreshTenantContext(ctx, async (tx) => {
     const row = await tx.governmentPaymentTransaction.findFirst({
       where: { id: transactionId, user_id: scope.userId },
     });
     if (!row) {
       throw createError(404, 'GOVERNMENT_PAYMENT_NOT_FOUND', 'Government payment not found');
     }
-    await applyReportedOutcome(tx, {
+    const applied = await applyReportedOutcome(tx, {
       transaction: row,
       referenceId: precheck.reference.id,
       notificationId: null,
@@ -368,8 +389,16 @@ export async function recheckGovernmentPayment(
       select: { outcome: true, detail: true, created_at: true },
     });
     const refreshed = await tx.governmentPaymentTransaction.findUnique({ where: { id: row.id } });
-    return toTransactionView(refreshed ?? row, activeReference, latest);
+    return {
+      view: toTransactionView(refreshed ?? row, activeReference, latest),
+      receiptDeliveryId: applied.receiptDeliveryId,
+    };
   });
+
+  // Slice 4: receipt email dispatch after commit, best-effort — a
+  // mail failure never un-settles the payment just confirmed.
+  await dispatchReceiptDeliveryBestEffort(ctx, settled.receiptDeliveryId);
+  return settled.view;
 }
 
 /* ------------------------------------------------------------------ */

@@ -52,6 +52,21 @@ decision record below):
   exactly like the adapter — no Remita wire specifics were invented;
   without the operator sandbox profile every operation still fails
   closed (503 NOT_CONFIGURED) and PRODUCTION remains refused in code.
+- **Slice 4 (2026-12-23):** models 2 / enums 1 / services 1 / paths 4 /
+  ops 4 (budget 5 ops) / route files 0 / pages 2 — on budget. Tenant
+  receipt tables (GovernmentPaymentReceipt,
+  GovernmentReceiptDelivery) ship ENABLE+FORCE with the standard
+  tenant_isolation policy and join the census (883->885 enabled /
+  183->185 forced / 879->881 tenant-bound). A receipt is WMPC's
+  confirmation of a provider-verified PAID payment — issued
+  idempotently inside the settlement transaction (or lazily on
+  first payer read), with durable queued/sent/failed email delivery
+  attempts dispatched after commit. The agency receipt reference
+  stays NULL until a provider contract supplies one (never
+  fabricated), and every receipt view states the WMPC/agency
+  distinction. Customer history enriches the Slice 3 list with
+  receipt availability; RRR retrieval is payer-scoped by provider
+  reference. No official-receipt or settlement claims are made.
 - **Slice 2 sandbox posture (actual):** the adapter contains zero
   provider wire specifics (no invented endpoints, headers, field names,
   or signature compositions). Everything Remita-specific arrives via an

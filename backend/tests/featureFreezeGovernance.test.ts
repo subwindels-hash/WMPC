@@ -33,14 +33,17 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // (GovernmentPaymentTransaction, GovernmentPaymentReference,
         // GovernmentPaymentVerification, GovernmentPaymentNotification;
         // same ticket).
-        prismaModels: 914,
+        // 914 -> 916 (2026-12-23): Slice 4 receipt tables
+        // (GovernmentPaymentReceipt, GovernmentReceiptDelivery; same ticket).
+        prismaModels: 916,
         // 114 + 1 (Google Ads, PR #188)
         // + 4 (2026-12-22, Government Services Slice 1: GovernmentLevel,
         // GovProvider, GovEnvironment, GovernmentServiceStatus;
         // FF-2026-12-22-government-services)
         // + 2 (2026-12-23, Government Services Slice 3: GovernmentPaymentStatus,
         // GovernmentVerificationOutcome; same ticket)
-        prismaEnums: 121,
+        // + 1 (2026-12-23, Government Services Slice 4: GovernmentReceiptDeliveryStatus)
+        prismaEnums: 122,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
@@ -61,7 +64,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2107 -> 2113 (2026-12-23): Slice 3 payment lifecycle paths
         // (payments initiate/list/detail/verify/verifications + notifications;
         // same ticket).
-        openApiPaths: 2113,
+        // 2113 -> 2117 (2026-12-23): Slice 4 customer-completion paths
+        // (payments history/by-reference/receipt/resend; same ticket).
+        openApiPaths: 2117,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -77,7 +82,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // above (same ticket).
         // 2602 -> 2608 (2026-12-23): the six Slice 3 payment lifecycle
         // operations above (same ticket).
-        openApiOperations: 2608,
+        // 2608 -> 2612 (2026-12-23): the four Slice 4 customer-completion
+        // operations above (same ticket).
+        openApiOperations: 2612,
       }),
     );
   });
@@ -127,12 +134,14 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // GovernmentProviderConfiguration (FF-2026-12-22-government-services).
     // 910 -> 914 (2026-12-23): Slice 3 adds the four tenant payment
     // lifecycle tables (same ticket).
-    expect(surface.prismaModels).toBe(914);
+    // 914 -> 916 (2026-12-23): Slice 4 adds the two tenant receipt tables.
+    expect(surface.prismaModels).toBe(916);
     // 115 -> 119 (2026-12-22): GovernmentLevel, GovProvider, GovEnvironment,
     // GovernmentServiceStatus (same ticket).
     // 119 -> 121 (2026-12-23): GovernmentPaymentStatus,
     // GovernmentVerificationOutcome (same ticket).
-    expect(surface.prismaEnums).toBe(121);
+    // 121 -> 122 (2026-12-23): GovernmentReceiptDeliveryStatus (Slice 4).
+    expect(surface.prismaEnums).toBe(122);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(348);
