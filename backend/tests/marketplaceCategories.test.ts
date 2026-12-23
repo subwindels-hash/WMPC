@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MARKETPLACE_CATEGORIES, categorySlug, seedMarketplaceCategories } from '../prisma/marketplace-categories.js';
 
 describe('marketplace category seed', () => {
-  it('provides 31 departments and distinct, parent-scoped child slugs', () => {
-    expect(MARKETPLACE_CATEGORIES).toHaveLength(31);
+  it('provides 36 departments and distinct, parent-scoped child slugs', () => {
+    expect(MARKETPLACE_CATEGORIES).toHaveLength(36);
     const slugs = MARKETPLACE_CATEGORIES.flatMap(([, slug, children]) => [slug, ...children.split('|').map(child => `${slug}--${categorySlug(child)}`)]);
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(slugs.length).toBeGreaterThan(550);

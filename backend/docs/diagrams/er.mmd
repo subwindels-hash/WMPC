@@ -885,6 +885,14 @@ erDiagram
     GOVERNMENTPAYMENTREFERENCE ||--|| GOVERNMENTPAYMENTTRANSACTION : "transaction"
     GOVERNMENTPAYMENTVERIFICATION ||--|| GOVERNMENTPAYMENTTRANSACTION : "transaction"
     GOVERNMENTPAYMENTNOTIFICATION ||--o| GOVERNMENTPAYMENTTRANSACTION : "transaction"
+    AUTOSELLER ||--o{ AUTOVEHICLE : "vehicles"
+    AUTOVEHICLE ||--|| AUTOSELLER : "seller"
+    AUTOVEHICLE ||--o{ AUTOORDER : "orders"
+    AUTOVEHICLE ||--o{ AUTOINQUIRY : "inquiries"
+    AUTOORDER ||--|| AUTOVEHICLE : "vehicle"
+    AUTOORDER ||--o| AUTOREVIEW : "review"
+    AUTOINQUIRY ||--|| AUTOVEHICLE : "vehicle"
+    AUTOREVIEW ||--|| AUTOORDER : "order"
     ROLE {
         Int id
         RoleName name
@@ -13324,4 +13332,208 @@ erDiagram
         Json payload
         DateTime received_at
         DateTime processed_at
+    }
+    AUTOCONFIG {
+        Int id
+        Int tenant_id
+        Boolean marketplace_enabled
+        Boolean inspections_enabled
+        Boolean financing_enabled
+        Boolean auctions_enabled
+        Int commission_bps
+        Decimal listing_fee
+        Int deposit_bps
+        Int reservation_hours
+        Int updated_by
+        DateTime updated_at
+    }
+    AUTOSELLER {
+        Int id
+        Int tenant_id
+        Int user_id
+        AutoSellerType seller_type
+        String display_name
+        String phone
+        String country
+        String state
+        String city
+        String address
+        String registration_number
+        String about
+        AutoVerificationStatus status
+        String review_note
+        Int reviewed_by
+        DateTime reviewed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    AUTOVEHICLE {
+        Int id
+        Int tenant_id
+        Int seller_id
+        String slug
+        String title
+        String make
+        String model
+        String trim
+        Int year
+        Decimal price
+        String currency
+        String condition
+        Int category_id
+        String body_type
+        String transmission
+        String fuel_type
+        Int mileage_km
+        String color
+        String interior_color
+        String engine_size
+        Int doors
+        Int seats
+        String drivetrain
+        String vin
+        String customs_status
+        String registration_status
+        String accident_history
+        String service_history
+        String warranty
+        String financing_info
+        String delivery_options
+        Boolean international_shipping
+        String import_notes
+        String description
+        Json images
+        String country
+        String state
+        String city
+        AutoListingStatus status
+        AutoAvailability availability
+        Boolean featured
+        Boolean listing_fee_paid
+        String review_note
+        Int reviewed_by
+        Int view_count
+        Boolean is_demo
+        DateTime published_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    AUTOORDER {
+        Int id
+        Int tenant_id
+        Int vehicle_id
+        Int buyer_id
+        Int seller_user_id
+        AutoOrderStatus status
+        Decimal price
+        Decimal deposit_amount
+        Decimal amount_held
+        Int commission_bps
+        Decimal commission
+        String idempotency_key
+        DateTime expires_at
+        String handover_note
+        String dispute_reason
+        String resolution_note
+        Int settled_by
+        DateTime completed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    AUTOINQUIRY {
+        Int id
+        Int tenant_id
+        Int vehicle_id
+        Int user_id
+        AutoInquiryType type
+        String message
+        DateTime preferred_at
+        String response
+        AutoInquiryStatus status
+        DateTime responded_at
+        DateTime created_at
+    }
+    AUTOREPORT {
+        Int id
+        Int tenant_id
+        Int vehicle_id
+        Int user_id
+        String reason
+        Boolean resolved
+        DateTime created_at
+    }
+    AUTOREVIEW {
+        Int id
+        Int tenant_id
+        Int order_id
+        Int seller_user_id
+        Int buyer_id
+        Int rating
+        String comment
+        Boolean hidden
+        DateTime created_at
+    }
+    AUTODOCUMENT {
+        String id
+        Int tenant_id
+        Int seller_id
+        Int vehicle_id
+        String doc_type
+        String file_name
+        String mime_type
+        Int size
+        String sha256
+        String status
+        Int reviewed_by
+        DateTime created_at
+    }
+    AUTOEVENT {
+        Int id
+        Int tenant_id
+        String entity_type
+        Int entity_id
+        String action
+        Int actor_id
+        Json metadata
+        DateTime created_at
+    }
+    MOBILITYLISTING {
+        Int product_id
+        Int tenant_id
+        String listing_type
+        Boolean shipping_available
+        String delivery_location
+        Boolean universal_fit
+        DateTime created_at
+        DateTime updated_at
+    }
+    PARTFITMENT {
+        Int id
+        Int tenant_id
+        Int product_id
+        FitmentKind kind
+        String make
+        String model
+        Int year_from
+        Int year_to
+        String engine_type
+        String trim
+        Int engine_cc
+        String oem_number
+        String part_number
+        String bicycle_type
+        String frame_size
+        String wheel_size
+        String specs
+    }
+    FITMENTCATALOG {
+        Int id
+        Int tenant_id
+        FitmentKind kind
+        String make
+        String model
+        Int year_from
+        Int year_to
+        Boolean is_active
+        DateTime created_at
     }

@@ -226,6 +226,9 @@ const GROUPS: GroupSpec[] = [
       // survives (same reasoning as drivers) rather than being deleted out
       // from under records that still describe what happened.
       'global_logistics_agents',
+      // Automotive seller identity. Vehicle orders reference the account by id
+      // and are severed when the user record is anonymised.
+      'auto_sellers',
     ],
   },
   {
@@ -234,6 +237,7 @@ const GROUPS: GroupSpec[] = [
     exportable: true,
     basis: 'Ordinary personal data with no retention duty; erased on request under GDPR Art. 17 / NDPA 2023 s.34.',
     tables: [
+      'auto_inquiries', 'auto_reports',
       'agent_installations', 'ai_copilot_sessions', 'ai_gift_card_recommendations',
       'ai_learning_assistants', 'ai_recommendations', 'analytics_events', 'announcement_clicks',
       'announcement_dismissals', 'announcement_frequency_states', 'announcement_impressions',
@@ -411,6 +415,7 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
   retail_stores: ['contact_email', 'contact_phone'],
   retail_branches: ['contact_email', 'contact_phone'],
   identity_federations: ['email'],
+  auto_sellers: ['display_name', 'phone', 'address', 'about', 'registration_number', 'status'],
   warehouses: ['address'],
   gift_card_authorizations: ['ip_address'],
   gift_card_trade_redemptions: [
@@ -428,6 +433,7 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
 
 const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
   customer_bank_accounts: { verification_status: 'REVOKED', is_default: false },
+  auto_sellers: { display_name: 'Deleted seller', phone: '', status: 'REVOKED' },
   // payer_name is NOT NULL on government_payment_transactions, so it needs a
   // non-null tombstone; email/phone/custom_fields default to NULL.
   government_payment_transactions: { payer_name: 'Erased Payer' },

@@ -684,6 +684,90 @@
       "delta": 6,
       "reason": "Government Services & Payments Slice 3 (2026-12-23, issue #225): the six payment-lifecycle operations behind the new paths (budget allowed 7; 6 landed).",
       "ticket": "FF-2026-12-22-government-services"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 9,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 7,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 5,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 2,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 29,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 33,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 6,
+      "reason": "Automotive Marketplace requested by the owner in an implementation brief (2026-12-23): vehicle listings, seller verification, reservations and reviewed settlement on the existing wallet. New vertical under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive implementation brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 3,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 1,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 2,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 3,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 11,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 14,
+      "reason": "Automotive category expansion requested by the owner in an implementation brief (2026-12-23): parts, accessories, motorcycles and bicycles sold as ordinary products with compatibility data, on the existing cart, order, wallet and settlement engine. Expansion under an active freeze; OWNER SIGN-OFF PENDING.",
+      "ticket": "Automotive category brief 2026-12-23 (owner sign-off pending)"
     }
   ]
 }

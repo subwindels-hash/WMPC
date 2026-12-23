@@ -135,6 +135,59 @@ enum AuctionWinnerStatus {
   CANCELLED
 }
 
+enum AutoAvailability {
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
+enum AutoInquiryStatus {
+  OPEN
+  ANSWERED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AutoInquiryType {
+  QUESTION
+  MESSAGE
+  INSPECTION
+}
+
+enum AutoListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum AutoOrderStatus {
+  RESERVED
+  PAID
+  HANDOVER
+  BUYER_CONFIRMED
+  DISPUTED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum AutoSellerType {
+  INDIVIDUAL
+  DEALERSHIP
+}
+
+enum AutoVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  REVOKED
+}
+
 enum BankAccountVerificationStatus {
   PENDING
   VERIFIED
@@ -394,6 +447,12 @@ enum EventTicketCleanupStatus {
 enum EventTicketListingStatus {
   ACTIVE
   DELISTED
+}
+
+enum FitmentKind {
+  AUTOMOTIVE
+  MOTORCYCLE
+  BICYCLE
 }
 
 enum FraudAlertStatus {
@@ -2570,6 +2629,205 @@ type AuthProviderConfig {
   updated_by: Int
   created_at: DateTime!
   updated_at: DateTime!
+}
+"""Prisma model `AutoConfig` — see prisma/schema.prisma for constraints.
+Maps to table `auto_configs`.
+"""
+type AutoConfig {
+  id: Int!
+  tenant_id: Int!
+  marketplace_enabled: Boolean!
+  inspections_enabled: Boolean!
+  financing_enabled: Boolean!
+  auctions_enabled: Boolean!
+  commission_bps: Int!
+  listing_fee: Decimal!
+  deposit_bps: Int!
+  reservation_hours: Int!
+  updated_by: Int
+  updated_at: DateTime!
+}
+"""Prisma model `AutoDocument` — see prisma/schema.prisma for constraints.
+Maps to table `auto_documents`.
+"""
+type AutoDocument {
+  id: String!
+  tenant_id: Int!
+  seller_id: Int!
+  vehicle_id: Int
+  doc_type: String!
+  file_name: String!
+  mime_type: String!
+  size: Int!
+  sha256: String!
+  status: String!
+  reviewed_by: Int
+  created_at: DateTime!
+}
+"""Prisma model `AutoEvent` — see prisma/schema.prisma for constraints.
+Maps to table `auto_events`.
+"""
+type AutoEvent {
+  id: Int!
+  tenant_id: Int!
+  entity_type: String!
+  entity_id: Int!
+  action: String!
+  actor_id: Int
+  metadata: JSON
+  created_at: DateTime!
+}
+"""Prisma model `AutoInquiry` — see prisma/schema.prisma for constraints.
+Maps to table `auto_inquiries`.
+"""
+type AutoInquiry {
+  id: Int!
+  tenant_id: Int!
+  vehicle_id: Int!
+  user_id: Int!
+  type: AutoInquiryType!
+  message: String!
+  preferred_at: DateTime
+  response: String
+  status: AutoInquiryStatus!
+  responded_at: DateTime
+  created_at: DateTime!
+  vehicle: AutoVehicle!
+}
+"""Prisma model `AutoOrder` — see prisma/schema.prisma for constraints.
+Maps to table `auto_orders`.
+"""
+type AutoOrder {
+  id: Int!
+  tenant_id: Int!
+  vehicle_id: Int!
+  buyer_id: Int!
+  seller_user_id: Int!
+  status: AutoOrderStatus!
+  price: Decimal!
+  deposit_amount: Decimal!
+  amount_held: Decimal!
+  commission_bps: Int!
+  commission: Decimal!
+  idempotency_key: String!
+  expires_at: DateTime
+  handover_note: String
+  dispute_reason: String
+  resolution_note: String
+  settled_by: Int
+  completed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  vehicle: AutoVehicle!
+  review: AutoReview
+}
+"""Prisma model `AutoReport` — see prisma/schema.prisma for constraints.
+Maps to table `auto_reports`.
+"""
+type AutoReport {
+  id: Int!
+  tenant_id: Int!
+  vehicle_id: Int!
+  user_id: Int!
+  reason: String!
+  resolved: Boolean!
+  created_at: DateTime!
+}
+"""Prisma model `AutoReview` — see prisma/schema.prisma for constraints.
+Maps to table `auto_reviews`.
+"""
+type AutoReview {
+  id: Int!
+  tenant_id: Int!
+  order_id: Int!
+  seller_user_id: Int!
+  buyer_id: Int!
+  rating: Int!
+  comment: String
+  hidden: Boolean!
+  created_at: DateTime!
+  order: AutoOrder!
+}
+"""Prisma model `AutoSeller` — see prisma/schema.prisma for constraints.
+Maps to table `auto_sellers`.
+"""
+type AutoSeller {
+  id: Int!
+  tenant_id: Int!
+  user_id: Int!
+  seller_type: AutoSellerType!
+  display_name: String!
+  phone: String!
+  country: String!
+  state: String
+  city: String!
+  address: String
+  registration_number: String
+  about: String
+  status: AutoVerificationStatus!
+  review_note: String
+  reviewed_by: Int
+  reviewed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  vehicles: [AutoVehicle!]!
+}
+"""Prisma model `AutoVehicle` — see prisma/schema.prisma for constraints.
+Maps to table `auto_vehicles`.
+"""
+type AutoVehicle {
+  id: Int!
+  tenant_id: Int!
+  seller_id: Int!
+  slug: String!
+  title: String!
+  make: String!
+  model: String!
+  trim: String
+  year: Int!
+  price: Decimal!
+  currency: String!
+  condition: String!
+  category_id: Int
+  body_type: String!
+  transmission: String!
+  fuel_type: String!
+  mileage_km: Int!
+  color: String!
+  interior_color: String
+  engine_size: String
+  doors: Int
+  seats: Int
+  drivetrain: String
+  vin: String
+  customs_status: String
+  registration_status: String
+  accident_history: String
+  service_history: String
+  warranty: String
+  financing_info: String
+  delivery_options: String
+  international_shipping: Boolean!
+  import_notes: String
+  description: String!
+  images: JSON!
+  country: String!
+  state: String
+  city: String!
+  status: AutoListingStatus!
+  availability: AutoAvailability!
+  featured: Boolean!
+  listing_fee_paid: Boolean!
+  review_note: String
+  reviewed_by: Int
+  view_count: Int!
+  is_demo: Boolean!
+  published_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  seller: AutoSeller!
+  orders: [AutoOrder!]!
+  inquiries: [AutoInquiry!]!
 }
 """Prisma model `B2BAccount` — see prisma/schema.prisma for constraints.
 Maps to table `b2b_accounts`.
@@ -6553,6 +6811,20 @@ type FinOpsDashboard {
   savings: Decimal!
   created_at: DateTime!
 }
+"""Prisma model `FitmentCatalog` — see prisma/schema.prisma for constraints.
+Maps to table `fitment_catalog`.
+"""
+type FitmentCatalog {
+  id: Int!
+  tenant_id: Int
+  kind: FitmentKind!
+  make: String!
+  model: String!
+  year_from: Int
+  year_to: Int
+  is_active: Boolean!
+  created_at: DateTime!
+}
 """Prisma model `FlashSale` — see prisma/schema.prisma for constraints.
 Maps to table `flash_sales`.
 """
@@ -10396,6 +10668,19 @@ type MfaPolicy {
   is_enforced: Boolean!
   created_at: DateTime!
 }
+"""Prisma model `MobilityListing` — see prisma/schema.prisma for constraints.
+Maps to table `mobility_listings`.
+"""
+type MobilityListing {
+  product_id: Int!
+  tenant_id: Int
+  listing_type: String!
+  shipping_available: Boolean!
+  delivery_location: String!
+  universal_fit: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `ModelCostTracking` — see prisma/schema.prisma for constraints.
 Maps to table `model_cost_tracking`.
 """
@@ -10963,6 +11248,28 @@ type PageBlock {
   config: JSON!
   position: Int!
   page: Page!
+}
+"""Prisma model `PartFitment` — see prisma/schema.prisma for constraints.
+Maps to table `part_fitments`.
+"""
+type PartFitment {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  kind: FitmentKind!
+  make: String
+  model: String
+  year_from: Int
+  year_to: Int
+  engine_type: String
+  trim: String
+  engine_cc: Int
+  oem_number: String
+  part_number: String
+  bicycle_type: String
+  frame_size: String
+  wheel_size: String
+  specs: String
 }
 """Prisma model `PartnerAccount` — see prisma/schema.prisma for constraints.
 Maps to table `partner_accounts`.
@@ -17289,6 +17596,12 @@ type Query {
   admin_exportAuditLogCsv: JSON
   """GET /api/v1/admin/auto-delete · operationId `admin_getAutoDeleteSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getAutoDeleteSetting: JSON
+  """GET /api/v1/admin/automotive/config · operationId `automotiveAdmin_get_config` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_get_config: JSON
+  """GET /api/v1/admin/automotive/orders · operationId `automotiveAdmin_get_orders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_get_orders: JSON
+  """GET /api/v1/admin/automotive/overview · operationId `automotiveAdmin_get_overview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_get_overview: JSON
   """GET /api/v1/admin/delivery/audit · operationId `adminDelivery_auditTrail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminDelivery_auditTrail: JSON
   """GET /api/v1/admin/delivery/billing · operationId `adminDelivery_listBilling` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17385,6 +17698,12 @@ type Query {
   admin_getLaunchReadiness: JSON
   """GET /api/v1/admin/meta-pixel · operationId `admin_getMetaPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getMetaPixelSettings: JSON
+  """GET /api/v1/admin/mobility/catalog · operationId `mobilityAdmin_get_catalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_get_catalog: JSON
+  """GET /api/v1/admin/mobility/commissions · operationId `mobilityAdmin_get_commissions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_get_commissions: JSON
+  """GET /api/v1/admin/mobility/listings · operationId `mobilityAdmin_get_listings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_get_listings: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_moderationQueueHandler: JSON
   """GET /api/v1/admin/operations-overview · operationId `admin_getOperationsOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17767,6 +18086,28 @@ type Query {
   auth_startOauth(provider: String!): JSON
   """GET /api/v1/auth/providers · operationId `auth_publicProviderConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   auth_publicProviderConfig: JSON
+  """GET /api/v1/automotive/documents · operationId `automotive_get_documents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_documents: JSON
+  """GET /api/v1/automotive/documents/{id}/download · operationId `automotive_get_documents_id_download` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_documents_id_download(id: String!): JSON
+  """GET /api/v1/automotive/home · operationId `automotive_get_home` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_home: JSON
+  """GET /api/v1/automotive/me/inquiries · operationId `automotive_get_me_inquiries` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_me_inquiries: JSON
+  """GET /api/v1/automotive/me/orders · operationId `automotive_get_me_orders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_me_orders: JSON
+  """GET /api/v1/automotive/seller · operationId `automotive_get_seller` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_seller: JSON
+  """GET /api/v1/automotive/seller/inquiries · operationId `automotive_get_seller_inquiries` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_seller_inquiries: JSON
+  """GET /api/v1/automotive/seller/orders · operationId `automotive_get_seller_orders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_seller_orders: JSON
+  """GET /api/v1/automotive/seller/vehicles · operationId `automotive_get_seller_vehicles` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_seller_vehicles: JSON
+  """GET /api/v1/automotive/vehicles · operationId `automotive_get_vehicles` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_vehicles: JSON
+  """GET /api/v1/automotive/vehicles/{slug} · operationId `automotive_get_vehicles_slug` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_get_vehicles_slug(slug: String!): JSON
   """GET /api/v1/b2b-accounts · operationId `b2bAccount_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   b2bAccount_get_: JSON
   """GET /api/v1/b2b-accounts/{id} · operationId `b2bAccount_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18735,6 +19076,16 @@ type Query {
   maturityModel_listAssessments: JSON
   """GET /api/v1/maturity/dimensions · operationId `maturityModel_listDimensions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   maturityModel_listDimensions: JSON
+  """GET /api/v1/mobility/catalog · operationId `mobility_get_catalog` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_get_catalog: JSON
+  """GET /api/v1/mobility/categories · operationId `mobility_get_categories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_get_categories: JSON
+  """GET /api/v1/mobility/listings · operationId `mobility_get_listings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_get_listings: JSON
+  """GET /api/v1/mobility/products/{id} · operationId `mobility_get_products_id` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_get_products_id(id: String!): JSON
+  """GET /api/v1/mobility/search · operationId `mobility_get_search` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_get_search: JSON
   """GET /api/v1/monetization/admin/banners · operationId `monetization_adminListBanners` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_adminListBanners: JSON
   """GET /api/v1/monetization/admin/promotions · operationId `monetization_adminListCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19632,6 +19983,20 @@ type Mutation {
   auctionAdmin_adminRunLifecycle(input: JSON!): JSON
   """PUT /api/v1/admin/auto-delete · operationId `admin_setAutoDeleteSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_setAutoDeleteSetting(input: JSON!): JSON
+  """PATCH /api/v1/admin/automotive/config · operationId `automotiveAdmin_patch_config` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_patch_config(input: JSON!): JSON
+  """POST /api/v1/admin/automotive/documents/{id}/review · operationId `automotiveAdmin_post_documents_id_review` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_documents_id_review(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/automotive/orders/{id}/resolve · operationId `automotiveAdmin_post_orders_id_resolve` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_orders_id_resolve(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/automotive/reports/{id}/resolve · operationId `automotiveAdmin_post_reports_id_resolve` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_reports_id_resolve(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/automotive/reviews/{id}/moderate · operationId `automotiveAdmin_post_reviews_id_moderate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_reviews_id_moderate(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/automotive/sellers/{id}/review · operationId `automotiveAdmin_post_sellers_id_review` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_sellers_id_review(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/automotive/vehicles/{id}/moderate · operationId `automotiveAdmin_post_vehicles_id_moderate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  automotiveAdmin_post_vehicles_id_moderate(id: String!, input: JSON!): JSON
   """POST /api/v1/admin/delivery/billing/{billingId}/reconcile · operationId `adminDelivery_reconcileBilling` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminDelivery_reconcileBilling(billingId: String!, input: JSON!): JSON
   """POST /api/v1/admin/delivery/billing/invoices · operationId `adminDelivery_recordInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19746,6 +20111,16 @@ type Mutation {
   adminKnowledge_post_sync_type(input: JSON!): JSON
   """PUT /api/v1/admin/meta-pixel · operationId `admin_updateMetaPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_updateMetaPixelSettings(input: JSON!): JSON
+  """POST /api/v1/admin/mobility/catalog · operationId `mobilityAdmin_post_catalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_post_catalog(input: JSON!): JSON
+  """PATCH /api/v1/admin/mobility/catalog/{id} · operationId `mobilityAdmin_patch_catalog_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_patch_catalog_id(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/mobility/commissions · operationId `mobilityAdmin_post_commissions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_post_commissions(input: JSON!): JSON
+  """POST /api/v1/admin/mobility/listings/{id}/feature · operationId `mobilityAdmin_post_listings_id_feature` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_post_listings_id_feature(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/mobility/listings/{id}/review · operationId `mobilityAdmin_post_listings_id_review` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobilityAdmin_post_listings_id_review(id: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/messages/{messageId} · operationId `admin_adminModerateMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20188,6 +20563,30 @@ type Mutation {
   auth_changeVerificationEmail(input: JSON!): JSON
   """POST /api/v1/auth/verify-email/resend · operationId `auth_resendVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   auth_resendVerification(input: JSON!): JSON
+  """POST /api/v1/automotive/documents · operationId `automotive_post_documents` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_documents(input: JSON!): JSON
+  """PATCH /api/v1/automotive/inquiries/{id} · operationId `automotive_patch_inquiries_id` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_patch_inquiries_id(id: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/orders/{id}/{action} · operationId `automotive_post_orders_id_action` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_orders_id_action(id: String!, action: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/orders/{id}/review · operationId `automotive_post_orders_id_review` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_orders_id_review(id: String!, input: JSON!): JSON
+  """PUT /api/v1/automotive/seller · operationId `automotive_put_seller` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_put_seller(input: JSON!): JSON
+  """POST /api/v1/automotive/seller/photos · operationId `automotive_post_seller_photos` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_seller_photos(input: JSON!): JSON
+  """POST /api/v1/automotive/seller/vehicles · operationId `automotive_post_seller_vehicles` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_seller_vehicles(input: JSON!): JSON
+  """PUT /api/v1/automotive/seller/vehicles/{id} · operationId `automotive_put_seller_vehicles_id` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_put_seller_vehicles_id(id: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/seller/vehicles/{id}/{action} · operationId `automotive_post_seller_vehicles_id_action` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_seller_vehicles_id_action(id: String!, action: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/vehicles/{id}/inquiries · operationId `automotive_post_vehicles_id_inquiries` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_vehicles_id_inquiries(id: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/vehicles/{id}/orders · operationId `automotive_post_vehicles_id_orders` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_vehicles_id_orders(id: String!, input: JSON!): JSON
+  """POST /api/v1/automotive/vehicles/{id}/report · operationId `automotive_post_vehicles_id_report` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  automotive_post_vehicles_id_report(id: String!, input: JSON!): JSON
   """POST /api/v1/b2b-accounts · operationId `b2bAccount_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   b2bAccount_post_(input: JSON!): JSON
   """PATCH /api/v1/b2b-accounts/{id} · operationId `b2bAccount_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -21394,6 +21793,8 @@ type Mutation {
   maturityModel_createAssessment(input: JSON!): JSON
   """POST /api/v1/maturity/dimensions · operationId `maturityModel_upsertDimension` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   maturityModel_upsertDimension(input: JSON!): JSON
+  """POST /api/v1/mobility/listings · operationId `mobility_post_listings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  mobility_post_listings(input: JSON!): JSON
   """POST /api/v1/monetization/admin/banners · operationId `monetization_createBanner` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_createBanner(input: JSON!): JSON
   """DELETE /api/v1/monetization/admin/banners/{id} · operationId `monetization_deleteBanner` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

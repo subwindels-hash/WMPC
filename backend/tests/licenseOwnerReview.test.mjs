@@ -24,8 +24,9 @@ it('reconciles the ticket without granting release or converting six waves into 
   ]);
   // 188–197 were the ticket's E/F/G groups; 198–205 are the eight
   // post-freeze migrations, which fall to the unattributed G bucket
-  // (205th appended 2026-12-23: government payment lifecycle).
-  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGGGGG']);
+  // (205th appended 2026-12-23: government payment lifecycle;
+  // 206th: automotive marketplace; 207th: parts and compatibility).
+  expect(packet.migrations.filter((m) => m.ordinal >= 188).map((m) => m.group)).toEqual([...'EDEFFFGGGGGGGGGGGGGG']);
 });
 it('rejects double counting, missing operations, dropped migrations and changed ticket counts', () => {
   const copy = structuredClone(waves);

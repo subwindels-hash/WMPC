@@ -277,6 +277,56 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/auto-delete', { method: 'PUT', body });
   }
 
+  /** GET /api/v1/admin/automotive/config · operationId: automotiveAdmin_get_config · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_get_config(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/config', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/admin/automotive/config · operationId: automotiveAdmin_patch_config · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_patch_config(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/config', { method: 'PATCH', body });
+  }
+
+  /** POST /api/v1/admin/automotive/documents/{id}/review · operationId: automotiveAdmin_post_documents_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_documents_id_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/documents/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/automotive/orders · operationId: automotiveAdmin_get_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_get_orders(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/automotive/orders/{id}/resolve · operationId: automotiveAdmin_post_orders_id_resolve · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_orders_id_resolve(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/orders/{id}/resolve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/automotive/overview · operationId: automotiveAdmin_get_overview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_get_overview(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/overview', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/automotive/reports/{id}/resolve · operationId: automotiveAdmin_post_reports_id_resolve · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_reports_id_resolve(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/reports/{id}/resolve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/automotive/reviews/{id}/moderate · operationId: automotiveAdmin_post_reviews_id_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_reviews_id_moderate(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/reviews/{id}/moderate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/automotive/sellers/{id}/review · operationId: automotiveAdmin_post_sellers_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_sellers_id_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/sellers/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/automotive/vehicles/{id}/moderate · operationId: automotiveAdmin_post_vehicles_id_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotiveAdmin_post_vehicles_id_moderate(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/automotive/vehicles/{id}/moderate', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminDelivery_auditTrail(): Promise<unknown> {
     return this.client.request('/api/v1/admin/delivery/audit', { method: 'GET' });
@@ -800,6 +850,46 @@ export class WmpcOperations {
   /** PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_updateMetaPixelSettings(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/admin/meta-pixel', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_get_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_get_catalog(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/catalog', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_post_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_post_catalog(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/catalog', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/admin/mobility/catalog/{id} · operationId: mobilityAdmin_patch_catalog_id · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_patch_catalog_id(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/catalog/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_get_commissions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_get_commissions(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/commissions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_post_commissions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_post_commissions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/commissions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/mobility/listings · operationId: mobilityAdmin_get_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_get_listings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/listings', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/mobility/listings/{id}/feature · operationId: mobilityAdmin_post_listings_id_feature · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_post_listings_id_feature(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/listings/{id}/feature', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/mobility/listings/{id}/review · operationId: mobilityAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobilityAdmin_post_listings_id_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/mobility/listings/{id}/review', { method: 'POST', pathParams: { id }, body });
   }
 
   /** GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2860,6 +2950,121 @@ export class WmpcOperations {
   /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
   async auth_resendVerification(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/auth/verify-email/resend', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/automotive/documents · operationId: automotive_get_documents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_documents(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/documents', { method: 'GET' });
+  }
+
+  /** POST /api/v1/automotive/documents · operationId: automotive_post_documents · public endpoint (no bearer token required) */
+  async automotive_post_documents(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/documents', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/automotive/documents/{id}/download · operationId: automotive_get_documents_id_download · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_documents_id_download(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/documents/{id}/download', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/automotive/home · operationId: automotive_get_home · public endpoint (no bearer token required) */
+  async automotive_get_home(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/home', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/automotive/inquiries/{id} · operationId: automotive_patch_inquiries_id · public endpoint (no bearer token required) */
+  async automotive_patch_inquiries_id(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/inquiries/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/automotive/me/inquiries · operationId: automotive_get_me_inquiries · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_me_inquiries(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/me/inquiries', { method: 'GET' });
+  }
+
+  /** GET /api/v1/automotive/me/orders · operationId: automotive_get_me_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_me_orders(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/me/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/automotive/orders/{id}/{action} · operationId: automotive_post_orders_id_action · public endpoint (no bearer token required) */
+  async automotive_post_orders_id_action(id: string, action: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/orders/{id}/{action}', { method: 'POST', pathParams: { id, action }, body });
+  }
+
+  /** POST /api/v1/automotive/orders/{id}/review · operationId: automotive_post_orders_id_review · public endpoint (no bearer token required) */
+  async automotive_post_orders_id_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/orders/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/automotive/seller · operationId: automotive_get_seller · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_seller(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/automotive/seller · operationId: automotive_put_seller · public endpoint (no bearer token required) */
+  async automotive_put_seller(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/automotive/seller/inquiries · operationId: automotive_get_seller_inquiries · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_seller_inquiries(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/inquiries', { method: 'GET' });
+  }
+
+  /** GET /api/v1/automotive/seller/orders · operationId: automotive_get_seller_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_seller_orders(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/automotive/seller/photos · operationId: automotive_post_seller_photos · public endpoint (no bearer token required) */
+  async automotive_post_seller_photos(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/photos', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/automotive/seller/vehicles · operationId: automotive_get_seller_vehicles · requires bearer JWT (tenant scoping server-side via RLS) */
+  async automotive_get_seller_vehicles(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/vehicles', { method: 'GET' });
+  }
+
+  /** POST /api/v1/automotive/seller/vehicles · operationId: automotive_post_seller_vehicles · public endpoint (no bearer token required) */
+  async automotive_post_seller_vehicles(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/vehicles', { method: 'POST', body });
+  }
+
+  /** PUT /api/v1/automotive/seller/vehicles/{id} · operationId: automotive_put_seller_vehicles_id · public endpoint (no bearer token required) */
+  async automotive_put_seller_vehicles_id(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/vehicles/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/automotive/seller/vehicles/{id}/{action} · operationId: automotive_post_seller_vehicles_id_action · public endpoint (no bearer token required) */
+  async automotive_post_seller_vehicles_id_action(id: string, action: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/seller/vehicles/{id}/{action}', { method: 'POST', pathParams: { id, action }, body });
+  }
+
+  /** GET /api/v1/automotive/vehicles · operationId: automotive_get_vehicles · public endpoint (no bearer token required) */
+  async automotive_get_vehicles(): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/vehicles', { method: 'GET' });
+  }
+
+  /** POST /api/v1/automotive/vehicles/{id}/inquiries · operationId: automotive_post_vehicles_id_inquiries · public endpoint (no bearer token required) */
+  async automotive_post_vehicles_id_inquiries(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/vehicles/{id}/inquiries', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/automotive/vehicles/{id}/orders · operationId: automotive_post_vehicles_id_orders · public endpoint (no bearer token required) */
+  async automotive_post_vehicles_id_orders(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/vehicles/{id}/orders', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/automotive/vehicles/{id}/report · operationId: automotive_post_vehicles_id_report · public endpoint (no bearer token required) */
+  async automotive_post_vehicles_id_report(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/vehicles/{id}/report', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/automotive/vehicles/{slug} · operationId: automotive_get_vehicles_slug · public endpoint (no bearer token required) */
+  async automotive_get_vehicles_slug(slug: string): Promise<unknown> {
+    return this.client.request('/api/v1/automotive/vehicles/{slug}', { method: 'GET', pathParams: { slug } });
   }
 
   /** GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8295,6 +8500,36 @@ export class WmpcOperations {
   /** POST /api/v1/maturity/dimensions · operationId: maturityModel_upsertDimension · requires bearer JWT (tenant scoping server-side via RLS) */
   async maturityModel_upsertDimension(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/maturity/dimensions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/mobility/catalog · operationId: mobility_get_catalog · public endpoint (no bearer token required) */
+  async mobility_get_catalog(): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/catalog', { method: 'GET' });
+  }
+
+  /** GET /api/v1/mobility/categories · operationId: mobility_get_categories · public endpoint (no bearer token required) */
+  async mobility_get_categories(): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/categories', { method: 'GET' });
+  }
+
+  /** GET /api/v1/mobility/listings · operationId: mobility_get_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobility_get_listings(): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/listings', { method: 'GET' });
+  }
+
+  /** POST /api/v1/mobility/listings · operationId: mobility_post_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async mobility_post_listings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/listings', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/mobility/products/{id} · operationId: mobility_get_products_id · public endpoint (no bearer token required) */
+  async mobility_get_products_id(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/products/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/mobility/search · operationId: mobility_get_search · public endpoint (no bearer token required) */
+  async mobility_get_search(): Promise<unknown> {
+    return this.client.request('/api/v1/mobility/search', { method: 'GET' });
   }
 
   /** GET /api/v1/monetization/admin/banners · operationId: monetization_adminListBanners · requires bearer JWT (tenant scoping server-side via RLS) */

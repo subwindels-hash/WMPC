@@ -61,6 +61,10 @@ import { flashSaleRoutes } from './flashSale.routes.js';
 // Session 37 — Product Bidding & Highest-Bidder-Win Auctions
 import { auctionRoutes } from './auction.routes.js';
 import { auctionAdminRoutes } from './auctionAdmin.routes.js';
+import { automotiveRoutes } from './automotive.routes.js';
+import { automotiveAdminRoutes } from './automotiveAdmin.routes.js';
+import { mobilityRoutes } from './mobility.routes.js';
+import { mobilityAdminRoutes } from './mobilityAdmin.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
 import { legalRoutes } from './legal.routes.js';
@@ -340,6 +344,10 @@ router.use('/flash-sales', flashSaleRoutes);
 // Session 37 — Auction Module (bidding, winners, buyer/vendor dashboards)
 router.use('/auctions', auctionRoutes);
 router.use('/admin/auctions', auctionAdminRoutes);
+router.use('/automotive', automotiveRoutes);
+router.use('/admin/automotive', automotiveAdminRoutes);
+router.use('/mobility', mobilityRoutes);
+router.use('/admin/mobility', mobilityAdminRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
 // Session 7 routes — governance, content, compliance

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ProductDetailPageClient from '@/components/products/ProductDetailPage.client';
+import Compatibility from '@/components/mobility/Compatibility';
 import JsonLd from '@/components/seo/JsonLd';
 import { SITE_URL, breadcrumbSchema, buildMetadata, productSchema } from '@/lib/seo';
 import { serverApiBase } from '@/lib/serverApi';
@@ -128,6 +129,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     <>
       {jsonLdBlocks.length > 0 && <JsonLd data={jsonLdBlocks} />}
       <ProductDetailPageClient />
+      <Compatibility productId={Number(productId)} />
     </>
   );
 }

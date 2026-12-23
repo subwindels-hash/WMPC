@@ -258,6 +258,7 @@ describe('tenant RLS migration integrity', () => {
     // 875 -> 879 (2026-12-23): Government Services Slice 3 adds the four
     // tenant payment lifecycle tables, each with tenant_id + ENABLE + FORCE
     // + tenant_isolation policy in 20261223100000_government_payment_lifecycle.
-    expect(tenantBoundTables.size).toBe(879);
+    // 879 -> 891: nine automotive and three parts and compatibility tables.
+    expect(tenantBoundTables.size).toBe(891);
   });
 });

@@ -820,9 +820,17 @@
     {
       "name": "20261223100000_government_payment_lifecycle",
       "sha256": "f5b9cd80bec28ea7d55832bfdd1921d033c0d78850eab142f5634ccec7f565af"
+    },
+    {
+      "name": "20261223110000_automotive_marketplace",
+      "sha256": "af6a87b93bf155287e53ced71123fe6e5f285c97800a8c4cb20183500e93eb2f"
+    },
+    {
+      "name": "20261223120000_mobility_parts",
+      "sha256": "41c51bd93fec2d32f89be2366026af7b97c3f038e620fba65556ec68900dfe5a"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "a34f5b62b78588eaa78a39b08a15d2d13a80b7bd51422f3134cf5813b5adb0c2",
-  "projection": "7d71de26e6bb54fefa3ae9b37eca6310c6ca09725e1b0af45b28fa5b33437ae1"
+  "schema": "9e642de85eb24a3008939473b96bfa074dae7b8f243829df2c229bcf9ffc33ab",
+  "projection": "eab1697d12a2cc07d98206d4ced5c68775409ba36fb5661d9ee44c32eeb1a1ee"
 }
