@@ -338,6 +338,66 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/admin/auto-delete", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/automotive/config · operationId: automotiveAdmin_get_config · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_get_config()
+    {
+        return client.request("GET", "/api/v1/admin/automotive/config", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/admin/automotive/config · operationId: automotiveAdmin_patch_config · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_patch_config(String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/automotive/config", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/automotive/documents/{id}/review · operationId: automotiveAdmin_post_documents_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_documents_id_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/documents/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/automotive/orders · operationId: automotiveAdmin_get_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_get_orders()
+    {
+        return client.request("GET", "/api/v1/admin/automotive/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/automotive/orders/{id}/resolve · operationId: automotiveAdmin_post_orders_id_resolve · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_orders_id_resolve(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/orders/{id}/resolve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/automotive/overview · operationId: automotiveAdmin_get_overview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_get_overview()
+    {
+        return client.request("GET", "/api/v1/admin/automotive/overview", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/automotive/reports/{id}/resolve · operationId: automotiveAdmin_post_reports_id_resolve · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_reports_id_resolve(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/reports/{id}/resolve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/automotive/reviews/{id}/moderate · operationId: automotiveAdmin_post_reviews_id_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_reviews_id_moderate(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/reviews/{id}/moderate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/automotive/sellers/{id}/review · operationId: automotiveAdmin_post_sellers_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_sellers_id_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/sellers/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/automotive/vehicles/{id}/moderate · operationId: automotiveAdmin_post_vehicles_id_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotiveAdmin_post_vehicles_id_moderate(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/automotive/vehicles/{id}/moderate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminDelivery_auditTrail()
     {
@@ -966,6 +1026,54 @@ public final class WmpcOperations
     public Object admin_updateMetaPixelSettings(String body)
     {
         return client.request("PUT", "/api/v1/admin/meta-pixel", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_get_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_get_catalog()
+    {
+        return client.request("GET", "/api/v1/admin/mobility/catalog", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_post_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_post_catalog(String body)
+    {
+        return client.request("POST", "/api/v1/admin/mobility/catalog", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/admin/mobility/catalog/{id} · operationId: mobilityAdmin_patch_catalog_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_patch_catalog_id(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/mobility/catalog/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_get_commissions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_get_commissions()
+    {
+        return client.request("GET", "/api/v1/admin/mobility/commissions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_post_commissions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_post_commissions(String body)
+    {
+        return client.request("POST", "/api/v1/admin/mobility/commissions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/mobility/listings · operationId: mobilityAdmin_get_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_get_listings()
+    {
+        return client.request("GET", "/api/v1/admin/mobility/listings", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/mobility/listings/{id}/feature · operationId: mobilityAdmin_post_listings_id_feature · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_post_listings_id_feature(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/mobility/listings/{id}/feature", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/mobility/listings/{id}/review · operationId: mobilityAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobilityAdmin_post_listings_id_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/mobility/listings/{id}/review", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3438,6 +3546,144 @@ public final class WmpcOperations
     public Object auth_resendVerification(String body)
     {
         return client.request("POST", "/api/v1/auth/verify-email/resend", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/documents · operationId: automotive_get_documents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_documents()
+    {
+        return client.request("GET", "/api/v1/automotive/documents", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/automotive/documents · operationId: automotive_post_documents · public endpoint (no bearer token required) */
+    public Object automotive_post_documents(String body)
+    {
+        return client.request("POST", "/api/v1/automotive/documents", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/documents/{id}/download · operationId: automotive_get_documents_id_download · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_documents_id_download(String id)
+    {
+        return client.request("GET", "/api/v1/automotive/documents/{id}/download", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/automotive/home · operationId: automotive_get_home · public endpoint (no bearer token required) */
+    public Object automotive_get_home()
+    {
+        return client.request("GET", "/api/v1/automotive/home", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/automotive/inquiries/{id} · operationId: automotive_patch_inquiries_id · public endpoint (no bearer token required) */
+    public Object automotive_patch_inquiries_id(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/automotive/inquiries/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/me/inquiries · operationId: automotive_get_me_inquiries · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_me_inquiries()
+    {
+        return client.request("GET", "/api/v1/automotive/me/inquiries", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/automotive/me/orders · operationId: automotive_get_me_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_me_orders()
+    {
+        return client.request("GET", "/api/v1/automotive/me/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/automotive/orders/{id}/{action} · operationId: automotive_post_orders_id_action · public endpoint (no bearer token required) */
+    public Object automotive_post_orders_id_action(String id, String action, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/orders/{id}/{action}", WmpcClient.of("id", id, "action", action), Map.of(), body);
+    }
+
+    /** POST /api/v1/automotive/orders/{id}/review · operationId: automotive_post_orders_id_review · public endpoint (no bearer token required) */
+    public Object automotive_post_orders_id_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/orders/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/seller · operationId: automotive_get_seller · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_seller()
+    {
+        return client.request("GET", "/api/v1/automotive/seller", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/automotive/seller · operationId: automotive_put_seller · public endpoint (no bearer token required) */
+    public Object automotive_put_seller(String body)
+    {
+        return client.request("PUT", "/api/v1/automotive/seller", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/seller/inquiries · operationId: automotive_get_seller_inquiries · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_seller_inquiries()
+    {
+        return client.request("GET", "/api/v1/automotive/seller/inquiries", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/automotive/seller/orders · operationId: automotive_get_seller_orders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_seller_orders()
+    {
+        return client.request("GET", "/api/v1/automotive/seller/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/automotive/seller/photos · operationId: automotive_post_seller_photos · public endpoint (no bearer token required) */
+    public Object automotive_post_seller_photos(String body)
+    {
+        return client.request("POST", "/api/v1/automotive/seller/photos", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/seller/vehicles · operationId: automotive_get_seller_vehicles · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object automotive_get_seller_vehicles()
+    {
+        return client.request("GET", "/api/v1/automotive/seller/vehicles", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/automotive/seller/vehicles · operationId: automotive_post_seller_vehicles · public endpoint (no bearer token required) */
+    public Object automotive_post_seller_vehicles(String body)
+    {
+        return client.request("POST", "/api/v1/automotive/seller/vehicles", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/automotive/seller/vehicles/{id} · operationId: automotive_put_seller_vehicles_id · public endpoint (no bearer token required) */
+    public Object automotive_put_seller_vehicles_id(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/automotive/seller/vehicles/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/automotive/seller/vehicles/{id}/{action} · operationId: automotive_post_seller_vehicles_id_action · public endpoint (no bearer token required) */
+    public Object automotive_post_seller_vehicles_id_action(String id, String action, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/seller/vehicles/{id}/{action}", WmpcClient.of("id", id, "action", action), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/vehicles · operationId: automotive_get_vehicles · public endpoint (no bearer token required) */
+    public Object automotive_get_vehicles()
+    {
+        return client.request("GET", "/api/v1/automotive/vehicles", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/automotive/vehicles/{id}/inquiries · operationId: automotive_post_vehicles_id_inquiries · public endpoint (no bearer token required) */
+    public Object automotive_post_vehicles_id_inquiries(String id, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/vehicles/{id}/inquiries", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/automotive/vehicles/{id}/orders · operationId: automotive_post_vehicles_id_orders · public endpoint (no bearer token required) */
+    public Object automotive_post_vehicles_id_orders(String id, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/vehicles/{id}/orders", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/automotive/vehicles/{id}/report · operationId: automotive_post_vehicles_id_report · public endpoint (no bearer token required) */
+    public Object automotive_post_vehicles_id_report(String id, String body)
+    {
+        return client.request("POST", "/api/v1/automotive/vehicles/{id}/report", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/automotive/vehicles/{slug} · operationId: automotive_get_vehicles_slug · public endpoint (no bearer token required) */
+    public Object automotive_get_vehicles_slug(String slug)
+    {
+        return client.request("GET", "/api/v1/automotive/vehicles/{slug}", WmpcClient.of("slug", slug), Map.of(), null);
     }
 
     /** GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9924,6 +10170,42 @@ public final class WmpcOperations
     public Object maturityModel_upsertDimension(String body)
     {
         return client.request("POST", "/api/v1/maturity/dimensions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/mobility/catalog · operationId: mobility_get_catalog · public endpoint (no bearer token required) */
+    public Object mobility_get_catalog()
+    {
+        return client.request("GET", "/api/v1/mobility/catalog", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/mobility/categories · operationId: mobility_get_categories · public endpoint (no bearer token required) */
+    public Object mobility_get_categories()
+    {
+        return client.request("GET", "/api/v1/mobility/categories", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/mobility/listings · operationId: mobility_get_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobility_get_listings()
+    {
+        return client.request("GET", "/api/v1/mobility/listings", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/mobility/listings · operationId: mobility_post_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object mobility_post_listings(String body)
+    {
+        return client.request("POST", "/api/v1/mobility/listings", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/mobility/products/{id} · operationId: mobility_get_products_id · public endpoint (no bearer token required) */
+    public Object mobility_get_products_id(String id)
+    {
+        return client.request("GET", "/api/v1/mobility/products/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/mobility/search · operationId: mobility_get_search · public endpoint (no bearer token required) */
+    public Object mobility_get_search()
+    {
+        return client.request("GET", "/api/v1/mobility/search", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/monetization/admin/banners · operationId: monetization_adminListBanners · requires bearer JWT (tenant scoping server-side via RLS) */

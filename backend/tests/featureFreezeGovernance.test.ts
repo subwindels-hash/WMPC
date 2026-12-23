@@ -29,12 +29,13 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // catalogue (GovernmentAgency, GovernmentService,
         // GovernmentServiceField, GovernmentProviderConfiguration;
         // FF-2026-12-22-government-services).
-        prismaModels: 910,
+        // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
+        prismaModels: 922,
         // 114 + 1 (Google Ads, PR #188)
         // + 4 (2026-12-22, Government Services Slice 1: GovernmentLevel,
         // GovProvider, GovEnvironment, GovernmentServiceStatus;
         // FF-2026-12-22-government-services)
-        prismaEnums: 119,
+        prismaEnums: 127,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
@@ -52,7 +53,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // FF-2026-12-22-government-services).
         // 2105 -> 2107 (2026-12-22): Slice 2 provider administration
         // (provider/readiness, provider/sync; same ticket).
-        openApiPaths: 2107,
+        // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
+        openApiPaths: 2147,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -66,7 +68,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // above (FF-2026-12-22-government-services).
         // 2600 -> 2602 (2026-12-22): the two Slice 2 provider operations
         // above (same ticket).
-        openApiOperations: 2602,
+        openApiOperations: 2649,
       }),
     );
   });
@@ -114,10 +116,11 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // 906 -> 910 (2026-12-22): Government Services & Payments Slice 1 adds
     // GovernmentAgency, GovernmentService, GovernmentServiceField and
     // GovernmentProviderConfiguration (FF-2026-12-22-government-services).
-    expect(surface.prismaModels).toBe(910);
+    // 2026-12-23: automotive marketplace (approvedExceptions, owner sign-off pending).
+    expect(surface.prismaModels).toBe(922);
     // 115 -> 119 (2026-12-22): GovernmentLevel, GovProvider, GovEnvironment,
     // GovernmentServiceStatus (same ticket).
-    expect(surface.prismaEnums).toBe(119);
+    expect(surface.prismaEnums).toBe(127);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(348);

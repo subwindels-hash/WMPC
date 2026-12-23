@@ -28,6 +28,9 @@ Shop\tDuka
 Deals\tOfa
 Live Shopping\tUnunuzi wa moja kwa moja
 Live auctions\tMnada wa moja kwa moja
+Cars & Vehicles\tMagari na vyombo vya usafiri
+Search vehicles\tTafuta magari
+Vehicle parts and bicycles\tVipuri vya magari na baiskeli
 Vendors\tWauzaji
 Food vendors\tWauzaji wa chakula
 My Account\tAkaunti yangu

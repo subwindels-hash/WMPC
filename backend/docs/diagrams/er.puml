@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (910 models).
+' Machine-derived from prisma/schema.prisma (922 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -12371,6 +12371,210 @@ entity "government_provider_configurations" as GovernmentProviderConfiguration {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "auto_configs" as AutoConfig {
+  * id : Int
+  * tenant_id : Int
+  * marketplace_enabled : Boolean
+  * inspections_enabled : Boolean
+  * financing_enabled : Boolean
+  * auctions_enabled : Boolean
+  * commission_bps : Int
+  * listing_fee : Decimal
+  * deposit_bps : Int
+  * reservation_hours : Int
+  * updated_by : Int
+  * updated_at : DateTime
+}
+entity "auto_sellers" as AutoSeller {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * seller_type : AutoSellerType
+  * display_name : String
+  * phone : String
+  * country : String
+  * state : String
+  * city : String
+  * address : String
+  * registration_number : String
+  * about : String
+  * status : AutoVerificationStatus
+  * review_note : String
+  * reviewed_by : Int
+  * reviewed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "auto_vehicles" as AutoVehicle {
+  * id : Int
+  * tenant_id : Int
+  * seller_id : Int
+  * slug : String
+  * title : String
+  * make : String
+  * model : String
+  * trim : String
+  * year : Int
+  * price : Decimal
+  * currency : String
+  * condition : String
+  * category_id : Int
+  * body_type : String
+  * transmission : String
+  * fuel_type : String
+  * mileage_km : Int
+  * color : String
+  * interior_color : String
+  * engine_size : String
+  * doors : Int
+  * seats : Int
+  * drivetrain : String
+  * vin : String
+  * customs_status : String
+  * registration_status : String
+  * accident_history : String
+  * service_history : String
+  * warranty : String
+  * financing_info : String
+  * delivery_options : String
+  * international_shipping : Boolean
+  * import_notes : String
+  * description : String
+  * images : Json
+  * country : String
+  * state : String
+  * city : String
+  * status : AutoListingStatus
+  * availability : AutoAvailability
+  * featured : Boolean
+  * listing_fee_paid : Boolean
+  * review_note : String
+  * reviewed_by : Int
+  * view_count : Int
+  * is_demo : Boolean
+  * published_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "auto_orders" as AutoOrder {
+  * id : Int
+  * tenant_id : Int
+  * vehicle_id : Int
+  * buyer_id : Int
+  * seller_user_id : Int
+  * status : AutoOrderStatus
+  * price : Decimal
+  * deposit_amount : Decimal
+  * amount_held : Decimal
+  * commission_bps : Int
+  * commission : Decimal
+  * idempotency_key : String
+  * expires_at : DateTime
+  * handover_note : String
+  * dispute_reason : String
+  * resolution_note : String
+  * settled_by : Int
+  * completed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "auto_inquiries" as AutoInquiry {
+  * id : Int
+  * tenant_id : Int
+  * vehicle_id : Int
+  * user_id : Int
+  * type : AutoInquiryType
+  * message : String
+  * preferred_at : DateTime
+  * response : String
+  * status : AutoInquiryStatus
+  * responded_at : DateTime
+  * created_at : DateTime
+}
+entity "auto_reports" as AutoReport {
+  * id : Int
+  * tenant_id : Int
+  * vehicle_id : Int
+  * user_id : Int
+  * reason : String
+  * resolved : Boolean
+  * created_at : DateTime
+}
+entity "auto_reviews" as AutoReview {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * seller_user_id : Int
+  * buyer_id : Int
+  * rating : Int
+  * comment : String
+  * hidden : Boolean
+  * created_at : DateTime
+}
+entity "auto_documents" as AutoDocument {
+  * id : String
+  * tenant_id : Int
+  * seller_id : Int
+  * vehicle_id : Int
+  * doc_type : String
+  * file_name : String
+  * mime_type : String
+  * size : Int
+  * sha256 : String
+  * status : String
+  * reviewed_by : Int
+  * created_at : DateTime
+}
+entity "auto_events" as AutoEvent {
+  * id : Int
+  * tenant_id : Int
+  * entity_type : String
+  * entity_id : Int
+  * action : String
+  * actor_id : Int
+  * metadata : Json
+  * created_at : DateTime
+}
+entity "mobility_listings" as MobilityListing {
+  * product_id : Int
+  * tenant_id : Int
+  * listing_type : String
+  * shipping_available : Boolean
+  * delivery_location : String
+  * universal_fit : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "part_fitments" as PartFitment {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * kind : FitmentKind
+  * make : String
+  * model : String
+  * year_from : Int
+  * year_to : Int
+  * engine_type : String
+  * trim : String
+  * engine_cc : Int
+  * oem_number : String
+  * part_number : String
+  * bicycle_type : String
+  * frame_size : String
+  * wheel_size : String
+  * specs : String
+}
+entity "fitment_catalog" as FitmentCatalog {
+  * id : Int
+  * tenant_id : Int
+  * kind : FitmentKind
+  * make : String
+  * model : String
+  * year_from : Int
+  * year_to : Int
+  * is_active : Boolean
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -13249,4 +13453,12 @@ GovernmentAgency ||--o{ GovernmentService : "services"
 GovernmentService ||--|| GovernmentAgency : "agency"
 GovernmentService ||--o{ GovernmentServiceField : "fields"
 GovernmentServiceField ||--|| GovernmentService : "service"
+AutoSeller ||--o{ AutoVehicle : "vehicles"
+AutoVehicle ||--|| AutoSeller : "seller"
+AutoVehicle ||--o{ AutoOrder : "orders"
+AutoVehicle ||--o{ AutoInquiry : "inquiries"
+AutoOrder ||--|| AutoVehicle : "vehicle"
+AutoOrder ||--o| AutoReview : "review"
+AutoInquiry ||--|| AutoVehicle : "vehicle"
+AutoReview ||--|| AutoOrder : "order"
 @enduml

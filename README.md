@@ -76,7 +76,7 @@ The uploaded photo stays inside WMPC's private runtime and is not sent to a
 third-party AI provider. `GET /api/v1/search/capabilities` reports whether the
 vision model is installed and available.
 
-Tenant context. 879 tables enforce row-level security. Requests carry
+Tenant context. 891 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 

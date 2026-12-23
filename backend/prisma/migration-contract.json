@@ -816,9 +816,17 @@
     {
       "name": "20261222120000_government_services_catalogue",
       "sha256": "8174d371709b6522a586e3f597b4f842ccb00935ef68e3350e96468e3bc99914"
+    },
+    {
+      "name": "20261223000000_automotive_marketplace",
+      "sha256": "af6a87b93bf155287e53ced71123fe6e5f285c97800a8c4cb20183500e93eb2f"
+    },
+    {
+      "name": "20261223010000_mobility_parts",
+      "sha256": "41c51bd93fec2d32f89be2366026af7b97c3f038e620fba65556ec68900dfe5a"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "f09cb2d26bd2fbd8e607d97e9566575a9f803b6f725a44752032f515a2e8363a",
-  "projection": "84bb7beaa8d98cd1910f00c02dd968238e03f9635b05819174579b562c588def"
+  "schema": "489f9ff7fe44f1f24f8a3d8507aa160fc6e1cff5a159bdc97c50e4e777d23d95",
+  "projection": "6a81c2d656458bfdd395f3781ca73eba352102d20b217dd3db1bd47216674f90"
 }

@@ -1,0 +1,68 @@
+// ============================================================
+// WMPC Automotive & Mobility: parts, accessories and bicycles.
+// They are ordinary products (cart, orders, wallet, settlement);
+// these tables only add listing and compatibility data.
+// ============================================================
+
+enum FitmentKind {
+  AUTOMOTIVE
+  MOTORCYCLE
+  BICYCLE
+}
+
+model MobilityListing {
+  product_id         Int      @id @map("product_id")
+  tenant_id          Int?     @map("tenant_id")
+  listing_type       String   @map("listing_type")
+  shipping_available Boolean  @default(true) @map("shipping_available")
+  delivery_location  String   @map("delivery_location")
+  universal_fit      Boolean  @default(false) @map("universal_fit")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([listing_type])
+  @@map("mobility_listings")
+}
+
+model PartFitment {
+  id           Int         @id @default(autoincrement())
+  tenant_id    Int?        @map("tenant_id")
+  product_id   Int         @map("product_id")
+  kind         FitmentKind
+  make         String?
+  model        String?
+  year_from    Int?        @map("year_from")
+  year_to      Int?        @map("year_to")
+  engine_type  String?     @map("engine_type")
+  trim         String?
+  engine_cc    Int?        @map("engine_cc")
+  oem_number   String?     @map("oem_number")
+  part_number  String?     @map("part_number")
+  bicycle_type String?     @map("bicycle_type")
+  frame_size   String?     @map("frame_size")
+  wheel_size   String?     @map("wheel_size")
+  specs        String?
+
+  @@index([tenant_id])
+  @@index([product_id])
+  @@index([kind, make, model])
+  @@map("part_fitments")
+}
+
+/// Platform reference data (tenant_id stays NULL). A row with an empty model is a brand.
+model FitmentCatalog {
+  id         Int         @id @default(autoincrement())
+  tenant_id  Int?        @map("tenant_id")
+  kind       FitmentKind
+  make       String
+  model      String      @default("")
+  year_from  Int?        @map("year_from")
+  year_to    Int?        @map("year_to")
+  is_active  Boolean     @default(true) @map("is_active")
+  created_at DateTime    @default(now()) @map("created_at")
+
+  @@unique([kind, make, model])
+  @@index([tenant_id])
+  @@map("fitment_catalog")
+}

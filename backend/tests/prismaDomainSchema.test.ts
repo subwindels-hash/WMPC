@@ -18,7 +18,7 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     expect(baseText).not.toMatch(/^\s*(model|enum)\s+\w+/m);
 
     const files = listPrismaSchemaFiles(backendRoot);
-    expect(files.length).toBe(20); // 1 base + 19 domain files (19th: government services, 2026-12-22)
+    expect(files.length).toBe(22); // 1 base + 21 domain files (20th automotive, 21st mobility parts, 2026-12-23)
     for (const domainFile of files.slice(1)) {
       expect(path.basename(domainFile)).toMatch(/^\d{2}_[a-z0-9_]+\.prisma$/);
       const text = fs.readFileSync(domainFile, 'utf8');
@@ -26,13 +26,13 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     }
   });
 
-  it('preserves all 910 models, 119 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
+  it('preserves all 922 models, 127 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
     const ctx = await loadSchemaContext({
       cwd: backendRoot,
       schemaPathFromConfig: path.join(backendRoot, 'prisma'),
       ignoreEnvVarErrors: true,
     });
-    expect(ctx.schemaFiles.length).toBe(20);
+    expect(ctx.schemaFiles.length).toBe(22);
 
     const entries = loadPrismaSchemaEntries(backendRoot);
     const dmmf = await getDMMF({ datamodel: entries });
@@ -44,12 +44,13 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     // VendorPayoutAccount and PayoutAccountChangeVerification.
     // 906 -> 910 models / 115 -> 119 enums (2026-12-22): Government
     // Services & Payments Slice 1 catalogue (FF-2026-12-22-government-services).
-    expect(dmmf.datamodel.models.length).toBe(910);
-    expect(dmmf.datamodel.enums.length).toBe(119);
+    // 910 -> 919 models / 119 -> 126 enums (2026-12-23): automotive marketplace.
+    expect(dmmf.datamodel.models.length).toBe(922);
+    expect(dmmf.datamodel.enums.length).toBe(127);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(910);
-    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(119);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(922);
+    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(127);
   });
 });

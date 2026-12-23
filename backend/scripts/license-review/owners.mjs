@@ -236,14 +236,16 @@ export function inventory() {
   // license_keys_check repair), so the contract carried 202. One more
   // appended after it (secure payout account changes, 2026-12-18), so the
   // contract now carries 203. One more appended after it (government
-  // services catalogue, 2026-12-22), so the contract now carries 204.
+  // services catalogue, 2026-12-22), so the contract now carries 204. One
+  // more for the automotive marketplace (2026-12-23): 205. Then parts and
+  // compatibility: 206.
   // The mid-contract anchors [187]/[188] are unchanged (append-only
   // growth).
   requireMatch(
-    history.length === 204 &&
+    history.length === 206 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261222120000_government_services_catalogue',
+      history.at(-1).name === '20261223010000_mobility_parts',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;

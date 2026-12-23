@@ -220,6 +220,16 @@ if (env.NODE_ENV !== 'test') {
   setInterval(() => { void productScheduleSweep(); }, 60_000).unref();
 }
 
+// ---- Vehicle reservation expiry (refunds lapsed deposits) ----
+if (env.NODE_ENV !== 'test') {
+  const automotiveSweep = () =>
+    import('./jobs/automotive.job.js')
+      .then((m) => m.runAutomotiveExpirySweep())
+      .catch((err) => console.error('[automotive] expiry sweep failed:', (err as Error).message));
+  setTimeout(() => { void automotiveSweep(); }, 30_000).unref();
+  setInterval(() => { void automotiveSweep(); }, 60_000).unref();
+}
+
 // ---- Scheduled exchange-rate refresh (automatic country/currency) ----
 // Populates fx_rates from a real provider so visitor-currency display
 // conversion never has to fall back to the bundled estimate table. Only the

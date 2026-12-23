@@ -229,6 +229,46 @@ class WmpcOperations:
         """PUT /api/v1/admin/auto-delete · operationId: admin_setAutoDeleteSetting · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/admin/auto-delete", body=body)
 
+    def automotiveAdmin_get_config(self) -> object:
+        """GET /api/v1/admin/automotive/config · operationId: automotiveAdmin_get_config · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/automotive/config")
+
+    def automotiveAdmin_patch_config(self, body: object) -> object:
+        """PATCH /api/v1/admin/automotive/config · operationId: automotiveAdmin_patch_config · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/admin/automotive/config", body=body)
+
+    def automotiveAdmin_post_documents_id_review(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/documents/{id}/review · operationId: automotiveAdmin_post_documents_id_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/documents/{id}/review", path_params={"id": id}, body=body)
+
+    def automotiveAdmin_get_orders(self) -> object:
+        """GET /api/v1/admin/automotive/orders · operationId: automotiveAdmin_get_orders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/automotive/orders")
+
+    def automotiveAdmin_post_orders_id_resolve(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/orders/{id}/resolve · operationId: automotiveAdmin_post_orders_id_resolve · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/orders/{id}/resolve", path_params={"id": id}, body=body)
+
+    def automotiveAdmin_get_overview(self) -> object:
+        """GET /api/v1/admin/automotive/overview · operationId: automotiveAdmin_get_overview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/automotive/overview")
+
+    def automotiveAdmin_post_reports_id_resolve(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/reports/{id}/resolve · operationId: automotiveAdmin_post_reports_id_resolve · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/reports/{id}/resolve", path_params={"id": id}, body=body)
+
+    def automotiveAdmin_post_reviews_id_moderate(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/reviews/{id}/moderate · operationId: automotiveAdmin_post_reviews_id_moderate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/reviews/{id}/moderate", path_params={"id": id}, body=body)
+
+    def automotiveAdmin_post_sellers_id_review(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/sellers/{id}/review · operationId: automotiveAdmin_post_sellers_id_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/sellers/{id}/review", path_params={"id": id}, body=body)
+
+    def automotiveAdmin_post_vehicles_id_moderate(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/automotive/vehicles/{id}/moderate · operationId: automotiveAdmin_post_vehicles_id_moderate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/automotive/vehicles/{id}/moderate", path_params={"id": id}, body=body)
+
     def adminDelivery_auditTrail(self) -> object:
         """GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/delivery/audit")
@@ -648,6 +688,38 @@ class WmpcOperations:
     def admin_updateMetaPixelSettings(self, body: object) -> object:
         """PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/admin/meta-pixel", body=body)
+
+    def mobilityAdmin_get_catalog(self) -> object:
+        """GET /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_get_catalog · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/mobility/catalog")
+
+    def mobilityAdmin_post_catalog(self, body: object) -> object:
+        """POST /api/v1/admin/mobility/catalog · operationId: mobilityAdmin_post_catalog · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/mobility/catalog", body=body)
+
+    def mobilityAdmin_patch_catalog_id(self, id: str, body: object) -> object:
+        """PATCH /api/v1/admin/mobility/catalog/{id} · operationId: mobilityAdmin_patch_catalog_id · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/admin/mobility/catalog/{id}", path_params={"id": id}, body=body)
+
+    def mobilityAdmin_get_commissions(self) -> object:
+        """GET /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_get_commissions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/mobility/commissions")
+
+    def mobilityAdmin_post_commissions(self, body: object) -> object:
+        """POST /api/v1/admin/mobility/commissions · operationId: mobilityAdmin_post_commissions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/mobility/commissions", body=body)
+
+    def mobilityAdmin_get_listings(self) -> object:
+        """GET /api/v1/admin/mobility/listings · operationId: mobilityAdmin_get_listings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/mobility/listings")
+
+    def mobilityAdmin_post_listings_id_feature(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/mobility/listings/{id}/feature · operationId: mobilityAdmin_post_listings_id_feature · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/mobility/listings/{id}/feature", path_params={"id": id}, body=body)
+
+    def mobilityAdmin_post_listings_id_review(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/mobility/listings/{id}/review · operationId: mobilityAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/mobility/listings/{id}/review", path_params={"id": id}, body=body)
 
     def admin_moderationQueueHandler(self) -> object:
         """GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -2296,6 +2368,98 @@ class WmpcOperations:
     def auth_resendVerification(self, body: object) -> object:
         """POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/auth/verify-email/resend", body=body)
+
+    def automotive_get_documents(self) -> object:
+        """GET /api/v1/automotive/documents · operationId: automotive_get_documents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/documents")
+
+    def automotive_post_documents(self, body: object) -> object:
+        """POST /api/v1/automotive/documents · operationId: automotive_post_documents · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/documents", body=body)
+
+    def automotive_get_documents_id_download(self, id: str) -> object:
+        """GET /api/v1/automotive/documents/{id}/download · operationId: automotive_get_documents_id_download · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/documents/{id}/download", path_params={"id": id})
+
+    def automotive_get_home(self) -> object:
+        """GET /api/v1/automotive/home · operationId: automotive_get_home · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/automotive/home")
+
+    def automotive_patch_inquiries_id(self, id: str, body: object) -> object:
+        """PATCH /api/v1/automotive/inquiries/{id} · operationId: automotive_patch_inquiries_id · public endpoint (no bearer token required)"""
+        return self._client.request("PATCH", "/api/v1/automotive/inquiries/{id}", path_params={"id": id}, body=body)
+
+    def automotive_get_me_inquiries(self) -> object:
+        """GET /api/v1/automotive/me/inquiries · operationId: automotive_get_me_inquiries · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/me/inquiries")
+
+    def automotive_get_me_orders(self) -> object:
+        """GET /api/v1/automotive/me/orders · operationId: automotive_get_me_orders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/me/orders")
+
+    def automotive_post_orders_id_action(self, id: str, action: str, body: object) -> object:
+        """POST /api/v1/automotive/orders/{id}/{action} · operationId: automotive_post_orders_id_action · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/orders/{id}/{action}", path_params={"id": id, "action": action}, body=body)
+
+    def automotive_post_orders_id_review(self, id: str, body: object) -> object:
+        """POST /api/v1/automotive/orders/{id}/review · operationId: automotive_post_orders_id_review · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/orders/{id}/review", path_params={"id": id}, body=body)
+
+    def automotive_get_seller(self) -> object:
+        """GET /api/v1/automotive/seller · operationId: automotive_get_seller · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/seller")
+
+    def automotive_put_seller(self, body: object) -> object:
+        """PUT /api/v1/automotive/seller · operationId: automotive_put_seller · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/automotive/seller", body=body)
+
+    def automotive_get_seller_inquiries(self) -> object:
+        """GET /api/v1/automotive/seller/inquiries · operationId: automotive_get_seller_inquiries · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/seller/inquiries")
+
+    def automotive_get_seller_orders(self) -> object:
+        """GET /api/v1/automotive/seller/orders · operationId: automotive_get_seller_orders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/seller/orders")
+
+    def automotive_post_seller_photos(self, body: object) -> object:
+        """POST /api/v1/automotive/seller/photos · operationId: automotive_post_seller_photos · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/seller/photos", body=body)
+
+    def automotive_get_seller_vehicles(self) -> object:
+        """GET /api/v1/automotive/seller/vehicles · operationId: automotive_get_seller_vehicles · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/automotive/seller/vehicles")
+
+    def automotive_post_seller_vehicles(self, body: object) -> object:
+        """POST /api/v1/automotive/seller/vehicles · operationId: automotive_post_seller_vehicles · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/seller/vehicles", body=body)
+
+    def automotive_put_seller_vehicles_id(self, id: str, body: object) -> object:
+        """PUT /api/v1/automotive/seller/vehicles/{id} · operationId: automotive_put_seller_vehicles_id · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/automotive/seller/vehicles/{id}", path_params={"id": id}, body=body)
+
+    def automotive_post_seller_vehicles_id_action(self, id: str, action: str, body: object) -> object:
+        """POST /api/v1/automotive/seller/vehicles/{id}/{action} · operationId: automotive_post_seller_vehicles_id_action · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/seller/vehicles/{id}/{action}", path_params={"id": id, "action": action}, body=body)
+
+    def automotive_get_vehicles(self) -> object:
+        """GET /api/v1/automotive/vehicles · operationId: automotive_get_vehicles · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/automotive/vehicles")
+
+    def automotive_post_vehicles_id_inquiries(self, id: str, body: object) -> object:
+        """POST /api/v1/automotive/vehicles/{id}/inquiries · operationId: automotive_post_vehicles_id_inquiries · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/vehicles/{id}/inquiries", path_params={"id": id}, body=body)
+
+    def automotive_post_vehicles_id_orders(self, id: str, body: object) -> object:
+        """POST /api/v1/automotive/vehicles/{id}/orders · operationId: automotive_post_vehicles_id_orders · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/vehicles/{id}/orders", path_params={"id": id}, body=body)
+
+    def automotive_post_vehicles_id_report(self, id: str, body: object) -> object:
+        """POST /api/v1/automotive/vehicles/{id}/report · operationId: automotive_post_vehicles_id_report · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/automotive/vehicles/{id}/report", path_params={"id": id}, body=body)
+
+    def automotive_get_vehicles_slug(self, slug: str) -> object:
+        """GET /api/v1/automotive/vehicles/{slug} · operationId: automotive_get_vehicles_slug · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/automotive/vehicles/{slug}", path_params={"slug": slug})
 
     def b2bAccount_get_(self) -> object:
         """GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6620,6 +6784,30 @@ class WmpcOperations:
     def maturityModel_upsertDimension(self, body: object) -> object:
         """POST /api/v1/maturity/dimensions · operationId: maturityModel_upsertDimension · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/maturity/dimensions", body=body)
+
+    def mobility_get_catalog(self) -> object:
+        """GET /api/v1/mobility/catalog · operationId: mobility_get_catalog · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/mobility/catalog")
+
+    def mobility_get_categories(self) -> object:
+        """GET /api/v1/mobility/categories · operationId: mobility_get_categories · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/mobility/categories")
+
+    def mobility_get_listings(self) -> object:
+        """GET /api/v1/mobility/listings · operationId: mobility_get_listings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/mobility/listings")
+
+    def mobility_post_listings(self, body: object) -> object:
+        """POST /api/v1/mobility/listings · operationId: mobility_post_listings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/mobility/listings", body=body)
+
+    def mobility_get_products_id(self, id: str) -> object:
+        """GET /api/v1/mobility/products/{id} · operationId: mobility_get_products_id · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/mobility/products/{id}", path_params={"id": id})
+
+    def mobility_get_search(self) -> object:
+        """GET /api/v1/mobility/search · operationId: mobility_get_search · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/mobility/search")
 
     def monetization_adminListBanners(self) -> object:
         """GET /api/v1/monetization/admin/banners · operationId: monetization_adminListBanners · requires bearer JWT (tenant scoping server-side via RLS)"""

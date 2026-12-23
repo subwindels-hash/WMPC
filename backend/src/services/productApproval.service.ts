@@ -46,6 +46,8 @@ export async function transitionProductStatus(vendorId: number, productId: numbe
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   const from = product.status;
+  const { needsReview } = await import('./mobility.service.js');
+  if (await needsReview(prisma, productId, from, to)) throw createError(409, 'REVIEW_REQUIRED', 'This listing must be approved by the marketplace first');
   if (!canTransitionStatus(from, to)) throw createError(400, 'INVALID_TRANSITION', `Cannot transition ${from} → ${to}`);
   const [updated, _history] = await Promise.all([
     prisma.product.update({ where: { id: productId }, data: { status: to as ProductStatus } }),

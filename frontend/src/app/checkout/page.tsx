@@ -208,7 +208,7 @@ function Checkout() {
           const result = await listDeliveryOptions({
             vendorId: group.vendorId,
             ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
-            address: { ...shipping, city, state },
+            address: { ...shipping, line1: shipping.address, city, state },
             items: group.items.map((item) => ({ productId: item.productId, quantity: item.quantity, ...(item.options?.variationId ? { variationId: item.options.variationId } : {}), ...(item.options ? { options: item.options } : {}) })),
             orderSubtotal: group.subtotal,
           });
@@ -252,7 +252,7 @@ function Checkout() {
       const quote = await createQuote({
         vendorId: group.vendorId,
         ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
-        address: { ...shipping },
+        address: { ...shipping, line1: shipping.address },
         items: (cart?.items ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity, ...(item.options?.variationId ? { variationId: item.options.variationId } : {}), ...(item.options ? { options: item.options } : {}) })),
         method: option.method as DeliveryMethod,
         serviceLevel: option.serviceLevel,
@@ -379,7 +379,14 @@ function Checkout() {
             ...(i.options ? { options: i.options } : {}),
           })),
           paymentMethod,
-          shippingAddress: ships ? shipping : undefined,
+          // The server hashes these against the delivery quote, so they must
+          // match what was quoted: street line, service level and, for a saved
+          // address, its postcode and coordinates.
+          shippingAddress: ships ? {
+            ...shipping,
+            line1: shipping.address,
+            ...quotedExtras(addresses.find((entry) => entry.id === selectedAddressId), quotes[group.vendorId]?.serviceLevel),
+          } : undefined,
           giftCardCode: hasLicenses ? undefined : giftCardCode.trim() || undefined,
           customerLocation: `${shipping.city}, ${shipping.country}`,
           notes: `Customer: ${shipping.fullName || 'n/a'}${coupon ? ' | coupon=' + coupon : ''}`,
@@ -776,6 +783,16 @@ function Checkout() {
       </div>
     </main>
   );
+}
+
+function quotedExtras(saved: DeliveryAddress | undefined, serviceLevel: string | null | undefined) {
+  const coordinates = saved as { latitude?: number | string | null; longitude?: number | string | null } | undefined;
+  return {
+    ...(serviceLevel ? { serviceLevel } : {}),
+    ...(saved?.postcode ? { postcode: saved.postcode } : {}),
+    ...(coordinates?.latitude != null ? { latitude: Number(coordinates.latitude) } : {}),
+    ...(coordinates?.longitude != null ? { longitude: Number(coordinates.longitude) } : {}),
+  };
 }
 
 export default function CheckoutPage() {
