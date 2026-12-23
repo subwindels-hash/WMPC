@@ -8534,6 +8534,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/government-services/payments/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/government-services/payments/{id}/receipt · operationId: governmentCatalogue_get_payments_id_receipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments_id_receipt(String id)
+    {
+        return client.request("GET", "/api/v1/government-services/payments/{id}/receipt", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/government-services/payments/{id}/receipt/resend · operationId: governmentCatalogue_post_payments_id_receipt_resend · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_post_payments_id_receipt_resend(String id, String body)
+    {
+        return client.request("POST", "/api/v1/government-services/payments/{id}/receipt/resend", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object governmentCatalogue_get_payments_id_verifications(String id)
     {
@@ -8544,6 +8556,18 @@ public final class WmpcOperations
     public Object governmentCatalogue_post_payments_id_verify(String id, String body)
     {
         return client.request("POST", "/api/v1/government-services/payments/{id}/verify", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/government-services/payments/by-reference/{reference} · operationId: governmentCatalogue_get_payments_by_reference_reference · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments_by_reference_reference(String reference)
+    {
+        return client.request("GET", "/api/v1/government-services/payments/by-reference/{reference}", WmpcClient.of("reference", reference), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/payments/history · operationId: governmentCatalogue_get_payments_history · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments_history()
+    {
+        return client.request("GET", "/api/v1/government-services/payments/history", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS) */

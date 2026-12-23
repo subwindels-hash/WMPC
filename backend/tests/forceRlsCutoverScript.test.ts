@@ -82,14 +82,18 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // each shipped ENABLE+FORCE by 20261218000000_secure_payout_account_changes,
     // so `enabled` and `forced` move together and the ENABLE-only candidate
     // set is unchanged (checked-in cutover/rollback scripts remain correct).
+    // 895/195/700 -> 897/197/700 (2026-12-23): Government Services Slice 4
+    // adds government_payment_receipts and government_receipt_deliveries in
+    // 20261223120000_government_receipts_history (enabled/forced move
+    // together; candidate set unchanged).
     // 879/179/700 -> 883/183/700 (2026-12-23): Government Services Slice 3
     // adds government_payment_transactions, government_payment_references,
     // government_payment_verifications and government_payment_notifications,
     // each shipped ENABLE+FORCE by 20261223100000_government_payment_lifecycle,
     // so enabled/forced move together and the candidate set is unchanged.
     // + nine automotive and three parts tables (2026-12-23), also ENABLE+FORCE.
-    expect(enabled.size).toBe(895);
-    expect(forced.size).toBe(195);
+    expect(enabled.size).toBe(897);
+    expect(forced.size).toBe(197);
     expect(candidates.length).toBe(700);
     expect(forced.has('license_keys')).toBe(true);
     expect(rollback).not.toContain('ALTER TABLE "license_keys" NO FORCE');

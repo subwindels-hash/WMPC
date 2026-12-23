@@ -5,6 +5,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { captureRawBody } from '../middleware/rawBody.middleware.js';
 import {
   governmentInitiateLimiter,
+  governmentReceiptResendLimiter,
   governmentVerifyLimiter,
   governmentWebhookLimiter,
   publicCatalogLimiter,
@@ -15,6 +16,7 @@ import * as catalogue from '../services/governmentCatalogue.service.js';
 import * as lifecycle from '../services/government/paymentLifecycle.service.js';
 import * as verification from '../services/government/paymentVerification.service.js';
 import * as notificationService from '../services/government/paymentNotification.service.js';
+import * as receipts from '../services/government/paymentReceipt.service.js';
 
 /**
  * Government Services & Payments — public catalogue (issue #225, Slice 1).
@@ -30,6 +32,12 @@ import * as notificationService from '../services/government/paymentNotification
  * are authenticated and payer-scoped; the webhook is signature-
  * verified. Browser return never settles a payment: status comes
  * only from server-side provider checks or verified notifications.
+ *
+ * Slice 4 addendum (2026-12-23): customer completion on the same
+ * router — enriched payment history, retrieval by provider
+ * reference (RRR), the WMPC confirmation receipt, and receipt
+ * email resend. Receipts are WMPC confirmations, never official
+ * agency receipts.
  */
 const router = Router();
 router.use(publicCatalogLimiter);
@@ -208,6 +216,49 @@ router.get('/payments', authenticate, wrap(async (req, res) => {
     },
   });
 }));
+
+/* ------------------------------------------------------------------ */
+/* Slice 4 — customer completion: history, RRR retrieval, receipts     */
+/* (registered BEFORE /payments/:id so literal segments win)           */
+/* ------------------------------------------------------------------ */
+
+router.get('/payments/history', authenticate, wrap(async (req, res) => {
+  const q = paymentListQuerySchema.parse(req.query);
+  const result = await receipts.listGovernmentPaymentHistory(payerId(req), {
+    status: q.status ?? null,
+    page: q.page,
+    limit: q.limit,
+  });
+  successResponse(res, result.items, 200, {
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      totalPages: Math.max(1, Math.ceil(result.total / result.limit)),
+    },
+  });
+}));
+
+router.get('/payments/by-reference/:reference', authenticate, wrap(async (req, res) => {
+  const reference = String(req.params.reference ?? '').trim();
+  if (!reference || reference.length > 200) {
+    throw createError(404, 'GOVERNMENT_PAYMENT_NOT_FOUND', 'Government payment not found');
+  }
+  successResponse(res, await receipts.getGovernmentPaymentByReference(payerId(req), reference));
+}));
+
+router.get('/payments/:id/receipt', authenticate, wrap(async (req, res) => {
+  successResponse(res, await receipts.getGovernmentReceipt(payerId(req), paymentIdParam(req)));
+}));
+
+router.post(
+  '/payments/:id/receipt/resend',
+  authenticate,
+  governmentReceiptResendLimiter,
+  wrap(async (req, res) => {
+    successResponse(res, await receipts.resendGovernmentReceipt(payerId(req), paymentIdParam(req)));
+  }),
+);
 
 router.get('/payments/:id', authenticate, wrap(async (req, res) => {
   successResponse(res, await lifecycle.getGovernmentPayment(payerId(req), paymentIdParam(req)));

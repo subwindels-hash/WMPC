@@ -29268,6 +29268,40 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/payments/by-reference/{reference}:
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: governmentCatalogue_get_payments_by_reference_reference
+      summary: GET /api/v1/government-services/payments/by-reference/{reference}
+      tags: [Government Catalogue]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/payments/history:
+    get:
+      operationId: governmentCatalogue_get_payments_history
+      summary: GET /api/v1/government-services/payments/history
+      tags: [Government Catalogue]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/government-services/payments/initiate:
     post:
       operationId: governmentCatalogue_post_payments_initiate
@@ -29300,6 +29334,51 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/payments/{id}/receipt:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: governmentCatalogue_get_payments_id_receipt
+      summary: GET /api/v1/government-services/payments/{id}/receipt
+      tags: [Government Catalogue]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/government-services/payments/{id}/receipt/resend:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: governmentCatalogue_post_payments_id_receipt_resend
+      summary: POST /api/v1/government-services/payments/{id}/receipt/resend
+      tags: [Government Catalogue]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:

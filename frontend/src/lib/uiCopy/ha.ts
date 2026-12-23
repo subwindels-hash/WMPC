@@ -218,6 +218,7 @@ Buy now, pay later\tSayi yanzu, biya daga baya
 Appointments & bookings\tAlƙawura da ajiyar lokaci
 All services\tDuk ayyuka
 Government services & payments\tAyyukan gwamnati da biyan kuɗi
+My government payments\tBiyan kuɗin gwamnati nawa
 Private Security Hire\tHayar tsaro mai zaman kansa
 Request security personnel\tNemi ma'aikatan tsaro
 My security hires\tHayar tsaro ta

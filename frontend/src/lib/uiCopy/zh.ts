@@ -219,6 +219,7 @@ Buy now, pay later\t先买后付
 Appointments & bookings\t预约与预订
 All services\t全部服务
 Government services & payments\t政府服务与支付
+My government payments\t我的政府付款
 Private Security Hire\t私人安保雇佣
 Request security personnel\t请求安保人员
 My security hires\t我的安保雇佣记录

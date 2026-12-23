@@ -52,7 +52,7 @@ package "Media & Assets (26 models)" {
     sample tables: banner_ads, pages, page_blocks, video_calls, model_deployments, …
   end note
 }
-package "Platform Core (511 models)" {
+package "Platform Core (513 models)" {
   component "Platform Core" as C_PlatformCore
   note right of C_PlatformCore
     sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, applause_counters, …

@@ -218,6 +218,7 @@ Buy now, pay later\tاشترِ الآن وادفع لاحقًا
 Appointments & bookings\tالمواعيد والحجوزات
 All services\tكل الخدمات
 Government services & payments\tالخدمات الحكومية والمدفوعات
+My government payments\tمدفوعاتي الحكومية
 Private Security Hire\tتوظيف أمن خاص
 Request security personnel\tطلب أفراد أمن
 My security hires\tتعاقداتي الأمنية

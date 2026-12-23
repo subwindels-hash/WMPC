@@ -7107,6 +7107,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/government-services/payments/{id}', { method: 'GET', pathParams: { id } });
   }
 
+  /** GET /api/v1/government-services/payments/{id}/receipt · operationId: governmentCatalogue_get_payments_id_receipt · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentCatalogue_get_payments_id_receipt(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/payments/{id}/receipt', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/government-services/payments/{id}/receipt/resend · operationId: governmentCatalogue_post_payments_id_receipt_resend · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentCatalogue_post_payments_id_receipt_resend(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/payments/{id}/receipt/resend', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS) */
   async governmentCatalogue_get_payments_id_verifications(id: string): Promise<unknown> {
     return this.client.request('/api/v1/government-services/payments/{id}/verifications', { method: 'GET', pathParams: { id } });
@@ -7115,6 +7125,16 @@ export class WmpcOperations {
   /** POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS) */
   async governmentCatalogue_post_payments_id_verify(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/government-services/payments/{id}/verify', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/government-services/payments/by-reference/{reference} · operationId: governmentCatalogue_get_payments_by_reference_reference · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentCatalogue_get_payments_by_reference_reference(reference: string): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/payments/by-reference/{reference}', { method: 'GET', pathParams: { reference } });
+  }
+
+  /** GET /api/v1/government-services/payments/history · operationId: governmentCatalogue_get_payments_history · requires bearer JWT (tenant scoping server-side via RLS) */
+  async governmentCatalogue_get_payments_history(): Promise<unknown> {
+    return this.client.request('/api/v1/government-services/payments/history', { method: 'GET' });
   }
 
   /** POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -5698,6 +5698,14 @@ public sealed class WmpcOperations
     public Task<object?> GovernmentCatalogueGetPaymentsId(string id) =>
         _client.Request("GET", "/api/v1/government-services/payments/{id}", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>GET /api/v1/government-services/payments/{id}/receipt · operationId: governmentCatalogue_get_payments_id_receipt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPaymentsIdReceipt(string id) =>
+        _client.Request("GET", "/api/v1/government-services/payments/{id}/receipt", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/government-services/payments/{id}/receipt/resend · operationId: governmentCatalogue_post_payments_id_receipt_resend · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCataloguePostPaymentsIdReceiptResend(string id, object? body) =>
+        _client.Request("POST", "/api/v1/government-services/payments/{id}/receipt/resend", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GovernmentCatalogueGetPaymentsIdVerifications(string id) =>
         _client.Request("GET", "/api/v1/government-services/payments/{id}/verifications", new Dictionary<string, object?> { ["id"] = id });
@@ -5705,6 +5713,14 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GovernmentCataloguePostPaymentsIdVerify(string id, object? body) =>
         _client.Request("POST", "/api/v1/government-services/payments/{id}/verify", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/government-services/payments/by-reference/{reference} · operationId: governmentCatalogue_get_payments_by_reference_reference · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPaymentsByReferenceReference(string reference) =>
+        _client.Request("GET", "/api/v1/government-services/payments/by-reference/{reference}", new Dictionary<string, object?> { ["reference"] = reference });
+
+    /// <summary>GET /api/v1/government-services/payments/history · operationId: governmentCatalogue_get_payments_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GovernmentCatalogueGetPaymentsHistory() =>
+        _client.Request("GET", "/api/v1/government-services/payments/history");
 
     /// <summary>POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GovernmentCataloguePostPaymentsInitiate(object? body) =>

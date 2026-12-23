@@ -403,3 +403,24 @@ export const governmentWebhookLimiter = rateLimit({
   },
   keyGenerator: (req) => `gov-webhook:${req.ip || 'unknown'}`,
 });
+
+// Government receipt resend (Slice 4) — each call queues a fresh
+// email delivery, so it is bounded per payer + IP well below any
+// plausible human need. Keyed by authenticated user.
+export const governmentReceiptResendLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.GOVERNMENT_PAYMENT_RECEIPT_RESEND_RATE_LIMIT_MAX) || 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'GOVERNMENT_PAYMENT_RATE_LIMITED',
+      message: 'Too many receipt resends. Please wait a few minutes and try again',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    return `gov-receipt-resend:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
+  },
+});

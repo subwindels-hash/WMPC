@@ -560,6 +560,12 @@ enum GovernmentPaymentStatus {
   EXPIRED
 }
 
+enum GovernmentReceiptDeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
 enum GovernmentServiceStatus {
   AVAILABLE
   UNAVAILABLE
@@ -8579,6 +8585,32 @@ type GovernmentPaymentNotification {
   processed_at: DateTime
   transaction: GovernmentPaymentTransaction
 }
+"""Prisma model `GovernmentPaymentReceipt` — see prisma/schema.prisma for constraints.
+Maps to table `government_payment_receipts`.
+"""
+type GovernmentPaymentReceipt {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  transaction_id: Int!
+  receipt_number: String!
+  provider: GovProvider!
+  environment: GovEnvironment!
+  reference: String
+  agency_receipt_reference: String
+  amount: Decimal!
+  currency: String!
+  agency_name: String!
+  service_name: String!
+  payer_name: String!
+  payer_email: String
+  paid_at: DateTime!
+  issued_at: DateTime!
+  created_at: DateTime!
+  updated_at: DateTime!
+  transaction: GovernmentPaymentTransaction!
+  deliveries: [GovernmentReceiptDelivery!]!
+}
 """Prisma model `GovernmentPaymentReference` — see prisma/schema.prisma for constraints.
 Maps to table `government_payment_references`.
 """
@@ -8628,6 +8660,7 @@ type GovernmentPaymentTransaction {
   references: [GovernmentPaymentReference!]!
   verifications: [GovernmentPaymentVerification!]!
   notifications: [GovernmentPaymentNotification!]!
+  receipt: GovernmentPaymentReceipt
 }
 """Prisma model `GovernmentPaymentVerification` — see prisma/schema.prisma for constraints.
 Maps to table `government_payment_verifications`.
@@ -8677,6 +8710,25 @@ type GovernmentProviderConfiguration {
   last_checked_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
+}
+"""Prisma model `GovernmentReceiptDelivery` — see prisma/schema.prisma for constraints.
+Maps to table `government_receipt_deliveries`.
+"""
+type GovernmentReceiptDelivery {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  receipt_id: Int!
+  channel: String!
+  recipient_email: String
+  status: GovernmentReceiptDeliveryStatus!
+  attempts: Int!
+  last_error_code: String
+  last_attempt_at: DateTime
+  sent_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  receipt: GovernmentPaymentReceipt!
 }
 """Prisma model `GovernmentService` — see prisma/schema.prisma for constraints.
 Maps to table `government_services`.
@@ -18818,8 +18870,14 @@ type Query {
   governmentCatalogue_get_payments: JSON
   """GET /api/v1/government-services/payments/{id} · operationId `governmentCatalogue_get_payments_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   governmentCatalogue_get_payments_id(id: String!): JSON
+  """GET /api/v1/government-services/payments/{id}/receipt · operationId `governmentCatalogue_get_payments_id_receipt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_payments_id_receipt(id: String!): JSON
   """GET /api/v1/government-services/payments/{id}/verifications · operationId `governmentCatalogue_get_payments_id_verifications` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   governmentCatalogue_get_payments_id_verifications(id: String!): JSON
+  """GET /api/v1/government-services/payments/by-reference/{reference} · operationId `governmentCatalogue_get_payments_by_reference_reference` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_payments_by_reference_reference(reference: String!): JSON
+  """GET /api/v1/government-services/payments/history · operationId `governmentCatalogue_get_payments_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_get_payments_history: JSON
   """GET /api/v1/government-services/provider/readiness · operationId `governmentProvider_get_readiness` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   governmentProvider_get_readiness: JSON
   """GET /api/v1/government-services/services · operationId `governmentCatalogue_get_services` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -21493,6 +21551,8 @@ type Mutation {
   governanceRepository_addRadar(input: JSON!): JSON
   """POST /api/v1/government-services/notifications/{provider} · operationId `governmentCatalogue_post_notifications_provider` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   governmentCatalogue_post_notifications_provider(provider: String!, input: JSON!): JSON
+  """POST /api/v1/government-services/payments/{id}/receipt/resend · operationId `governmentCatalogue_post_payments_id_receipt_resend` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  governmentCatalogue_post_payments_id_receipt_resend(id: String!, input: JSON!): JSON
   """POST /api/v1/government-services/payments/{id}/verify · operationId `governmentCatalogue_post_payments_id_verify` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   governmentCatalogue_post_payments_id_verify(id: String!, input: JSON!): JSON
   """POST /api/v1/government-services/payments/initiate · operationId `governmentCatalogue_post_payments_initiate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

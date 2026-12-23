@@ -302,6 +302,14 @@
     "menu": true
   },
   {
+    "href": "/services/government/payments",
+    "label": "My government payments",
+    "group": "Services & Experiences",
+    "description": "Your WMPC government payment history and WMPC confirmation receipts. WMPC receipts confirm provider-verified payments; official agency receipts are issued by the agencies themselves.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
     "href": "/services/private-security",
     "label": "Private Security Hire",
     "group": "Services & Experiences",

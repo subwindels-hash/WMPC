@@ -39,6 +39,7 @@ import {
   toGovProviderHttpError,
 } from './paymentLifecycle.service.js';
 import { applyReportedOutcome, type ReportedPaymentEvidence } from './paymentVerification.service.js';
+import { dispatchReceiptDeliveryBestEffort } from './paymentReceipt.service.js';
 
 export type GovNotificationOutcome = 'PROCESSED' | 'DUPLICATE' | 'MISMATCH' | 'UNKNOWN_REFERENCE';
 
@@ -250,7 +251,7 @@ export async function handleGovernmentNotification(
   };
 
   try {
-    return await withFreshTenantContext(tenantCtx, async (tx) => {
+    const result = await withFreshTenantContext(tenantCtx, async (tx) => {
       const created = await tx.governmentPaymentNotification.create({
         data: {
           tenant_id: referenceRow.tenant_id,
@@ -281,8 +282,18 @@ export async function handleGovernmentNotification(
         data: { outcome, processed_at: new Date() },
       });
 
-      return { outcome, transactionId: referenceRow.transaction_id, status: applied.status };
+      return {
+        outcome,
+        transactionId: referenceRow.transaction_id,
+        status: applied.status,
+        receiptDeliveryId: applied.receiptDeliveryId,
+      };
     });
+
+    // Slice 4: receipt email dispatch after commit, best-effort —
+    // the provider acknowledgement is unaffected by a mail failure.
+    await dispatchReceiptDeliveryBestEffort(tenantCtx, result.receiptDeliveryId);
+    return { outcome: result.outcome, transactionId: result.transactionId, status: result.status };
   } catch (error) {
     if (isUniqueViolation(error)) {
       // A concurrent delivery won the dedupe race; this delivery is a no-op.

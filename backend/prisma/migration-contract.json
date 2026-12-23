@@ -826,11 +826,15 @@
       "sha256": "af6a87b93bf155287e53ced71123fe6e5f285c97800a8c4cb20183500e93eb2f"
     },
     {
+      "name": "20261223120000_government_receipts_history",
+      "sha256": "6b3a2b479d2536339760f98b658decadfef2e592c8dd4fc0359508b18083d66d"
+    },
+    {
       "name": "20261223120000_mobility_parts",
       "sha256": "41c51bd93fec2d32f89be2366026af7b97c3f038e620fba65556ec68900dfe5a"
     }
   ],
   "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
-  "schema": "9e642de85eb24a3008939473b96bfa074dae7b8f243829df2c229bcf9ffc33ab",
-  "projection": "eab1697d12a2cc07d98206d4ced5c68775409ba36fb5661d9ee44c32eeb1a1ee"
+  "schema": "b3bb81eac5443a8f77afda47e78713d656a4b37ed2f6d19962d146130bafe583",
+  "projection": "7d13eb07a84dd7e8e1a6fa19d0d331b922886313eb7dd7a9eebd58708e287055"
 }

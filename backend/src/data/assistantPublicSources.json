@@ -2937,7 +2937,9 @@
       "group": "Services & Experiences",
       "badge": null,
       "parentHref": "/services",
-      "childHrefs": [],
+      "childHrefs": [
+        "/services/government/payments"
+      ],
       "navigationLocations": [
         "All Pages Directory → Services & Experiences → Government services & payments"
       ],
@@ -2956,6 +2958,35 @@
         "government",
         "services",
         "payments"
+      ]
+    },
+    {
+      "href": "/services/government/payments",
+      "title": "My government payments",
+      "pageTitle": "My government payments — WMPC Government Services & Payments",
+      "description": "Your WMPC government payment history and WMPC confirmation receipts. WMPC receipts confirm provider-verified payments; official agency receipts are issued by the agencies themselves.",
+      "content": "Your WMPC government payment history and WMPC confirmation receipts. WMPC receipts confirm provider-verified payments; official agency receipts are issued by the agencies themselves.",
+      "pageType": "service",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/services/government",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "my",
+        "government",
+        "payments",
+        "services"
       ]
     },
     {
@@ -15079,6 +15110,28 @@
         "SUPER_ADMIN"
       ],
       "authOnly": false
+    },
+    {
+      "title": "My government payments",
+      "url": "/services/government/payments",
+      "destinationPath": "/services/government/payments",
+      "destinationTitle": "My government payments",
+      "sourcePage": "Site Directory (Services & Experiences)",
+      "sourcePages": [
+        "Site Directory (Services & Experiences)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
     },
     {
       "title": "Private Security Hire",
