@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (910 models).
+' Machine-derived from prisma/schema.prisma (914 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -12371,6 +12371,79 @@ entity "government_provider_configurations" as GovernmentProviderConfiguration {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "government_payment_transactions" as GovernmentPaymentTransaction {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * agency_id : Int
+  * service_id : Int
+  * provider : GovProvider
+  * environment : GovEnvironment
+  * status : GovernmentPaymentStatus
+  * amount : Decimal
+  * currency : String
+  * idempotency_key : String
+  * payer_name : String
+  * payer_email : String
+  * payer_phone : String
+  * custom_fields : Json
+  * failure_reason : String
+  * mismatch_detected_at : DateTime
+  * mismatch_reason : String
+  * paid_at : DateTime
+  * verified_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "government_payment_references" as GovernmentPaymentReference {
+  * id : Int
+  * tenant_id : Int
+  * transaction_id : Int
+  * provider : GovProvider
+  * environment : GovEnvironment
+  * reference : String
+  * amount : Decimal
+  * currency : String
+  * status : String
+  * provider_status : String
+  * expires_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "government_payment_verifications" as GovernmentPaymentVerification {
+  * id : Int
+  * tenant_id : Int
+  * transaction_id : Int
+  * reference_id : Int
+  * notification_id : Int
+  * source : String
+  * outcome : GovernmentVerificationOutcome
+  * provider_status : String
+  * reported_status : String
+  * reported_amount : Decimal
+  * reported_currency : String
+  * detail : String
+  * created_at : DateTime
+}
+entity "government_payment_notifications" as GovernmentPaymentNotification {
+  * id : Int
+  * tenant_id : Int
+  * transaction_id : Int
+  * provider : GovProvider
+  * environment : GovEnvironment
+  * event_id : String
+  * reference : String
+  * reported_status : String
+  * provider_status : String
+  * reported_amount : Decimal
+  * reported_currency : String
+  * payload_hash : String
+  * signature_valid : Boolean
+  * outcome : String
+  * payload : Json
+  * received_at : DateTime
+  * processed_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -13248,5 +13321,13 @@ VisitorPageView ||--|| VisitorSession : "session"
 GovernmentAgency ||--o{ GovernmentService : "services"
 GovernmentService ||--|| GovernmentAgency : "agency"
 GovernmentService ||--o{ GovernmentServiceField : "fields"
+GovernmentService ||--o{ GovernmentPaymentTransaction : "payments"
 GovernmentServiceField ||--|| GovernmentService : "service"
+GovernmentPaymentTransaction ||--|| GovernmentService : "service"
+GovernmentPaymentTransaction ||--o{ GovernmentPaymentReference : "references"
+GovernmentPaymentTransaction ||--o{ GovernmentPaymentVerification : "verifications"
+GovernmentPaymentTransaction ||--o{ GovernmentPaymentNotification : "notifications"
+GovernmentPaymentReference ||--|| GovernmentPaymentTransaction : "transaction"
+GovernmentPaymentVerification ||--|| GovernmentPaymentTransaction : "transaction"
+GovernmentPaymentNotification ||--o| GovernmentPaymentTransaction : "transaction"
 @enduml

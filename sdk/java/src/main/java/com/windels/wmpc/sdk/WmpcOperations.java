@@ -8270,6 +8270,42 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/government-services/categories", Map.of(), Map.of(), null);
     }
 
+    /** POST /api/v1/government-services/notifications/{provider} · operationId: governmentCatalogue_post_notifications_provider · public endpoint (no bearer token required) */
+    public Object governmentCatalogue_post_notifications_provider(String provider, String body)
+    {
+        return client.request("POST", "/api/v1/government-services/notifications/{provider}", WmpcClient.of("provider", provider), Map.of(), body);
+    }
+
+    /** GET /api/v1/government-services/payments · operationId: governmentCatalogue_get_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments()
+    {
+        return client.request("GET", "/api/v1/government-services/payments", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/payments/{id} · operationId: governmentCatalogue_get_payments_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments_id(String id)
+    {
+        return client.request("GET", "/api/v1/government-services/payments/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_get_payments_id_verifications(String id)
+    {
+        return client.request("GET", "/api/v1/government-services/payments/{id}/verifications", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_post_payments_id_verify(String id, String body)
+    {
+        return client.request("POST", "/api/v1/government-services/payments/{id}/verify", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object governmentCatalogue_post_payments_initiate(String body)
+    {
+        return client.request("POST", "/api/v1/government-services/payments/initiate", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object governmentProvider_get_readiness()
     {

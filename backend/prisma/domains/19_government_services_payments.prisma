@@ -36,6 +36,14 @@
 // Slice 1 scope: catalogue read model only. Payment transactions,
 // references, verifications, notifications, receipts and
 // reconciliation are Slice 3–5 additions to this domain file.
+//
+// Slice 3 addendum (2026-12-23): GovernmentPaymentTransaction,
+// GovernmentPaymentReference, GovernmentPaymentVerification and
+// GovernmentPaymentNotification added below WITH tenant_id +
+// ENABLE/FORCE ROW LEVEL SECURITY (migration
+// 20261223100000_government_payment_lifecycle) — the census now
+// includes them. Receipts (Slice 4) and the reconciliation queue
+// (Slice 5) remain future additions.
 // ============================================================
 
 enum GovernmentLevel {
@@ -116,6 +124,7 @@ model GovernmentService {
 
   agency                GovernmentAgency        @relation(fields: [agency_id], references: [id], onDelete: Restrict)
   fields                GovernmentServiceField[]
+  payments              GovernmentPaymentTransaction[]
 
   @@unique([provider, provider_service_code])
   @@index([agency_id])
@@ -165,4 +174,183 @@ model GovernmentProviderConfiguration {
 
   @@unique([provider, environment])
   @@map("government_provider_configurations")
+}
+
+// ============================================================
+// Slice 3 — payment lifecycle (issue #225, FF-2026-12-22).
+//
+// Tenant-owned transaction tables. Unlike the catalogue above they
+// carry tenant_id and ship ENABLE + FORCE ROW LEVEL SECURITY (see
+// migration 20261223100000_government_payment_lifecycle), joining
+// the FORCE-RLS census. Server-side verification only: no status
+// in this section may be advanced from browser input — PAID is
+// reachable exclusively through provider fetchStatus results or
+// signature-verified notifications whose amount, currency, and
+// reference all match the issued expectation (fail-closed).
+// ============================================================
+
+enum GovernmentPaymentStatus {
+  /// Local record only; no provider reference issued yet.
+  CREATED
+  /// Reference issued; awaiting payment / verification.
+  PENDING
+  /// Provider-confirmed paid with matching amount + currency.
+  PAID
+  /// Provider reports the payment failed.
+  FAILED
+  /// Reference expiry passed without a provider-confirmed payment.
+  /// Non-terminal: a later verified PAID still settles the record.
+  EXPIRED
+}
+
+enum GovernmentVerificationOutcome {
+  PAID_CONFIRMED
+  FAILED_CONFIRMED
+  PENDING_CONFIRMED
+  /// Amount/currency/reference evidence contradicts expectation.
+  /// The transaction is NOT advanced; Slice 5 reconciles durably.
+  MISMATCH
+  /// Provider status could not be mapped (never read as paid).
+  UNKNOWN_STATUS
+  PROVIDER_UNAVAILABLE
+  PROVIDER_REJECTED
+  RESPONSE_INVALID
+}
+
+model GovernmentPaymentTransaction {
+  id                   Int                     @id @default(autoincrement())
+  tenant_id            Int?
+  /// Payer user id (scalar link, security-table posture).
+  user_id              Int
+  /// Snapshot of the catalogue agency at initiation (scalar link;
+  /// the authoritative catalogue row is reached via service_id).
+  agency_id            Int
+  service_id           Int
+  provider             GovProvider             @default(REMITA)
+  environment          GovEnvironment          @default(SANDBOX)
+  status               GovernmentPaymentStatus @default(CREATED)
+  amount               Decimal                 @db.Decimal(12, 2)
+  currency             String                  @default("NGN") @db.Char(3)
+  /// Client-supplied idempotency key; unique per payer. Replays return
+  /// the existing transaction instead of minting a second reference.
+  idempotency_key      String
+  payer_name           String
+  payer_email          String?
+  payer_phone          String?
+  /// Provider-defined field values submitted at initiation, validated
+  /// server-side against GovernmentServiceField before persistence.
+  custom_fields        Json?
+  failure_reason       String?
+  mismatch_detected_at DateTime?
+  mismatch_reason      String?
+  paid_at              DateTime?
+  verified_at          DateTime?
+  created_at           DateTime                @default(now()) @map("created_at")
+  updated_at           DateTime                @updatedAt @map("updated_at")
+
+  service              GovernmentService       @relation(fields: [service_id], references: [id], onDelete: Restrict)
+  references           GovernmentPaymentReference[]
+  verifications        GovernmentPaymentVerification[]
+  notifications        GovernmentPaymentNotification[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([tenant_id, user_id, created_at])
+  @@index([service_id])
+  @@index([status])
+  @@map("government_payment_transactions")
+}
+
+model GovernmentPaymentReference {
+  id              Int            @id @default(autoincrement())
+  tenant_id       Int?
+  transaction_id  Int
+  provider        GovProvider    @default(REMITA)
+  environment     GovEnvironment @default(SANDBOX)
+  /// Provider-issued reference (e.g. Remita RRR). Exists only when
+  /// the provider returned one; unique per provider + environment.
+  reference       String
+  amount          Decimal        @db.Decimal(12, 2)
+  currency        String         @default("NGN") @db.Char(3)
+  /// ACTIVE | SUPERSEDED | EXPIRED (application-level lifecycle).
+  status          String         @default("ACTIVE")
+  /// Last provider-reported status string, verbatim.
+  provider_status String?
+  expires_at      DateTime?
+  created_at      DateTime       @default(now()) @map("created_at")
+  updated_at      DateTime       @updatedAt @map("updated_at")
+
+  transaction     GovernmentPaymentTransaction @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, environment, reference])
+  @@index([transaction_id, status])
+  @@index([tenant_id])
+  @@map("government_payment_references")
+}
+
+/// Append-only audit of every verification attempt (poll/recheck or
+/// notification). Mismatches land here durably; Slice 5 builds the
+/// reconciliation exception queue on top of these rows.
+model GovernmentPaymentVerification {
+  id                Int                            @id @default(autoincrement())
+  tenant_id         Int?
+  transaction_id    Int
+  reference_id      Int?
+  notification_id   Int?
+  /// NOTIFICATION | RECHECK
+  source            String
+  outcome           GovernmentVerificationOutcome
+  /// Provider status string, verbatim.
+  provider_status   String?
+  /// Neutral mapped status: PAID | PENDING | FAILED | UNKNOWN.
+  reported_status   String?
+  reported_amount   Decimal?                       @db.Decimal(12, 2)
+  reported_currency String?                        @db.Char(3)
+  /// Machine-readable detail for MISMATCH outcomes
+  /// (AMOUNT_MISMATCH | CURRENCY_MISMATCH | AMOUNT_UNREPORTED |
+  ///  CURRENCY_UNREPORTED | TERMINAL_STATE).
+  detail            String?
+  created_at        DateTime                       @default(now()) @map("created_at")
+
+  transaction       GovernmentPaymentTransaction   @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+
+  @@index([transaction_id, created_at])
+  @@index([tenant_id])
+  @@map("government_payment_verifications")
+}
+
+/// Every provider notification received, valid-signature or not.
+/// Idempotency: unique (provider, environment, event_id) where an
+/// event id exists, plus unique (provider, environment, reference,
+/// payload_hash) — duplicate or delayed deliveries can therefore
+/// never double-process.
+model GovernmentPaymentNotification {
+  id                Int           @id @default(autoincrement())
+  tenant_id         Int?
+  transaction_id    Int?
+  provider          GovProvider   @default(REMITA)
+  environment       GovEnvironment @default(SANDBOX)
+  event_id          String?
+  reference         String?
+  /// Neutral mapped status: PAID | PENDING | FAILED | UNKNOWN.
+  reported_status   String?
+  provider_status   String?
+  reported_amount   Decimal?      @db.Decimal(12, 2)
+  reported_currency String?       @db.Char(3)
+  /// SHA-256 hex of the exact raw body bytes received.
+  payload_hash      String        @db.Char(64)
+  signature_valid   Boolean       @default(false)
+  /// PROCESSED | DUPLICATE | MISMATCH | UNKNOWN_REFERENCE |
+  /// SIGNATURE_REJECTED | RESPONSE_INVALID
+  outcome           String        @default("RECEIVED")
+  /// Parsed body stored only after signature verification.
+  payload           Json?
+  received_at       DateTime      @default(now()) @map("received_at")
+  processed_at      DateTime?
+
+  transaction       GovernmentPaymentTransaction? @relation(fields: [transaction_id], references: [id], onDelete: SetNull)
+
+  @@index([transaction_id])
+  @@index([tenant_id])
+  @@index([reference])
+  @@map("government_payment_notifications")
 }

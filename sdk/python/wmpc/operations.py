@@ -5517,6 +5517,30 @@ class WmpcOperations:
         """GET /api/v1/government-services/categories · operationId: governmentCatalogue_get_categories · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/government-services/categories")
 
+    def governmentCatalogue_post_notifications_provider(self, provider: str, body: object) -> object:
+        """POST /api/v1/government-services/notifications/{provider} · operationId: governmentCatalogue_post_notifications_provider · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/government-services/notifications/{provider}", path_params={"provider": provider}, body=body)
+
+    def governmentCatalogue_get_payments(self) -> object:
+        """GET /api/v1/government-services/payments · operationId: governmentCatalogue_get_payments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/government-services/payments")
+
+    def governmentCatalogue_get_payments_id(self, id: str) -> object:
+        """GET /api/v1/government-services/payments/{id} · operationId: governmentCatalogue_get_payments_id · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/government-services/payments/{id}", path_params={"id": id})
+
+    def governmentCatalogue_get_payments_id_verifications(self, id: str) -> object:
+        """GET /api/v1/government-services/payments/{id}/verifications · operationId: governmentCatalogue_get_payments_id_verifications · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/government-services/payments/{id}/verifications", path_params={"id": id})
+
+    def governmentCatalogue_post_payments_id_verify(self, id: str, body: object) -> object:
+        """POST /api/v1/government-services/payments/{id}/verify · operationId: governmentCatalogue_post_payments_id_verify · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/government-services/payments/{id}/verify", path_params={"id": id}, body=body)
+
+    def governmentCatalogue_post_payments_initiate(self, body: object) -> object:
+        """POST /api/v1/government-services/payments/initiate · operationId: governmentCatalogue_post_payments_initiate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/government-services/payments/initiate", body=body)
+
     def governmentProvider_get_readiness(self) -> object:
         """GET /api/v1/government-services/provider/readiness · operationId: governmentProvider_get_readiness · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/government-services/provider/readiness")
