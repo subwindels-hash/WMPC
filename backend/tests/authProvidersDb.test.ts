@@ -1,5 +1,9 @@
 import { describe, expect, vi } from 'vitest';
+import express from 'express';
+import type { Server } from 'node:http';
 import type { Request, Response, NextFunction } from 'express';
+import { authenticate } from '../src/middleware/auth.middleware.js';
+import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { requireRoles } from '../src/middleware/rbac.middleware.js';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -559,6 +563,9 @@ describeDb('authentication providers — OAuth round trip', () => {
     expect(session.user.email).toBe(email);
     expect(session.user.roleName).toBe('CUSTOMER');
     expect(session.user.firstName).toBe('Chidi');
+    // A securely validated provider claim marks the address verified, and
+    // the session payload says so.
+    expect(session.user.emailVerified).toBe(true);
     expect(session.provider).toBe('google');
 
     const stored = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
@@ -582,6 +589,50 @@ describeDb('authentication providers — OAuth round trip', () => {
       TEST_SUPER_CONTEXT,
     );
     expect(again.redirectUrl).toContain('/auth/oauth/callback');
+  }, 60_000);
+
+  itDb('an OAuth account whose provider email is unverified is still denied protected APIs', async () => {
+    const { state, nonce } = await startFlow();
+    const email = `unverified-${uniq()}@oauth-case.test`;
+    const sub = `google-u-${uniq()}`;
+    // The provider did NOT verify ownership of this address: the account is
+    // created unverified, scheduled for the five-day deletion, and issued a
+    // verification link — a session alone must not open any dashboard.
+    const token = idToken({ sub, email, nonce, email_verified: false });
+
+    const result = await runInTenant(
+      () => handleOauthCallback('google', { code: 'auth-code', state, deps: { googleKeys: [rsaJwk as never], fetchImpl: tokenEndpoint(token) } }),
+      TEST_SUPER_CONTEXT,
+    );
+    const loginCode = new URL(result.redirectUrl).searchParams.get('code')!;
+    expect(loginCode).toBeTruthy();
+
+    const session = await exchangeOauthLoginCode(loginCode, { ipAddress: '127.0.0.1' });
+    expect(session.user.email).toBe(email);
+    expect(session.user.emailVerified).toBe(false);
+
+    const stored = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+      tx.user.findUnique({ where: { email }, select: { email_verified: true, account_deletion_scheduled_at: true } }));
+    expect(stored?.email_verified).toBe(false);
+    expect(stored?.account_deletion_scheduled_at?.getTime()).toBeGreaterThan(Date.now());
+
+    // The OAuth-issued access token is refused by the same DB-authoritative
+    // middleware as every other unverified session.
+    const app = express();
+    app.get('/dashboard/api', authenticate, (_req, res) => res.json({ ok: true }));
+    app.use(globalErrorHandler);
+    const server: Server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    const address = server.address() as { port: number };
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/dashboard/api`, {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
+      expect(response.status).toBe(403);
+      expect((await response.json()).error.code).toBe('EMAIL_VERIFICATION_REQUIRED');
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+    }
   }, 60_000);
 
   itDb('refuses to auto-link a verified provider email to an existing password account', async () => {

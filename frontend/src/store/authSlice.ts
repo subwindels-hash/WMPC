@@ -36,7 +36,7 @@ export const login = createAsyncThunk(
       const response = await api.post('/auth/login', input);
       const { accessToken, refreshToken, user } = response.data.data;
       setTokens(accessToken, refreshToken);
-      return { user, redirectTo: DASHBOARD_ROUTES[user.roleName] || '/dashboard' };
+      return { user, redirectTo: user.emailVerified === false ? '/email-verification-required' : (DASHBOARD_ROUTES[user.roleName] || '/dashboard') };
     } catch (error: any) {
       const message = error.response?.data?.error?.message || 'Login failed';
       return rejectWithValue(message);
@@ -83,7 +83,7 @@ export const register = createAsyncThunk(
       });
       const { accessToken, refreshToken, user } = loginResponse.data.data;
       setTokens(accessToken, refreshToken);
-      return { user, redirectTo: user.roleName === 'VENDOR' ? '/vendor/onboarding' : (DASHBOARD_ROUTES[user.roleName] || '/dashboard') };
+      return { user, redirectTo: user.emailVerified === false ? '/email-verification-required' : (user.roleName === 'VENDOR' ? '/vendor/onboarding' : (DASHBOARD_ROUTES[user.roleName] || '/dashboard')) };
     } catch {
       return { user: null, redirectTo: '/login?registered=1' };
     }

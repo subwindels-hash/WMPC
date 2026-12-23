@@ -203,7 +203,7 @@ export async function verifyEmail(req: Request, res: Response, next: NextFunctio
     const result = await authService.verifyEmail(data.token);
     // Deliberately narrow: echo the confirmed address so the page can show it
     // and the user can spot an account they did not create.
-    successResponse(res, { email: result.email, verified: true });
+    successResponse(res, { email: result.email, verified: true, roleName: result.roleName });
   } catch (error) {
     next(error);
   }

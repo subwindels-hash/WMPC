@@ -69,9 +69,14 @@ export function initSocketServer(httpServer: HttpServer): Server {
         const payload = verifyAccessToken(token);
         const identity = await withTenantContext(authIdentityContext(), (tx) => tx.user.findUnique({
           where: { id: payload.userId },
-          select: { id: true, account_status: true, tenant_id: true, role: { select: { name: true } } },
+          select: { id: true, account_status: true, email_verified: true, auth_token_version: true, tenant_id: true, role: { select: { name: true } } },
         }));
         if (!identity || identity.account_status !== 'ACTIVE') return next(new Error('Account inactive'));
+        // Same boundary as the HTTP middleware: a revoked token version or an
+        // unverified address must not open private rooms (user/tenant/role,
+        // conversations, notifications) over the realtime layer either.
+        if (payload.tokenVersion !== identity.auth_token_version) return next(new Error('Session revoked'));
+        if (!identity.email_verified) return next(new Error('Email verification required'));
         // Resolve roles/tenant from the database on every handshake. JWT claims
         // alone can outlive a role change or suspension and must not authorize rooms.
         socket.data.userId = identity.id;
@@ -116,9 +121,9 @@ export function initSocketServer(httpServer: HttpServer): Server {
           const tokenPayload = verifyAccessToken(accessToken);
           const identity = await withTenantContext(authIdentityContext(), (tx) => tx.user.findUnique({
             where: { id: tokenPayload.userId },
-            select: { account_status: true, tenant_id: true, role: { select: { name: true } } },
+            select: { account_status: true, email_verified: true, auth_token_version: true, tenant_id: true, role: { select: { name: true } } },
           }));
-          if (!identity || identity.account_status !== 'ACTIVE' || identity.role.name !== roleName || (identity.tenant_id ?? null) !== tenantId) socket.disconnect(true);
+          if (!identity || identity.account_status !== 'ACTIVE' || !identity.email_verified || tokenPayload.tokenVersion !== identity.auth_token_version || identity.role.name !== roleName || (identity.tenant_id ?? null) !== tenantId) socket.disconnect(true);
         } catch {
           socket.disconnect(true);
         }

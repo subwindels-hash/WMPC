@@ -279,6 +279,9 @@ export interface LoginResult {
     roleName: string;
     avatarUrl: string | null;
     accountStatus: string;
+    /** Authoritative DB verification state; the client routes unverified
+     * sessions to /email-verification-required before any dashboard API. */
+    emailVerified: boolean;
     /** Account country (ISO-2) chosen at sign-up — drives the visitor's flag. */
     countryCode: string | null;
     /** Session 40 — platform identifiers, present on every session. */
@@ -371,6 +374,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
         roleName: user.role.name,
         avatarUrl: user.avatar_url,
         accountStatus: user.account_status,
+        emailVerified: user.email_verified,
         countryCode: user.country_code,
       },
     } as unknown as LoginResult;
@@ -398,6 +402,7 @@ export interface SessionUser {
    */
   country_code: string | null;
   account_status: string;
+  email_verified: boolean;
   tenant_id: number | null;
   auth_token_version: number;
   role_id: number;
@@ -492,6 +497,7 @@ export async function issueSessionForUser(
         roleName: user.role.name,
         avatarUrl: user.avatar_url,
         accountStatus: user.account_status,
+        emailVerified: user.email_verified,
         countryCode: user.country_code ?? null,
         customerId: identity.customerId,
         username: identity.username,
@@ -585,6 +591,7 @@ export async function loginWithTwoFactor(input: {
       roleName: user.role.name,
       avatarUrl: user.avatar_url,
       accountStatus: user.account_status,
+      emailVerified: user.email_verified,
       countryCode: user.country_code,
     },
   };
@@ -942,7 +949,7 @@ export async function changeVerificationEmail(userId: number, newEmail: string, 
  * Idempotent and purpose-scoped: only EMAIL_VERIFICATION tokens are accepted,
  * so a password-reset token cannot be replayed here to mark an address proven.
  */
-export async function verifyEmail(token: string): Promise<{ email: string }> {
+export async function verifyEmail(token: string): Promise<{ email: string; roleName: string }> {
   if (!token || typeof token !== 'string' || token.length < 32) {
     throw createError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification token is invalid or expired');
   }
@@ -993,14 +1000,14 @@ export async function verifyEmail(token: string): Promise<{ email: string }> {
     const user = await prisma.user.update({
       where: { id: matched.user_id },
       data: { email_verified: true, account_status: 'ACTIVE', auth_token_version: { increment: 1 } },
-      select: { email: true },
+      select: { email: true, role: { select: { name: true } } },
     });
     await prisma.$executeRaw`UPDATE users SET email_verified_at=${new Date()}, account_deletion_scheduled_at=NULL WHERE id=${matched.user_id}`;
     await prisma.auditLog.create({ data: withTenantId({
       user_id: matched.user_id, role: 'USER', action_type: 'EMAIL_ADDRESS_VERIFIED',
       entity_type: 'user', entity_id: matched.user_id, metadata: { verifiedAt: new Date().toISOString() },
     }) });
-    return { email: user.email };
+    return { email: user.email, roleName: user.role.name };
   });
 }
 
