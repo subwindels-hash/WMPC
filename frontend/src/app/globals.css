@@ -654,6 +654,67 @@ html {
   background: rgb(148 163 184);
 }
 
+/* ============================================================
+   Food Vendors department rail — homepage menu highlights
+   Same thin, low-contrast scrollbar treatment as the promotional
+   rail: horizontal position stays legible without a heavy OS
+   scrollbar cutting across the white dish tiles. Wheel, trackpad,
+   touch and keyboard (arrows, Home/End) scrolling all keep
+   working; the section's circular arrows remain the primary
+   control on pointer devices.
+   ============================================================ */
+.food-menu-rail {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) transparent;
+}
+
+.food-menu-rail::-webkit-scrollbar {
+  height: 6px;
+}
+
+.food-menu-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.food-menu-rail::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(203 213 225);
+}
+
+.food-menu-rail::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}
+
+/* ============================================================
+   Discover your next best seller — circular product rail
+   Same thin, low-contrast scrollbar treatment as the other
+   homepage rails: horizontal position stays legible without a
+   heavy OS scrollbar cutting across the light-grey circles.
+   Wheel, trackpad, touch and keyboard scrolling keep working;
+   the section's circular arrows are the primary control.
+   ============================================================ */
+.catalog-product-rail {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) transparent;
+}
+
+.catalog-product-rail::-webkit-scrollbar {
+  height: 6px;
+}
+
+.catalog-product-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.catalog-product-rail::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(203 213 225);
+}
+
+.catalog-product-rail::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}
+
 /* Keep category navigation swipeable/scrollable without a separate native
    scrollbar track or its platform-specific arrow buttons. */
 .category-navigation-rail {
