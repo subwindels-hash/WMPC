@@ -62,7 +62,7 @@ function LinksEditor({ links, onChange, max = 30, add = 'Add link' }: { links: A
 export function FooterEditor({ footer, onChange }: { footer: Footer; onChange: (patch: Partial<Footer>) => void }) {
   return <div className="space-y-3">
     <h2 className="text-sm font-black">Footer</h2>
-    <p className="text-xs text-slate-500">Shown on the homepage footer. The standard navigation and legal links always stay.</p>
+    <p className="text-xs text-slate-500">Shown in the footer of every public page. The standard navigation and legal links always stay.</p>
     <Field label="Brand line" multiline value={footer.tagline} maxLength={300} onChange={(tagline) => onChange({ tagline })} />
     <Field label="Contact email" value={footer.contactEmail} maxLength={200} onChange={(contactEmail) => onChange({ contactEmail })} />
     <Field label="Contact phone" value={footer.contactPhone} maxLength={40} onChange={(contactPhone) => onChange({ contactPhone })} />

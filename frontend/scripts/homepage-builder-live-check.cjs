@@ -95,6 +95,9 @@ const step = (m) => console.log('✓', m);
   await settings.getByLabel('Brand line').fill(tag + ' brandline');
   await nav.getByRole('button', { name: 'Header and navigation' }).click();
   await settings.getByLabel('Show the wishlist icon').uncheck();
+  await settings.getByLabel('Show the cart icon').uncheck();
+  await settings.getByLabel('Search position').selectOption('below');
+  await frame.getByTestId('header-search-row').waitFor();
   await frame.getByTestId('footer-custom-band').getByText(tag + ' brandline').waitFor();
   step('footer and header settings preview');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -112,7 +115,14 @@ const step = (m) => console.log('✓', m);
     await p.waitForTimeout(3000);
     if (await p.locator('header a[href="/wishlist"]').count()) throw new Error('wishlist still shown');
     const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await p.getByTestId('header-search-row').waitFor();
+    if (await p.locator('button[aria-label="Cart"]').locator('visible=true').count()) throw new Error('cart icon still shown');
     await p.screenshot({ path: path.join(OUT, `public-${name}.png`) });
+    // The footer and menu settings must also apply away from the homepage.
+    await p.goto(BASE + '/about', { waitUntil: 'load', timeout: 120000 });
+    await p.getByText(tag + ' brandline').waitFor({ timeout: 60000 });
+    await p.getByRole('button', { name: /menu|categories/i }).locator('visible=true').first().click();
+    await p.getByRole('link', { name: 'Shopping cart' }).first().waitFor();
     step(`public ${name}: horizontal overflow ${over}px`);
     await ctx.close();
   }

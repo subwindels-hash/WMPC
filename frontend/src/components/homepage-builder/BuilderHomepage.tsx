@@ -31,9 +31,10 @@ import ProductPickForYou from '@/components/marketplace-home/ProductPickForYou';
 import ProductCategoriesShowcase from '@/components/marketplace-home/ProductCategoriesShowcase';
 import { useMarketplaceHome } from '@/components/marketplace-home/useMarketplaceHome';
 import type { HomeCategory, MarketplaceHomepageConfig } from '@/components/marketplace-home/types';
+import GlobalMenu from '@/components/layout/GlobalMenu';
 import GlobalFooter from '@/components/layout/GlobalFooter';
 import CustomSection from './CustomSection';
-import { setHomepageFooter } from './footerStore';
+import { setPreviewChrome } from './chromeStore';
 import { BUILTIN_LABELS, type PublishedLayout, type Section } from './types';
 
 const THEMES: Record<Section['style']['theme'], string> = {
@@ -80,10 +81,12 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
   const { data, loading } = useMarketplaceHome(initialCategories);
   const config = (data.homepage?.config ?? {}) as MarketplaceHomepageConfig;
 
+  // The public page takes these from the published settings in SiteChrome.
   useEffect(() => {
-    setHomepageFooter(layout.footer ?? null);
-    return () => setHomepageFooter(null);
-  }, [layout.footer]);
+    if (!preview || !layout.footer) return;
+    setPreviewChrome({ header: layout.header, footer: layout.footer });
+    return () => setPreviewChrome(null);
+  }, [preview, layout.header, layout.footer]);
 
   const builtin = (type: string): React.ReactNode => {
     switch (type) {
@@ -115,6 +118,7 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
   return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
     <style>{'@keyframes wmpc-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'}</style>
     <AnnouncementBar />
+    {preview && <GlobalMenu />}
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance} overrides={layout.header} />
     <MobileCategoryScroller categories={data.categories} />
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:px-8 xl:pb-10">
@@ -126,7 +130,7 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
         </div>
       ))}
     </main>
-    {/* The public page gets its footer from the site chrome; the preview has none. */}
+    {/* The public page gets the menu and footer from the site chrome; the preview has none. */}
     {preview && <GlobalFooter categories={data.categories} />}
   </div>;
 }

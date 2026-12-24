@@ -28,7 +28,7 @@ import CountryFlag from '@/components/ui/CountryFlag';
 import useDetectedCountry from '@/hooks/useDetectedCountry';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import { BrandLockup } from '@/components/brand/BrandLogo';
-import { useHomepageFooter } from '@/components/homepage-builder/footerStore';
+import { useChrome } from '@/components/homepage-builder/chromeStore';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 
 interface GlobalFooterProps {
@@ -53,7 +53,8 @@ const LEGAL_LINKS = [
  */
 export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFooterProps) {
   const isAuthenticated = useIsAuthenticated();
-  const custom = useHomepageFooter();
+  const chrome = useChrome();
+  const custom = chrome?.footer;
   const country = useDetectedCountry(); // visitor's country drives the flag pill
   // The pill must name the country prices were actually rendered for.
   const localization = useLocalization();
@@ -157,7 +158,9 @@ export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFoo
                 className="flex shrink-0 items-center"
                 aria-label="Windels Marketplace Community home"
               >
-                <BrandLockup className="h-9 sm:h-10" />
+                {chrome?.header.logoUrl
+                  ? <img src={chrome.header.logoUrl} alt="" className="h-9 max-w-[180px] object-contain sm:h-10" />
+                  : <BrandLockup className="h-9 sm:h-10" />}
               </Link>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5">

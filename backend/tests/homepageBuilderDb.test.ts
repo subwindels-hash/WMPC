@@ -94,6 +94,9 @@ describeDb('homepage builder on a real database', () => {
     expect(names).toContain(`Real lamp ${tag}`);
     expect(names).not.toContain(`Draft lamp ${tag}`);
 
+    // White menu text must stay readable on a custom bar colour.
+    const light = await api('SUPER_ADMIN', 'PUT', `${base}/draft`, { revision: 1, layout: { version: 1, header: { navBackground: '#ffffff' }, sections: [] } });
+    expect(light.status).toBeGreaterThanOrEqual(400);
     const first = await api('SUPER_ADMIN', 'POST', `${base}/publish`, { revision: 1 });
     expect(first.status, first.text).toBe(200);
     expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
@@ -103,6 +106,7 @@ describeDb('homepage builder on a real database', () => {
     expect((await api('SUPER_ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: false })).status).toBe(200);
     expect((await save(1, [text('a', `Second ${tag}`)], 'ADMIN')).status).toBe(200);
     expect((await api('ADMIN', 'POST', `${base}/publish`, { revision: 2 })).status).toBe(403);
+    expect((await publicHome()).chrome.header).toMatchObject({ searchPosition: 'inline', showCart: true, showAccount: true });
     const marketplace = await prisma.homepage.findFirstOrThrow({ where: { template: 'MARKETPLACE' } });
     expect((await api('ADMIN', 'PUT', `/storefront/homepages/${marketplace.id}/activate`)).status).toBe(403);
     expect(await titles()).toEqual([`First ${tag}`, 'Picks']);

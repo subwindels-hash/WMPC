@@ -12,6 +12,7 @@ import AnswersAccordion from '@/components/seo/AnswersAccordion';
 import { showAnnouncementBar, showMobileBottomNavigation, showSiteChrome } from '@/lib/navigation';
 import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
+import { setPublishedChrome } from '@/components/homepage-builder/chromeStore';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
@@ -42,6 +43,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
     // template's own hook — all three share one in-flight request and a
     // short-TTL client cache instead of firing three identical calls.
     cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage).then(res => {
+      if (!cancelled) setPublishedChrome(res.data?.data?.chrome ?? null);
       if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'MARKETPLACE') === 'B2B');
     }).catch(() => { if (!cancelled) setActive(preview?.toUpperCase() === 'B2B'); });
     cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }))); }).catch(() => undefined);

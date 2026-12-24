@@ -7,7 +7,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 import { clearPublicDataCache } from '@/lib/publicDataCache';
 import SectionInspector, { FooterEditor, fromLocal } from '@/components/homepage-builder/SectionInspector';
-import { Check, ColorField, errorMessage, Field, ImageField, SMALL } from '@/components/homepage-builder/fields';
+import { Check, ColorField, errorMessage, Field, ImageField, Select, SMALL } from '@/components/homepage-builder/fields';
 import { BUILTIN_LABELS, CUSTOM_LABELS, newId, newSection, sectionLabel, STARTER_TEMPLATES, type Device, type Footer, type Header, type Layout, type Section } from '@/components/homepage-builder/types';
 
 const BASE = '/admin/homepage-builder';
@@ -281,10 +281,15 @@ function Builder() {
         {selected === 'header' ? <div className="space-y-3">
           <h2 className="text-sm font-black">Header and navigation</h2>
           <ImageField label="Header logo (optional)" value={layout.header.logoUrl} onChange={(logoUrl) => header({ logoUrl })} />
+          <p className="text-xs text-slate-500">Logo, menu and colour apply to every public page once published. Search and icons apply to the homepage header.</p>
           <Check label="Show the search bar" checked={layout.header.showSearch} onChange={(showSearch) => header({ showSearch })} />
+          <Select label="Search position" value={layout.header.searchPosition} options={[['inline', 'In the header row'], ['above', 'Above the header row'], ['below', 'Below the header row']]} onChange={(value) => header({ searchPosition: value as Header['searchPosition'] })} />
+          <Check label="Show the cart icon" checked={layout.header.showCart} onChange={(showCart) => header({ showCart })} />
+          <Check label="Show the account icon" checked={layout.header.showAccount} onChange={(showAccount) => header({ showAccount })} />
+          <p className="text-xs text-slate-500">A hidden icon is added to the site menu, so shoppers can still reach it.</p>
           <Check label="Show the wishlist icon" checked={layout.header.showWishlist} onChange={(showWishlist) => header({ showWishlist })} />
           <Check label="Show the notifications icon" checked={layout.header.showNotifications} onChange={(showNotifications) => header({ showNotifications })} />
-          <ColorField label="Menu bar colour (desktop)" value={layout.header.navBackground} onChange={(navBackground) => header({ navBackground })} />
+          <ColorField label="Menu bar colour (dark shades only)" value={layout.header.navBackground} onChange={(navBackground) => header({ navBackground })} />
           <p className="text-xs font-bold">Menu items (leave empty for the standard menu)</p>
           {layout.header.navLinks.map((link, i) => <div key={i} className="flex items-end gap-1">
             <Field label="Label" value={link.label} maxLength={40} onChange={(label) => header({ navLinks: layout.header.navLinks.map((l, x) => (x === i ? { ...l, label } : l)) })} />

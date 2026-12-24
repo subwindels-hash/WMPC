@@ -24,6 +24,14 @@ export const PRODUCT_SOURCES = [
   'digital', 'automotive', 'services', 'courses', 'communities',
 ] as const;
 
+function contrastWithWhite(color: string) {
+  const channel = (from: number) => {
+    const v = parseInt(color.slice(from, from + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 1.05 / (0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) + 0.05);
+}
+
 const plain = (max: number) => z.string().trim().max(max);
 
 /** A site path or an https address. Blocks javascript:, data: and //host. */
@@ -99,7 +107,11 @@ export const layoutSchema = z.object({
     navLinks: z.array(z.object({ label: plain(40).min(1), url: link.refine(Boolean, 'Every menu item needs a link') })).max(14).default([]),
     logoUrl: image.default(''),
     showSearch: z.boolean().default(true),
-    navBackground: hex.default(''),
+    // Menu text is white, so the bar colour must keep it readable.
+    navBackground: hex.refine((v) => v === '' || contrastWithWhite(v) >= 4.5, 'Choose a darker colour so the white menu text stays readable').default(''),
+    searchPosition: z.enum(['inline', 'above', 'below']).default('inline'),
+    showCart: z.boolean().default(true),
+    showAccount: z.boolean().default(true),
     showWishlist: z.boolean().default(true),
     showNotifications: z.boolean().default(true),
   }).prefault({}),

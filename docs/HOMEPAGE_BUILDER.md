@@ -25,9 +25,11 @@ It edits the existing marketplace homepage; it is not a second homepage.
   products, vendors, categories, live shopping, events, benefits and footer links.
 - Per section: style, colours, background image, spacing, alignment, columns per device,
   hide per device, start and end dates.
-- Header: logo, search bar, wishlist and notification icons, desktop menu items and colour.
-  Cart and account are always shown.
-- Footer: brand line, contact details, social links and extra links on the homepage.
+- Header, on every public page: logo, desktop menu items and menu bar colour (dark shades
+  only, because the menu text is white).
+- Header, on the homepage: search (hidden, in the row, above or below it) and the cart,
+  account, wishlist and notification icons. A hidden icon is listed in the site menu.
+- Footer, on every public page: brand line, contact details, social links and extra links.
   The standard navigation and legal links cannot be removed.
 - **Schedule** publishes a saved copy at a set time and can switch back later. The API
   process checks every 30 seconds.
@@ -56,7 +58,6 @@ through the shared image verification and malware scan, so production needs the 
 
 ## Not covered
 
-- Footer and header settings apply to the homepage only.
-- Menu items and menu colour apply to the desktop menu.
-- Search can be shown or hidden, not moved.
+- Signed-in dashboards, the profile page and the B2B storefront keep their own headers.
+- Menu items apply to the desktop menu. The mobile menu drawer and bottom bar are unchanged.
 - No footer layout editor, and no per-device text or images apart from the phone image on slides and banners.
