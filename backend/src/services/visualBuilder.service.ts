@@ -175,14 +175,14 @@ async function loadDocument(id: number): Promise<BuilderDocument> {
   const row = await withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.builderDocument.findUnique({ where: { id } })
   );
-  // The marketplace homepage has its own publishing rules (Homepage Builder),
+  // Website builder pages have their own publishing rules,
   // so the general document routes cannot read or change it.
   if (!row || isHomepageDocument(row)) throw createError(404, 'DOCUMENT_NOT_FOUND', 'Storefront document not found');
   return row;
 }
 
 const isHomepageDocument = (row: { kind: string; slug: string; vendor_id: number | null }) =>
-  row.kind === 'HOME' && row.slug === 'wmpc-homepage' && row.vendor_id === null;
+  row.vendor_id === null && ((row.kind === 'HOME' && row.slug === 'wmpc-homepage') || (row.kind === 'PAGE' && row.slug.startsWith('page:')));
 
 export interface CreateDocumentInput {
   kind: BuilderDocumentKindName;
@@ -837,7 +837,10 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
     if (effectiveVendorId === 'NOT_FOUND') return null;
     const statusFilter = {
       status: request.preview ? { not: 'ARCHIVED' as const } : 'PUBLISHED' as const,
-      NOT: { kind: 'HOME' as const, slug: 'wmpc-homepage', vendor_id: null },
+      NOT: [
+        { kind: 'HOME' as const, slug: 'wmpc-homepage', vendor_id: null },
+        { kind: 'PAGE' as const, slug: { startsWith: 'page:' }, vendor_id: null },
+      ],
     };
 
     if (request.kind === 'HOME' && (!request.slug || request.slug === 'home')) {

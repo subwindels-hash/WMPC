@@ -28,7 +28,7 @@ describeDb('homepage builder on a real database', () => {
       tokens[roleName] = signAccessToken({ userId: user.id, email: user.email, roleId: role.id, roleName, tokenVersion: 0 });
     }
     await prisma.permission.deleteMany({ where: { resource: 'homepage' } });
-    await prisma.builderDocument.deleteMany({ where: { kind: 'HOME', slug: 'wmpc-homepage' } });
+    await prisma.builderDocument.deleteMany({ where: { vendor_id: null, OR: [{ kind: 'HOME', slug: 'wmpc-homepage' }, { slug: { startsWith: 'page:' } }] } });
     await prisma.builderComponent.deleteMany({ where: { category: 'homepage-section' } });
     if (!(await prisma.homepage.findFirst({ where: { template: 'MARKETPLACE' } }))) {
       await prisma.homepage.create({ data: { name: `Marketplace ${tag}`, template: 'MARKETPLACE', is_default: true } });
@@ -216,4 +216,56 @@ describeDb('homepage builder on a real database', () => {
     // The store page is addressed by the seller's user id, not the profile id.
     expect(data.vendors![0]!.url).toBe(`/stores/${seller.id}`);
   }, 120_000);
+
+  it('edits other pages independently of the homepage and each other', async () => {
+    const at = (path: string, page: string) => `${base}${path}?page=${encodeURIComponent(page)}`;
+    const publicPage = async (page: string) => { clearCache(); return (await api(null, 'GET', `/storefront/homepage?page=${encodeURIComponent(page)}`)).data.layout; };
+    const save = (page: string, revision: number, layout: object) => api('SUPER_ADMIN', 'PUT', at('/draft', page), { revision, layout: { version: 1, sections: [], page: {}, ...layout } });
+    const publish = (page: string, revision: number) => api('SUPER_ADMIN', 'POST', at('/publish', page), { revision });
+    const landing = `/pages/${tag}`;
+    const homeBefore = (await api('SUPER_ADMIN', 'GET', base)).data;
+
+    for (const bad of ['/dashboard/admin', '/vendor/products', '//evil.test', '/../x', 'about']) {
+      expect((await api('SUPER_ADMIN', 'GET', at('', bad))).code, bad).toBe('INVALID_PAGE');
+    }
+    for (const who of ['VENDOR', 'CUSTOMER']) expect((await api(who, 'PUT', at('/draft', '/about'), {})).status).toBe(403);
+    // Reading a page does not create anything for it.
+    expect((await api('SUPER_ADMIN', 'GET', at('', '/shipping'))).data).toMatchObject({ revision: 0, published: false, canReplace: true });
+    expect((await save('/checkout', 0, { page: { mode: 'replace' } })).code).toBe('INVALID_LAYOUT');
+    expect((await save('/about', 0, { sections: [{ id: 'h', type: 'hero' }] })).code).toBe('INVALID_LAYOUT');
+
+    expect((await save('/about', 0, { sections: [{ ...text('a', `About ${tag}`), placement: 'before' }] })).status).toBe(200);
+    expect((await save(landing, 0, { page: { mode: 'replace', background: '#101010', hideFooter: true }, sections: [text('l', `Landing ${tag}`)] })).status).toBe(200);
+    expect(await publicPage('/about')).toBeNull();
+    expect((await publish('/about', 1)).status).toBe(200);
+    expect((await publish(landing, 1)).status).toBe(200);
+    expect((await publicPage('/about')).sections[0]).toMatchObject({ placement: 'before', settings: { title: `About ${tag}` } });
+    expect((await publicPage(landing)).page).toEqual({ mode: 'replace', background: '#101010', hideHeader: false, hideFooter: true });
+    expect(await publicPage('/terms')).toBeNull();
+    const homeAfter = (await api('SUPER_ADMIN', 'GET', base)).data;
+    expect([homeAfter.revision, homeAfter.published]).toEqual([homeBefore.revision, homeBefore.published]);
+
+    // History and versions belong to one page, and versions cannot cross pages.
+    const versions = (await api('SUPER_ADMIN', 'GET', at('/versions', '/about'))).data;
+    expect(versions.map((v: { version: number }) => v.version)).toEqual([1]);
+    expect((await api('SUPER_ADMIN', 'POST', at(`/versions/${versions[0].id}/restore`, landing), { publish: true })).status).toBe(404);
+    expect((await api('SUPER_ADMIN', 'GET', at('/audit', '/about'))).data.every((a: { changes: { page: string } }) => a.changes.page === '/about')).toBe(true);
+
+    expect((await save('/about', 1, { sections: [text('a', `Sale ${tag}`)] })).status).toBe(200);
+    const publishAt = new Date(Date.now() + 60_000);
+    expect((await api('SUPER_ADMIN', 'POST', at('/schedule', '/about'), { revision: 2, publishAt: publishAt.toISOString() })).status).toBe(200);
+    expect((await runSchedule(publishAt)).published).toBe(true);
+    expect((await publicPage('/about')).sections[0].settings.title).toBe(`Sale ${tag}`);
+    expect((await publicPage(landing)).sections[0].settings.title).toBe(`Landing ${tag}`);
+
+    expect((await api('SUPER_ADMIN', 'POST', at('/unpublish', '/about'))).status).toBe(200);
+    expect(await publicPage('/about')).toBeNull();
+    expect((await publicPage(landing)).sections).toHaveLength(1);
+    const listed = (await api('SUPER_ADMIN', 'GET', `${base}?list=pages`)).data;
+    expect(listed.find((row: { page: string }) => row.page === landing)).toMatchObject({ published: true });
+
+    // The general document routes cannot reach page layouts.
+    const doc = await prisma.builderDocument.findFirstOrThrow({ where: { kind: 'PAGE', slug: `page:${landing}` } });
+    expect((await api('ADMIN', 'GET', `/builder/documents/${doc.id}`)).status).toBe(404);
+  }, 180_000);
 });

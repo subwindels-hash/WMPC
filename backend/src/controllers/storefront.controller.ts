@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { publicLayout } from '../services/homepageBuilder.service.js';
+import { HOME_PAGE, parsePage } from '../services/homepageLayout.schema.js';
 import * as storefrontService from '../services/storefront.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
@@ -29,6 +30,20 @@ function queryDepartment(req: Request): string | undefined {
 
 export async function getActiveHomepage(req: Request, res: Response, next: NextFunction) {
   try {
+    // `?page=/about` returns what the website builder has published for that page.
+    const page = parsePage(req.query.page);
+    if (page !== HOME_PAGE) {
+      const body = { success: true, data: { layout: await publicLayout(page) } };
+      if (!req.user) {
+        const etag = weakEtagFor(body);
+        if (handleConditionalGet(req, res, etag)) return;
+        setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.storefrontFeed, etag });
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
+      successResponse(res, body.data);
+      return;
+    }
     const homepage = await storefrontService.getActiveHomepage();
     let publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
     // A published Homepage Builder header and footer apply across the site; its

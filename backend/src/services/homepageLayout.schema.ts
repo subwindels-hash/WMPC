@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createError } from '../middleware/errorHandler.js';
 
 /**
  * The shape of a Homepage Builder layout. Everything an editor can type is
@@ -96,6 +97,8 @@ export const sectionSchema = z.object({
   startsAt: when.default(''),
   endsAt: when.default(''),
   style: styleSchema.prefault({}),
+  // Where a section sits on a page other than the homepage.
+  placement: z.enum(['before', 'after']).optional(),
   settings: settingsSchema.default({}),
 }).refine((s) => !s.startsAt || !s.endsAt || Date.parse(s.startsAt) < Date.parse(s.endsAt), { message: 'A section must end after it starts', path: ['endsAt'] });
 
@@ -124,6 +127,13 @@ export const layoutSchema = z.object({
     socialLinks: z.array(footerLink).max(10).default([]),
     links: z.array(footerLink).max(12).default([]),
   }).prefault({}),
+  // Settings for pages other than the homepage.
+  page: z.object({
+    mode: z.enum(['around', 'replace']).default('around'),
+    background: hex.default(''),
+    hideHeader: z.boolean().default(false),
+    hideFooter: z.boolean().default(false),
+  }).optional(),
   sections: z.array(sectionSchema).max(60),
 }).superRefine((layout, ctx) => {
   const seen = new Set<string>();
@@ -157,4 +167,28 @@ export function defaultLayout(config: unknown): HomepageLayout {
     .sort((a, b) => a.order - b.order)
     .map(({ type, hidden }) => ({ id: type, type, hidden }));
   return layoutSchema.parse({ version: 1, sections });
+}
+
+/**
+ * Which pages the website builder may edit. A page is named by its route
+ * pattern (`/about`, `/products/[id]`) or, for a landing page, by its address
+ * (`/pages/summer-sale`). `/` is the homepage.
+ */
+export const HOME_PAGE = '/';
+const PATH = /^(\/([a-z0-9-]+|\[\[?(\.\.\.)?[A-Za-z]+\]?\]))+$/;
+/** Signed-in workspaces keep their own layouts. */
+const PRIVATE = ['/dashboard', '/admin', '/super-admin', '/control-admin', '/vendor', '/api'];
+/** Text-only pages whose built-in content may be swapped out without losing a feature. */
+const REPLACEABLE = new Set(['/about', '/contact', '/faq', '/terms', '/shipping']);
+
+export const isLandingPage = (page: string) => /^\/pages\/[a-z0-9-]+$/.test(page);
+export const canReplaceContent = (page: string) => REPLACEABLE.has(page) || isLandingPage(page);
+
+export function parsePage(input: unknown): string {
+  if (input === undefined || input === '' || input === HOME_PAGE) return HOME_PAGE;
+  if (typeof input !== 'string' || input.length > 120 || !PATH.test(input)
+    || PRIVATE.some((prefix) => input === prefix || input.startsWith(`${prefix}/`))) {
+    throw createError(400, 'INVALID_PAGE', 'That page cannot be edited with the website builder.');
+  }
+  return input;
 }

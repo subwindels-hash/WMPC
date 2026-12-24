@@ -1,19 +1,22 @@
 /**
- * Homepage Builder: draft, preview, publish, schedule and restore the public
- * marketplace homepage.
+ * Website builder: draft, preview, publish, schedule and restore the public
+ * homepage and other public pages.
  *
- * It stores its work in the visual builder's existing tables — one HOME
- * `BuilderDocument` for the layout, `BuilderDocumentVersion` for published
- * history and `BuilderComponent` for reusable section templates.
+ * It stores its work in the visual builder's existing tables — one
+ * `BuilderDocument` per page (HOME for the homepage, PAGE with a `page:` slug
+ * for the rest), `BuilderDocumentVersion` for published history and
+ * `BuilderComponent` for reusable section templates. The homepage document also
+ * holds the site-wide header and footer.
  */
 import type { Prisma } from '@prisma/client';
 import { withTenantContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { activateHomepage, homepagePlatformContext } from './storefront.service.js';
 import { resolveSectionData } from './homepageData.service.js';
-import { defaultLayout, layoutSchema, sectionSchema, type HomepageLayout } from './homepageLayout.schema.js';
+import { canReplaceContent, CUSTOM_SECTIONS, defaultLayout, HOME_PAGE, layoutSchema, sectionSchema, type HomepageLayout } from './homepageLayout.schema.js';
 
 export const HOMEPAGE_DOCUMENT_SLUG = 'wmpc-homepage';
+export const PAGE_SLUG_PREFIX = 'page:';
 export const HOMEPAGE_TEMPLATE_CATEGORY = 'homepage-section';
 export const HOMEPAGE_PERMISSION = 'homepage';
 const AUDIT_ENTITY = 'homepage_layout';
@@ -27,29 +30,51 @@ interface State { schedule?: Schedule | null; revert?: Revert | null }
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 const run = <T>(fn: (tx: Tx) => Promise<T>) => withTenantContext(homepagePlatformContext(), fn);
 
-export function parseLayout(input: unknown): HomepageLayout {
+export function parseLayout(input: unknown, page: string = HOME_PAGE): HomepageLayout {
   const parsed = layoutSchema.safeParse(input);
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    checkForPage(parsed.data, page);
+    return parsed.data;
+  }
   const issue = parsed.error.issues[0];
   throw createError(400, 'INVALID_LAYOUT', `${issue?.path.join('.') || 'layout'}: ${issue?.message}`);
 }
 
+function checkForPage(layout: HomepageLayout, page: string) {
+  if (page === HOME_PAGE) return;
+  // Built-in widgets read the homepage's own data and only work there.
+  const builtin = layout.sections.find((section) => !(CUSTOM_SECTIONS as readonly string[]).includes(section.type));
+  if (builtin) throw createError(400, 'INVALID_LAYOUT', `The "${builtin.type}" section is only available on the homepage.`);
+  if (layout.page?.mode === 'replace' && !canReplaceContent(page)) {
+    throw createError(400, 'INVALID_LAYOUT', 'This page has working features, so its content cannot be replaced. Add sections above or below it.');
+  }
+}
+
+const documentKey = (page: string) => (page === HOME_PAGE
+  ? { vendor_id: null, kind: 'HOME' as const, slug: HOMEPAGE_DOCUMENT_SLUG }
+  : { vendor_id: null, kind: 'PAGE' as const, slug: `${PAGE_SLUG_PREFIX}${page}` });
+const pageOf = (slug: string) => (slug === HOMEPAGE_DOCUMENT_SLUG ? HOME_PAGE : slug.slice(PAGE_SLUG_PREFIX.length));
+const emptyLayout = () => layoutSchema.parse({ version: 1, sections: [], page: {} });
+
 const marketplaceRow = (tx: Tx) =>
   tx.homepage.findFirst({ where: { template: 'MARKETPLACE', is_archived: false }, orderBy: [{ is_default: 'desc' }, { id: 'asc' }] });
 
-async function document(tx: Tx, actor?: HomepageActor) {
-  const where = { vendor_id: null, kind: 'HOME' as const, slug: HOMEPAGE_DOCUMENT_SLUG };
+async function document(tx: Tx, page: string, actor?: HomepageActor) {
+  const where = documentKey(page);
   const existing = await tx.builderDocument.findFirst({ where });
   if (existing) return existing;
   // The (vendor, kind, slug) index does not cover NULL vendors, so serialise creation.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc:homepage-builder'))`;
   const raced = await tx.builderDocument.findFirst({ where });
   if (raced) return raced;
-  const row = await marketplaceRow(tx);
+  const draft = page === HOME_PAGE ? defaultLayout((await marketplaceRow(tx))?.config) : emptyLayout();
   return tx.builderDocument.create({
-    data: { ...where, tenant_id: null, title: 'Marketplace homepage', draft_tree: json(defaultLayout(row?.config)), created_by: actor?.userId ?? null },
+    data: { ...where, tenant_id: null, title: page === HOME_PAGE ? 'Marketplace homepage' : page, draft_tree: json(draft), created_by: actor?.userId ?? null },
   });
 }
+
+/** Reading a page never creates a document for it. */
+const find = (tx: Tx, page: string) => tx.builderDocument.findFirst({ where: documentKey(page) });
 
 const lock = (tx: Tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc:homepage-builder'))`;
 
@@ -74,16 +99,17 @@ export function describeChanges(before: HomepageLayout | null, after: HomepageLa
 
 const read = (tree: unknown) => { const p = layoutSchema.safeParse(tree); return p.success ? p.data : null; };
 
-export async function getState() {
+export async function getState(page: string = HOME_PAGE) {
   return run(async (tx) => {
-    const doc = await document(tx);
-    const state = (doc.settings ?? {}) as State;
+    const doc = page === HOME_PAGE ? await document(tx, page) : await find(tx, page);
+    const state = (doc?.settings ?? {}) as State;
     const active = await tx.homepage.findFirst({ where: { is_active: true, is_archived: false }, select: { template: true, name: true } });
-    const published = doc.status === 'PUBLISHED' ? read(doc.published_tree) : null;
-    const draft = read(doc.draft_tree) ?? defaultLayout(null);
+    const published = doc?.status === 'PUBLISHED' ? read(doc.published_tree) : null;
+    const draft = (doc && read(doc.draft_tree)) ?? (page === HOME_PAGE ? defaultLayout(null) : emptyLayout());
     return {
-      draft, revision: doc.draft_revision, updatedAt: doc.updated_at,
-      published: !!published, publishedAt: published ? doc.published_at : null,
+      page, canReplace: page !== HOME_PAGE && canReplaceContent(page),
+      draft, revision: doc?.draft_revision ?? 0, updatedAt: doc?.updated_at ?? null,
+      published: !!published, publishedAt: published ? doc!.published_at : null,
       hasUnpublishedChanges: !published || JSON.stringify(published) !== JSON.stringify(draft),
       schedule: state.schedule ? { publishAt: state.schedule.publishAt, revertAt: state.schedule.revertAt } : null,
       revertAt: state.revert?.at ?? null,
@@ -92,22 +118,39 @@ export async function getState() {
   });
 }
 
-export async function saveDraft(actor: HomepageActor, input: unknown, revision: number) {
-  const layout = parseLayout(input);
+/** Every page the builder holds work for, for the dashboard list. */
+export async function listPages() {
   return run(async (tx) => {
-    const doc = await document(tx, actor);
+    const rows = await tx.builderDocument.findMany({
+      where: { vendor_id: null, OR: [{ kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG }, { kind: 'PAGE', slug: { startsWith: PAGE_SLUG_PREFIX } }] },
+      select: { slug: true, status: true, updated_at: true, published_at: true, settings: true },
+      orderBy: { slug: 'asc' },
+      take: 1000,
+    });
+    return rows.map((row) => ({
+      page: pageOf(row.slug), published: row.status === 'PUBLISHED', updatedAt: row.updated_at,
+      publishedAt: row.status === 'PUBLISHED' ? row.published_at : null,
+      scheduledAt: ((row.settings ?? {}) as State).schedule?.publishAt ?? null,
+    }));
+  });
+}
+
+export async function saveDraft(actor: HomepageActor, input: unknown, revision: number, page: string = HOME_PAGE) {
+  const layout = parseLayout(input, page);
+  return run(async (tx) => {
+    const doc = await document(tx, page, actor);
     const saved = await tx.builderDocument.updateMany({
       where: { id: doc.id, draft_revision: revision },
       data: { draft_tree: json(layout), draft_revision: { increment: 1 } },
     });
-    if (!saved.count) throw createError(409, 'DRAFT_CHANGED', 'Someone else saved this homepage. Reload before saving again.');
-    await audit(tx, actor.userId, actor.role, 'homepage_draft_saved', doc.id, describeChanges(read(doc.draft_tree), layout));
+    if (!saved.count) throw createError(409, 'DRAFT_CHANGED', 'Someone else saved this page. Reload before saving again.');
+    await audit(tx, actor.userId, actor.role, 'homepage_draft_saved', doc.id, { page, ...describeChanges(read(doc.draft_tree), layout) });
     return { revision: revision + 1, layout };
   });
 }
 
-export async function preview(input: unknown) {
-  const layout = parseLayout(input);
+export async function preview(input: unknown, page: string = HOME_PAGE) {
+  const layout = parseLayout(input, page);
   return { layout, data: await resolveSectionData(layout) };
 }
 
@@ -128,18 +171,18 @@ async function activateMarketplace(userId: number) {
   if (!row.is_active) await activateHomepage(row.id, userId);
 }
 
-export async function publish(actor: HomepageActor, revision: number, label?: string) {
-  await activateMarketplace(actor.userId);
+export async function publish(actor: HomepageActor, revision: number, label?: string, page: string = HOME_PAGE) {
+  if (page === HOME_PAGE) await activateMarketplace(actor.userId);
   const result = await run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx, actor);
+    const doc = await document(tx, page, actor);
     if (doc.draft_revision !== revision) throw createError(409, 'DRAFT_CHANGED', 'The saved draft has changed. Reload before publishing.');
-    const layout = parseLayout(doc.draft_tree);
+    const layout = parseLayout(doc.draft_tree, page);
     const version = await applyPublish(tx, doc.id, layout, actor.userId, label?.trim().slice(0, 120) || null);
     // A manual publish overrides a pending "switch back" from an earlier schedule.
     const state = (doc.settings ?? {}) as State;
     await tx.builderDocument.update({ where: { id: doc.id }, data: { settings: json({ ...state, revert: null }) } });
-    await audit(tx, actor.userId, actor.role, 'homepage_published', doc.id, { version: version.version, ...describeChanges(read(doc.published_tree), layout) });
+    await audit(tx, actor.userId, actor.role, 'homepage_published', doc.id, { page, version: version.version, ...describeChanges(read(doc.published_tree), layout) });
     return { version: version.version };
   });
   clearPublicLayoutCache();
@@ -147,21 +190,22 @@ export async function publish(actor: HomepageActor, revision: number, label?: st
 }
 
 /** Back to the built-in Marketplace layout. Draft and history are kept. */
-export async function unpublish(actor: HomepageActor) {
+export async function unpublish(actor: HomepageActor, page: string = HOME_PAGE) {
   await run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx, actor);
+    const doc = await document(tx, page, actor);
     const state = (doc.settings ?? {}) as State;
     await tx.builderDocument.update({ where: { id: doc.id }, data: { status: 'UNPUBLISHED', settings: json({ ...state, revert: null }) } });
-    await audit(tx, actor.userId, actor.role, 'homepage_unpublished', doc.id);
+    await audit(tx, actor.userId, actor.role, 'homepage_unpublished', doc.id, { page });
   });
   clearPublicLayoutCache();
   return { published: false };
 }
 
-export async function listVersions() {
+export async function listVersions(page: string = HOME_PAGE) {
   return run(async (tx) => {
-    const doc = await document(tx);
+    const doc = await find(tx, page);
+    if (!doc) return [];
     const rows = await tx.builderDocumentVersion.findMany({ where: { document_id: doc.id }, orderBy: { version: 'desc' }, take: 50, select: { id: true, version: true, label: true, created_at: true, created_by: true, restored_from: true } });
     const names = await userNames(tx, rows.map((r) => r.created_by));
     return rows.map((r) => ({ id: r.id, version: r.version, label: r.label, createdAt: r.created_at, by: names.get(r.created_by ?? 0) ?? null }));
@@ -174,49 +218,49 @@ async function userNames(tx: Tx, ids: Array<number | null>) {
 }
 
 /** Loads an earlier version into the draft; `publishNow` also makes it live. */
-export async function restoreVersion(actor: HomepageActor, versionId: number, publishNow: boolean) {
-  if (publishNow) await activateMarketplace(actor.userId);
+export async function restoreVersion(actor: HomepageActor, versionId: number, publishNow: boolean, page: string = HOME_PAGE) {
+  if (publishNow && page === HOME_PAGE) await activateMarketplace(actor.userId);
   const result = await run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx, actor);
+    const doc = await document(tx, page, actor);
     const version = await tx.builderDocumentVersion.findFirst({ where: { id: versionId, document_id: doc.id } });
     if (!version) throw createError(404, 'VERSION_NOT_FOUND', 'That version does not exist');
-    const layout = parseLayout(version.tree);
+    const layout = parseLayout(version.tree, page);
     const state = (doc.settings ?? {}) as State;
     const updated = await tx.builderDocument.update({
       where: { id: doc.id },
       data: { draft_tree: json(layout), draft_revision: { increment: 1 }, ...(publishNow ? { settings: json({ ...state, revert: null }) } : {}) },
     });
     if (publishNow) await applyPublish(tx, doc.id, layout, actor.userId, `Restored version ${version.version}`, version.id);
-    await audit(tx, actor.userId, actor.role, publishNow ? 'homepage_version_restored_live' : 'homepage_version_restored_to_draft', doc.id, { version: version.version });
+    await audit(tx, actor.userId, actor.role, publishNow ? 'homepage_version_restored_live' : 'homepage_version_restored_to_draft', doc.id, { page, version: version.version });
     return { revision: updated.draft_revision, layout };
   });
   clearPublicLayoutCache();
   return result;
 }
 
-export async function setSchedule(actor: HomepageActor, input: { publishAt: Date; revertAt: Date | null; revision: number }) {
+export async function setSchedule(actor: HomepageActor, input: { publishAt: Date; revertAt: Date | null; revision: number }, page: string = HOME_PAGE) {
   const now = Date.now();
   if (input.publishAt.getTime() <= now) throw createError(400, 'INVALID_SCHEDULE', 'Choose a publish time in the future.');
   if (input.revertAt && input.revertAt <= input.publishAt) throw createError(400, 'INVALID_SCHEDULE', 'The end time must be after the publish time.');
   return run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx, actor);
+    const doc = await document(tx, page, actor);
     if (doc.draft_revision !== input.revision) throw createError(409, 'DRAFT_CHANGED', 'The saved draft has changed. Reload before scheduling.');
     // The schedule keeps its own copy, so later draft edits do not go live by surprise.
-    const schedule: Schedule = { publishAt: input.publishAt.toISOString(), revertAt: input.revertAt?.toISOString() ?? null, layout: parseLayout(doc.draft_tree), by: actor.userId };
+    const schedule: Schedule = { publishAt: input.publishAt.toISOString(), revertAt: input.revertAt?.toISOString() ?? null, layout: parseLayout(doc.draft_tree, page), by: actor.userId };
     await tx.builderDocument.update({ where: { id: doc.id }, data: { settings: json({ ...(doc.settings as State), schedule }) } });
-    await audit(tx, actor.userId, actor.role, 'homepage_scheduled', doc.id, { publishAt: schedule.publishAt, revertAt: schedule.revertAt });
+    await audit(tx, actor.userId, actor.role, 'homepage_scheduled', doc.id, { page, publishAt: schedule.publishAt, revertAt: schedule.revertAt });
     return { publishAt: schedule.publishAt, revertAt: schedule.revertAt };
   });
 }
 
-export async function cancelSchedule(actor: HomepageActor) {
+export async function cancelSchedule(actor: HomepageActor, page: string = HOME_PAGE) {
   return run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx, actor);
+    const doc = await document(tx, page, actor);
     await tx.builderDocument.update({ where: { id: doc.id }, data: { settings: json({}) } });
-    await audit(tx, actor.userId, actor.role, 'homepage_schedule_cancelled', doc.id);
+    await audit(tx, actor.userId, actor.role, 'homepage_schedule_cancelled', doc.id, { page });
     return { cancelled: true };
   });
 }
@@ -224,16 +268,32 @@ export async function cancelSchedule(actor: HomepageActor) {
 /** Publishes or ends due schedules. Safe to run from several processes at once. */
 export async function runHomepageSchedule(now = new Date()) {
   const due = (value?: string | null) => !!value && Date.parse(value) <= now.getTime();
-  const peek = await run(async (tx) => {
-    const doc = await tx.builderDocument.findFirst({ where: { vendor_id: null, kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG }, select: { settings: true } });
-    return (doc?.settings ?? {}) as State;
-  });
-  if (!due(peek.schedule?.publishAt) && !due(peek.revert?.at)) return { published: false, reverted: false };
-  if (due(peek.schedule?.publishAt)) await activateMarketplace(peek.schedule!.by);
+  const rows = await run((tx) => tx.builderDocument.findMany({
+    where: { vendor_id: null, OR: [{ kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG }, { kind: 'PAGE', slug: { startsWith: PAGE_SLUG_PREFIX } }] },
+    select: { slug: true, settings: true },
+  }));
+  const total = { published: false, reverted: false };
+  for (const row of rows) {
+    const state = (row.settings ?? {}) as State;
+    if (!due(state.schedule?.publishAt) && !due(state.revert?.at)) continue;
+    // One page that cannot publish must not hold back the others.
+    try {
+      const out = await runPageSchedule(pageOf(row.slug), state, due);
+      total.published ||= out.published;
+      total.reverted ||= out.reverted;
+    } catch (error) {
+      console.error(`[website-builder] schedule for ${pageOf(row.slug)} failed:`, (error as Error).message);
+    }
+  }
+  return total;
+}
+
+async function runPageSchedule(page: string, peek: State, due: (value?: string | null) => boolean) {
+  if (page === HOME_PAGE && due(peek.schedule?.publishAt)) await activateMarketplace(peek.schedule!.by);
 
   const result = await run(async (tx) => {
     await lock(tx);
-    const doc = await document(tx);
+    const doc = await document(tx, page);
     const state = { ...((doc.settings ?? {}) as State) };
     const out = { published: false, reverted: false };
     if (state.schedule && due(state.schedule.publishAt)) {
@@ -241,19 +301,19 @@ export async function runHomepageSchedule(now = new Date()) {
         ? await tx.builderDocumentVersion.findFirst({ where: { document_id: doc.id }, orderBy: { version: 'desc' }, select: { id: true } })
         : null;
       const { layout, revertAt, by } = state.schedule;
-      const version = await applyPublish(tx, doc.id, parseLayout(layout), by, 'Scheduled publication');
+      const version = await applyPublish(tx, doc.id, parseLayout(layout, page), by, 'Scheduled publication');
       state.schedule = null;
       state.revert = revertAt ? { at: revertAt, versionId: previous?.id ?? null, by } : null;
-      await audit(tx, by, null, 'homepage_scheduled_publish', doc.id, { version: version.version });
+      await audit(tx, by, null, 'homepage_scheduled_publish', doc.id, { page, version: version.version });
       out.published = true;
     }
     if (state.revert && due(state.revert.at)) {
       const { versionId, by } = state.revert;
       const version = versionId ? await tx.builderDocumentVersion.findFirst({ where: { id: versionId, document_id: doc.id } }) : null;
-      if (version) await applyPublish(tx, doc.id, parseLayout(version.tree), by, `Schedule ended, back to version ${version.version}`, version.id);
+      if (version) await applyPublish(tx, doc.id, parseLayout(version.tree, page), by, `Schedule ended, back to version ${version.version}`, version.id);
       else await tx.builderDocument.update({ where: { id: doc.id }, data: { status: 'UNPUBLISHED' } });
       state.revert = null;
-      await audit(tx, by, null, 'homepage_scheduled_end', doc.id, { version: version?.version ?? null });
+      await audit(tx, by, null, 'homepage_scheduled_end', doc.id, { page, version: version?.version ?? null });
       out.reverted = true;
     }
     await tx.builderDocument.update({ where: { id: doc.id }, data: { settings: json(state) } });
@@ -266,10 +326,10 @@ export async function runHomepageSchedule(now = new Date()) {
 // ---- Public read -----------------------------------------------------------
 
 const PUBLIC_TTL_MS = 30_000;
-let publicCache: { at: number; value: PublicLayout | null } | null = null;
-export interface PublicLayout { header: HomepageLayout['header']; footer: HomepageLayout['footer']; sections: HomepageLayout['sections']; data: Record<string, unknown[]> }
+const publicCache = new Map<string, { at: number; value: PublicLayout | null }>();
+export interface PublicLayout { header: HomepageLayout['header']; footer: HomepageLayout['footer']; page?: HomepageLayout['page']; sections: HomepageLayout['sections']; data: Record<string, unknown[]> }
 
-export function clearPublicLayoutCache() { publicCache = null; }
+export function clearPublicLayoutCache() { publicCache.clear(); }
 
 /** Sections visitors may see now: hidden and out-of-window ones never leave the server. */
 export function visibleSections(layout: HomepageLayout, now = new Date()) {
@@ -277,18 +337,20 @@ export function visibleSections(layout: HomepageLayout, now = new Date()) {
   return layout.sections.filter((s) => !s.hidden && (!s.startsAt || Date.parse(s.startsAt) <= t) && (!s.endsAt || Date.parse(s.endsAt) > t));
 }
 
-export async function publicLayout(): Promise<PublicLayout | null> {
-  if (publicCache && Date.now() - publicCache.at < PUBLIC_TTL_MS) return publicCache.value;
+export async function publicLayout(page: string = HOME_PAGE): Promise<PublicLayout | null> {
+  const cached = publicCache.get(page);
+  if (cached && Date.now() - cached.at < PUBLIC_TTL_MS) return cached.value;
   const layout = await run(async (tx) => {
-    const doc = await tx.builderDocument.findFirst({ where: { vendor_id: null, kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG, status: 'PUBLISHED' }, select: { published_tree: true } });
+    const doc = await tx.builderDocument.findFirst({ where: { ...documentKey(page), status: 'PUBLISHED' }, select: { published_tree: true } });
     return doc ? read(doc.published_tree) : null;
   });
   let value: PublicLayout | null = null;
   if (layout) {
     const sections = visibleSections(layout);
-    value = { header: layout.header, footer: layout.footer, sections, data: await resolveSectionData({ ...layout, sections }) };
+    value = { header: layout.header, footer: layout.footer, page: layout.page, sections, data: await resolveSectionData({ ...layout, sections }) };
   }
-  publicCache = { at: Date.now(), value };
+  // Only pages with a layout are kept, so made-up addresses cannot fill the cache.
+  if (value || page === HOME_PAGE) publicCache.set(page, { at: Date.now(), value });
   return value;
 }
 
@@ -329,9 +391,12 @@ export async function deleteTemplate(actor: HomepageActor, id: number) {
 
 // ---- Audit trail and Admin access -----------------------------------------
 
-export async function auditTrail() {
+export async function auditTrail(page: string = HOME_PAGE) {
   return run(async (tx) => {
-    const rows = await tx.auditLog.findMany({ where: { entity_type: AUDIT_ENTITY }, orderBy: { id: 'desc' }, take: 100, select: { id: true, user_id: true, action_type: true, metadata: true, created_at: true } });
+    const doc = await find(tx, page);
+    if (!doc) return [];
+    // Template entries carry a component id, which can equal a document id.
+    const rows = await tx.auditLog.findMany({ where: { entity_type: AUDIT_ENTITY, entity_id: doc.id, action_type: { not: { startsWith: 'homepage_template_' } } }, orderBy: { id: 'desc' }, take: 100, select: { id: true, user_id: true, action_type: true, metadata: true, created_at: true } });
     const names = await userNames(tx, rows.map((r) => r.user_id));
     return rows.map((r) => ({ id: r.id, action: r.action_type, by: names.get(r.user_id ?? 0) ?? null, at: r.created_at, changes: r.metadata }));
   });
@@ -354,7 +419,7 @@ export async function setAdminAccess(actor: HomepageActor, access: { edit: boole
     await tx.permission.deleteMany({ where: { role_id: role.id, resource: HOMEPAGE_PERMISSION } });
     const actions = (['edit', 'publish'] as const).filter((action) => wanted[action]);
     if (actions.length) await tx.permission.createMany({ data: actions.map((action) => ({ role_id: role.id, resource: HOMEPAGE_PERMISSION, action })) });
-    const doc = await document(tx, actor);
+    const doc = await document(tx, HOME_PAGE, actor);
     await audit(tx, actor.userId, actor.role, 'homepage_admin_access_changed', doc.id, wanted);
     return wanted;
   });
