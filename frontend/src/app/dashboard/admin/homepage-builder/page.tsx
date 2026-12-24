@@ -1,21 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
+import { isTemplatePage, pageName } from '@/lib/websitePages';
 import { clearPublicDataCache } from '@/lib/publicDataCache';
+import PageSettingsPanel from '@/components/homepage-builder/PageSettingsPanel';
+import { PREVIEW_MESSAGE } from '@/components/homepage-builder/usePageLayout';
 import SectionInspector, { FooterEditor, fromLocal } from '@/components/homepage-builder/SectionInspector';
 import { Check, ColorField, errorMessage, Field, ImageField, Select, SMALL } from '@/components/homepage-builder/fields';
-import { BUILTIN_LABELS, CUSTOM_LABELS, newId, newSection, sectionLabel, STARTER_TEMPLATES, type Device, type Footer, type Header, type Layout, type Section } from '@/components/homepage-builder/types';
+import { BUILTIN_LABELS, CUSTOM_LABELS, newId, newSection, sectionLabel, STARTER_TEMPLATES, type Device, type Footer, type Header, type Layout, type PageSettings, type Section } from '@/components/homepage-builder/types';
 
 const BASE = '/admin/homepage-builder';
-const PREVIEW_MESSAGE = 'wmpc:homepage-preview';
 const WIDTHS: Record<Device, number> = { desktop: 1440, tablet: 820, mobile: 390 };
 const PRIMARY = 'rounded-lg bg-[#b8860b] px-4 py-2 text-sm font-bold text-white hover:bg-[#8c6908] disabled:opacity-40';
 
 interface State {
+  canReplace?: boolean;
   draft: Layout; revision: number; published: boolean; publishedAt: string | null; hasUnpublishedChanges: boolean;
   schedule: { publishAt: string; revertAt: string | null } | null; revertAt: string | null;
   activeTemplate: string; isSuper: boolean; canPublish: boolean; adminAccess: { edit: boolean; publish: boolean } | null;
@@ -24,11 +29,17 @@ type Panel = 'none' | 'versions' | 'audit' | 'schedule' | 'access';
 
 const when = (value: string) => new Date(value).toLocaleString();
 
-function Builder() {
+function Builder({ page }: { page: string }) {
+  const home = page === '/';
+  const name = pageName(page);
+  // Every call names its page; the homepage keeps the plain address.
+  const at = useCallback((path: string) => (home ? `${BASE}${path}` : `${BASE}${path}?page=${encodeURIComponent(page)}`), [home, page]);
+  // A template page such as /products/[id] needs one real address to show.
+  const [address, setAddress] = useState(isTemplatePage(page) ? '' : page);
   const [state, setState] = useState<State | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [selected, setSelected] = useState<string>('header');
+  const [selected, setSelected] = useState<string>(home ? 'header' : 'page');
   const [device, setDevice] = useState<Device>('desktop');
   const [templates, setTemplates] = useState<Array<{ id: number; name: string; section: Section }>>([]);
   const [panel, setPanel] = useState<Panel>('none');
@@ -46,14 +57,14 @@ function Builder() {
 
   const load = useCallback(async () => {
     try {
-      const [main, saved] = await Promise.all([api.get(BASE), api.get(`${BASE}/templates`)]);
+      const [main, saved] = await Promise.all([api.get(at('')), api.get(`${BASE}/templates`)]);
       setState(main.data.data);
       setLayout(main.data.data.draft);
       setTemplates(saved.data.data);
       setDirty(false);
       setError('');
     } catch (e) { setError(errorMessage(e)); }
-  }, []);
+  }, [at]);
   useEffect(() => { void load(); }, [load]);
 
   // Warn before losing edits: closing the tab, or following a link inside the app.
@@ -62,7 +73,7 @@ function Builder() {
     const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const click = (event: MouseEvent) => {
       const link = (event.target as HTMLElement).closest?.('a[href]');
-      if (link && link.getAttribute('target') !== '_blank' && !window.confirm('You have unsaved homepage changes. Leave without saving?')) {
+      if (link && link.getAttribute('target') !== '_blank' && !window.confirm('You have unsaved page changes. Leave without saving?')) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -92,17 +103,17 @@ function Builder() {
     if (!layout || !frameReady) return;
     let stale = false;
     const timer = setTimeout(() => {
-      api.post(`${BASE}/preview`, { layout })
+      api.post(at('/preview'), { layout })
         .then((res) => {
           if (stale) return;
           setPreviewError('');
           const { layout: checked, data } = res.data.data;
-          frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, layout: { header: checked.header, footer: checked.footer, sections: checked.sections, data } }, window.location.origin);
+          frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, layout: { header: checked.header, footer: checked.footer, page: checked.page, sections: checked.sections, data } }, window.location.origin);
         })
         .catch((e) => { if (!stale) setPreviewError(errorMessage(e)); });
     }, 500);
     return () => { stale = true; clearTimeout(timer); };
-  }, [layout, frameReady]);
+  }, [layout, frameReady, at]);
 
   if (error) return <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button type="button" className={SMALL} onClick={() => void load()}>Try again</button></div>;
   if (!state || !layout) return <p role="status" className="text-sm text-slate-500">Loading Homepage Builder…</p>;
@@ -141,7 +152,7 @@ function Builder() {
   /** Saves pending edits and returns the revision to publish or schedule. */
   async function save(): Promise<number> {
     if (!dirty) return state!.revision;
-    const res = await api.put(`${BASE}/draft`, { layout, revision: state!.revision });
+    const res = await api.put(at('/draft'), { layout, revision: state!.revision });
     const { revision, layout: saved } = res.data.data;
     setState((old) => old && { ...old, revision, hasUnpublishedChanges: true });
     setLayout(saved);
@@ -151,19 +162,19 @@ function Builder() {
   const refreshAfter = async () => { clearPublicDataCache('/storefront/homepage'); await load(); };
 
   const publish = () => {
-    const note = state.activeTemplate !== 'MARKETPLACE' ? `\n\nThe ${state.activeTemplate} template is live now. Publishing switches the homepage to the Marketplace template.` : '';
-    if (!window.confirm(`Publish this draft to the live homepage?${note}`)) return;
-    void act(async () => { await api.post(`${BASE}/publish`, { revision: await save() }); await refreshAfter(); }, 'Homepage published');
+    const note = home && state.activeTemplate !== 'MARKETPLACE' ? `\n\nThe ${state.activeTemplate} template is live now. Publishing switches the homepage to the Marketplace template.` : '';
+    if (!window.confirm(`Publish this draft to the live ${home ? 'homepage' : `page ${page}`}?${note}`)) return;
+    void act(async () => { await api.post(at('/publish'), { revision: await save() }); await refreshAfter(); }, home ? 'Homepage published' : 'Page published');
   };
   const openPanel = (next: Panel) => {
     setPanel(panel === next ? 'none' : next);
-    if (next === 'versions') void act(async () => setVersions((await api.get(`${BASE}/versions`)).data.data));
-    if (next === 'audit') void act(async () => setAudit((await api.get(`${BASE}/audit`)).data.data));
+    if (next === 'versions') void act(async () => setVersions((await api.get(at('/versions'))).data.data));
+    if (next === 'audit') void act(async () => setAudit((await api.get(at('/audit'))).data.data));
   };
   const restore = (id: number, live: boolean) => {
     if (dirty && !window.confirm('Restoring replaces your unsaved changes. Continue?')) return;
-    if (live && !window.confirm('Make this version the live homepage?')) return;
-    void act(async () => { await api.post(`${BASE}/versions/${id}/restore`, { publish: live }); setPanel('none'); await refreshAfter(); }, live ? 'Version restored and published' : 'Version loaded into the draft');
+    if (live && !window.confirm('Make this version live?')) return;
+    void act(async () => { await api.post(at(`/versions/${id}/restore`), { publish: live }); setPanel('none'); await refreshAfter(); }, live ? 'Version restored and published' : 'Version loaded into the draft');
   };
   const saveTemplate = (section: Section) => {
     const name = window.prompt('Name this section template', sectionLabel(section));
@@ -179,26 +190,27 @@ function Builder() {
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-black text-slate-900">Homepage Builder</h1>
+        <h1 className="text-2xl font-black text-slate-900">{home ? 'Homepage Builder' : `Page: ${name}`}</h1>
+        <p className="text-xs text-slate-500"><Link className="underline" href="/dashboard/admin/page-builder">All website pages</Link>{!home && <> · {page}{isTemplatePage(page) && ' (applies to every page of this kind)'}</>}</p>
         <p className="text-sm text-slate-600" data-testid="status">
-          {dirty ? 'Unsaved changes' : 'Draft saved'} · {state.published ? `Live since ${when(state.publishedAt!)}${state.hasUnpublishedChanges ? ', draft differs' : ''}` : 'The built-in layout is live'}
+          {dirty ? 'Unsaved changes' : 'Draft saved'} · {state.published ? `Live since ${when(state.publishedAt!)}${state.hasUnpublishedChanges ? ', draft differs' : ''}` : home ? 'The built-in layout is live' : 'Not published'}
           {state.schedule && ` · Scheduled for ${when(state.schedule.publishAt)}`}
           {state.revertAt && ` · Switches back ${when(state.revertAt)}`}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={SMALL} disabled={busy || !dirty} onClick={() => void act(save, 'Draft saved')}>Save draft</button>
-        <a className={SMALL} href="/dashboard/admin/homepage-builder/preview" target="_blank" rel="noreferrer" title="Shows the last saved draft">Open preview</a>
+        {home && <a className={SMALL} href="/dashboard/admin/homepage-builder/preview" target="_blank" rel="noreferrer" title="Shows the last saved draft">Open preview</a>}
         {state.canPublish && <button type="button" className={SMALL} onClick={() => openPanel('schedule')}>Schedule</button>}
         <button type="button" className={SMALL} onClick={() => openPanel('versions')}>Versions</button>
         <button type="button" className={SMALL} onClick={() => openPanel('audit')}>History</button>
         {state.isSuper && <button type="button" className={SMALL} onClick={() => openPanel('access')}>Admin access</button>}
-        {state.canPublish && state.published && <button type="button" className={SMALL} disabled={busy} onClick={() => { if (window.confirm('Go back to the built-in homepage layout? Your draft and versions are kept.')) void act(async () => { await api.post(`${BASE}/unpublish`); await refreshAfter(); }, 'Built-in layout restored'); }}>Unpublish</button>}
+        {state.canPublish && state.published && <button type="button" className={SMALL} disabled={busy} onClick={() => { if (window.confirm('Remove the published layout from the live page? Your draft and versions are kept.')) void act(async () => { await api.post(at('/unpublish')); await refreshAfter(); }, 'Unpublished'); }}>Unpublish</button>}
         {state.canPublish && <button type="button" className={PRIMARY} disabled={busy} onClick={publish}>Publish</button>}
       </div>
     </div>
 
-    {state.activeTemplate !== 'MARKETPLACE' && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">The {state.activeTemplate} template is currently live. This builder controls the Marketplace template.</p>}
+    {home && state.activeTemplate !== 'MARKETPLACE' && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">The {state.activeTemplate} template is currently live. This builder controls the Marketplace template.</p>}
 
     {panel === 'schedule' && <section aria-label="Schedule" className="space-y-3 rounded-xl border bg-white p-4">
       <p className="text-sm">Publishes a copy of the draft as it is now. Later edits do not change the scheduled copy. Times are your local time.</p>
@@ -206,10 +218,10 @@ function Builder() {
         <Field label="Publish at" type="datetime-local" value={schedule.publishAt} onChange={(publishAt) => setSchedule({ ...schedule, publishAt })} />
         <Field label="Switch back at (optional)" type="datetime-local" value={schedule.revertAt} onChange={(revertAt) => setSchedule({ ...schedule, revertAt })} />
         <button type="button" className={PRIMARY} disabled={busy || !schedule.publishAt} onClick={() => void act(async () => {
-          await api.post(`${BASE}/schedule`, { revision: await save(), publishAt: fromLocal(schedule.publishAt), revertAt: schedule.revertAt ? fromLocal(schedule.revertAt) : null });
+          await api.post(at('/schedule'), { revision: await save(), publishAt: fromLocal(schedule.publishAt), revertAt: schedule.revertAt ? fromLocal(schedule.revertAt) : null });
           setPanel('none'); await load();
         }, 'Publication scheduled')}>Schedule publication</button>
-        {(state.schedule || state.revertAt) && <button type="button" className={SMALL} onClick={() => void act(async () => { await api.delete(`${BASE}/schedule`); await load(); }, 'Schedule cancelled')}>Cancel schedule</button>}
+        {(state.schedule || state.revertAt) && <button type="button" className={SMALL} onClick={() => void act(async () => { await api.delete(at('/schedule')); await load(); }, 'Schedule cancelled')}>Cancel schedule</button>}
       </div>
     </section>}
 
@@ -232,7 +244,7 @@ function Builder() {
     </section>}
 
     {panel === 'access' && state.adminAccess && <section aria-label="Admin access" className="space-y-2 rounded-xl border bg-white p-4">
-      <p className="text-sm">What accounts with the Admin role may do with the homepage. This applies to every Admin.</p>
+      <p className="text-sm">What accounts with the Admin role may do with website pages. This applies to every Admin.</p>
       {(['edit', 'publish'] as const).map((key) => <Check key={key} label={key === 'edit' ? 'Edit drafts and templates' : 'Publish, schedule, restore live and switch templates'} checked={state.adminAccess![key]}
         onChange={(on) => void act(async () => {
           const res = await api.put(`${BASE}/admin-access`, { ...state.adminAccess, [key]: on, ...(key === 'edit' && !on ? { publish: false } : {}) });
@@ -241,8 +253,8 @@ function Builder() {
     </section>}
 
     <div className="grid gap-4 xl:grid-cols-[260px_300px_minmax(0,1fr)]">
-      <nav aria-label="Homepage sections" className="space-y-2 rounded-xl border bg-white p-3">
-        <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'header' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('header')}>Header and navigation</button>
+      <nav aria-label={home ? 'Homepage sections' : 'Page sections'} className="space-y-2 rounded-xl border bg-white p-3">
+        {home ? <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'header' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('header')}>Header and navigation</button> : <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'page' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('page')}>Page settings</button>}
         <ol className="max-h-[560px] space-y-1 overflow-y-auto">
           {layout.sections.map((section, index) => <li key={section.id} draggable
             onDragStart={() => { dragged.current = section.id; }}
@@ -260,14 +272,14 @@ function Builder() {
             </div>
           </li>)}
         </ol>
-        <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'footer' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('footer')}>Footer</button>
+        {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'footer' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('footer')}>Footer</button>}
         <label className="block text-xs font-bold">Add section
           <select className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" value="" onChange={(e) => { if (e.target.value) addChosen(e.target.value); }}>
             <option value="">Choose…</option>
             <optgroup label="Custom sections">{Object.entries(CUSTOM_LABELS).map(([k, v]) => <option key={k} value={`type:${k}`}>{v}</option>)}</optgroup>
             <optgroup label="Starter templates">{STARTER_TEMPLATES.map((t, i) => <option key={t.name} value={`starter:${i}`}>{t.name}</option>)}</optgroup>
-            {templates.length > 0 && <optgroup label="Saved templates">{templates.map((t) => <option key={t.id} value={`saved:${t.id}`}>{t.name}</option>)}</optgroup>}
-            <optgroup label="Marketplace widgets">{Object.entries(BUILTIN_LABELS).map(([k, v]) => <option key={k} value={`type:${k}`}>{v}</option>)}</optgroup>
+            {templates.length > 0 && <optgroup label="Saved templates">{templates.filter((t) => home || !(t.section.type in BUILTIN_LABELS)).map((t) => <option key={t.id} value={`saved:${t.id}`}>{t.name}</option>)}</optgroup>}
+            {home && <optgroup label="Marketplace widgets">{Object.entries(BUILTIN_LABELS).map(([k, v]) => <option key={k} value={`type:${k}`}>{v}</option>)}</optgroup>}
           </select>
         </label>
         {templates.length > 0 && <details className="text-xs"><summary className="cursor-pointer font-bold">Saved templates</summary>
@@ -297,8 +309,11 @@ function Builder() {
             <button type="button" className={SMALL} aria-label={`Remove menu item ${i + 1}`} onClick={() => header({ navLinks: layout.header.navLinks.filter((_, x) => x !== i) })}>✕</button>
           </div>)}
           <button type="button" className={SMALL} disabled={layout.header.navLinks.length >= 14} onClick={() => header({ navLinks: [...layout.header.navLinks, { label: 'New item', url: '/' }] })}>Add menu item</button>
-        </div> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
-          ? <SectionInspector key={current.id} section={current} onChange={(next) => sections(layout.sections.map((s) => (s.id === next.id ? next : s)))} />
+        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={(patch) => change({ ...layout, page: { mode: 'around', background: '', hideHeader: false, hideFooter: false, ...layout.page, ...patch } })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
+          ? <div className="space-y-3">
+            {!home && layout.page?.mode !== 'replace' && <Select label="Position on the page" value={current.placement ?? 'after'} options={[['before', 'Above the page content'], ['after', 'Below the page content']]} onChange={(placement) => sections(layout.sections.map((s) => (s.id === current.id ? { ...s, placement: placement as 'before' | 'after' } : s)))} />}
+            <SectionInspector key={current.id} section={current} onChange={(next) => sections(layout.sections.map((s) => (s.id === next.id ? next : s)))} />
+          </div>
           : <p className="text-sm text-slate-500">Select a section to edit it.</p>}
       </section>
 
@@ -306,17 +321,24 @@ function Builder() {
         <div className="flex items-center gap-2">
           {(Object.keys(WIDTHS) as Device[]).map((d) => <button key={d} type="button" aria-pressed={device === d} className={`${SMALL} capitalize ${device === d ? 'border-[#b8860b] bg-[#fbf3d6]' : ''}`} onClick={() => setDevice(d)}>{d}</button>)}
           <span className="text-xs text-slate-500">Live preview of your edits</span>
+          {isTemplatePage(page) && <Field label="Preview address" value={address} onChange={setAddress} />}
         </div>
         {previewError && <p role="alert" className="rounded bg-red-50 p-2 text-xs text-red-700">{previewError}</p>}
         <div ref={box} className="overflow-hidden rounded-xl border bg-slate-200" style={{ height: frameHeight }}>
-          <iframe ref={frame} title="Homepage preview" src="/dashboard/admin/homepage-builder/preview" className="mx-auto block origin-top-left border-0 bg-white"
-            style={{ width: WIDTHS[device], height: frameHeight / scale, transform: `scale(${scale})`, marginLeft: Math.max(0, (boxWidth - WIDTHS[device] * scale) / 2) }} />
+          {!home && !(address.startsWith('/') && !address.includes('[')) ? <p className="p-4 text-sm text-slate-600">Enter a real address for this page, for example {page.replace(/\[[^\]]+\]/g, '1')}.</p>
+          : <iframe ref={frame} title={home ? 'Homepage preview' : 'Page preview'} src={home ? '/dashboard/admin/homepage-builder/preview' : `${address}?wb-preview=1`} className="mx-auto block origin-top-left border-0 bg-white"
+            style={{ width: WIDTHS[device], height: frameHeight / scale, transform: `scale(${scale})`, marginLeft: Math.max(0, (boxWidth - WIDTHS[device] * scale) / 2) }} />}
         </div>
       </section>
     </div>
   </div>;
 }
 
+function SelectedPage() {
+  const page = useSearchParams()?.get('page') || '/';
+  return <Builder key={page} page={page} />;
+}
+
 export default function HomepageBuilderPage() {
-  return <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}><DashboardLayout><Builder /></DashboardLayout></ProtectedRoute>;
+  return <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}><DashboardLayout><Suspense><SelectedPage /></Suspense></DashboardLayout></ProtectedRoute>;
 }

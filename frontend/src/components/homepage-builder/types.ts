@@ -21,7 +21,7 @@ export interface SectionStyle {
 }
 
 export interface Section {
-  id: string; type: string; name?: string; hidden: boolean;
+  id: string; type: string; name?: string; hidden: boolean; placement?: 'before' | 'after';
   hideOn: Record<Device, boolean>;
   columns: Record<Device, number>;
   startsAt: string; endsAt: string;
@@ -32,8 +32,9 @@ export interface Section {
 export interface Header { navLinks: Array<{ label: string; url: string }>; logoUrl: string; showSearch: boolean; navBackground: string; showWishlist: boolean; showNotifications: boolean; searchPosition: 'inline' | 'above' | 'below'; showCart: boolean; showAccount: boolean }
 export interface FooterLink { label: string; url: string }
 export interface Footer { tagline: string; contactEmail: string; contactPhone: string; contactAddress: string; socialLinks: FooterLink[]; links: FooterLink[] }
-export interface Layout { version: 1; header: Header; footer: Footer; sections: Section[] }
-export interface PublishedLayout { header: Header; footer?: Footer; sections: Section[]; data: Record<string, any[]> }
+export interface PageSettings { mode: 'around' | 'replace'; background: string; hideHeader: boolean; hideFooter: boolean }
+export interface Layout { version: 1; header: Header; footer: Footer; page?: PageSettings; sections: Section[] }
+export interface PublishedLayout { header: Header; footer?: Footer; page?: PageSettings; sections: Section[]; data: Record<string, any[]> }
 
 /** Existing marketplace widgets. Their content is managed where it always was. */
 export const BUILTIN_LABELS: Record<string, string> = {

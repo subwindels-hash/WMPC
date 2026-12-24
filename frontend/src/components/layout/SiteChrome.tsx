@@ -2,6 +2,7 @@
 import { categoryIcon } from '@/lib/categoryIcon';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import GlobalMenu from './GlobalMenu';
 import GlobalFooter from './GlobalFooter';
@@ -13,6 +14,7 @@ import { showAnnouncementBar, showMobileBottomNavigation, showSiteChrome } from 
 import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
 import { setPublishedChrome } from '@/components/homepage-builder/chromeStore';
+import { usePageLayout } from '@/components/homepage-builder/usePageLayout';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
@@ -22,6 +24,9 @@ import { initCurrencyRates } from '@/components/sourcing-home/preferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import styles from '@/components/marketplace/marketplace.module.css';
+
+// Loaded only for pages that have builder sections.
+const PageSections = dynamic(() => import('@/components/homepage-builder/PageSections'));
 
 /** One theme-aware chrome for discovery, purchasing and related public pages.
  * Auth and dashboard routes retain their existing role-protected app shells.
@@ -72,20 +77,30 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const announcements = showAnnouncementBar(pathname);
   const chrome = active && publicChrome;
 
+  // Website builder additions for this page. The wrapper is always present so
+  // the page is not remounted when they arrive.
+  const { layout, preview } = usePageLayout(pathname);
+  const settings = layout?.page;
+  const content = <div style={settings?.background ? { backgroundColor: settings.background } : { display: 'contents' }}>
+    {layout && <PageSections layout={layout} placement="before" preview={preview} />}
+    {settings?.mode === 'replace' ? null : children}
+    {layout && <PageSections layout={layout} placement="after" preview={preview} />}
+  </div>;
+
   return <MarketplaceContext.Provider value={{ active, chrome }}>
     <div ref={rootRef} className={active ? styles.marketplace : undefined} data-marketplace-theme={active ? 'B2B' : undefined}>
       {announcements && <AnnouncementBar />}
       {active && <AdminAnnouncementBar />}
       {publicChrome ? <>
-        {active ? <B2BChrome onMenuOpen={openMobileMenu} categories={categories} /> : <GlobalMenu />}
-        {children}
+        {settings?.hideHeader ? null : active ? <B2BChrome onMenuOpen={openMobileMenu} categories={categories} /> : <GlobalMenu />}
+        {content}
         <AnswersAccordion items={WMPC_ANSWERS} />
-        {active ? <MarketplaceFooter categories={categories} shortLabels={pathname === '/'} /> : <GlobalFooter categories={categories} shortLabels={pathname === '/'} />}
+        {settings?.hideFooter ? null : active ? <MarketplaceFooter categories={categories} shortLabels={pathname === '/'} /> : <GlobalFooter categories={categories} shortLabels={pathname === '/'} />}
       </> : mobileNavigation ? (
         // Chrome-free routes have no public footer, whose existing bottom
         // clearance otherwise keeps closing content above the fixed bar.
-        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 [@media(hover:hover)_and_(pointer:fine)]:pb-0">{children}</div>
-      ) : children}
+        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 [@media(hover:hover)_and_(pointer:fine)]:pb-0">{content}</div>
+      ) : content}
       {mobileNavigation && <MobileBottomNavigation />}
       {/* One shared drawer serves every shell alongside the global mobile bar. */}
       <CartDrawer />

@@ -8458,7 +8458,7 @@
       "title": "Dashboard — Admin — Homepage Builder",
       "pageTitle": "Dashboard — Admin — Homepage Builder",
       "description": "Dashboard — Admin — Homepage Builder workspace and resources on Windels Marketplace Community.",
-      "content": "Dashboard — Admin — Homepage Builder workspace and resources on Windels Marketplace Community. Loading Homepage Builder… · $ ` : 'The built-in layout is live'} `} `} The template is currently live. This builder controls the Marketplace template. Publishes a copy of the draft as it is now. Later edits do not change the scheduled copy. Times are your local time. Nothing has been published yet. Version · `} `} Load into draft onClick= >Restore live } · · {a.changes && : $ `).join(' · ')} } What accounts with the Admin role may do with the homepage. This applies to every Admin. /templates/$ `); setTemplates((all) => all.filter((x) => x.id !== t.id)); }, 'Template deleted'); }}>Delete Header and navigation Logo, menu and colour apply to every public page once published. Search and icons apply to the homepage header. A hidden icon is added to the site menu, so shoppers can still reach it. Menu items (leave empty for the standard menu) Select a section to edit it.",
+      "content": "Dashboard — Admin — Homepage Builder workspace and resources on Windels Marketplace Community. Loading Homepage Builder… All website pages } · $ ` : home ? 'The built-in layout is live' : 'Not published'} `} `} The template is currently live. This builder controls the Marketplace template. Publishes a copy of the draft as it is now. Later edits do not change the scheduled copy. Times are your local time. Nothing has been published yet. Version · `} `} Load into draft onClick= >Restore live } · · {a.changes && : $ `).join(' · ')} } What accounts with the Admin role may do with website pages. This applies to every Admin. /templates/$ `); setTemplates((all) => all.filter((x) => x.id !== t.id)); }, 'Template deleted'); }}>Delete Header and navigation Logo, menu and colour apply to every public page once published. Search and icons apply to the homepage header. A hidden icon is added to the site menu, so shoppers can still reach it. Menu items (leave empty for the standard menu) Select a section to edit it. Enter a real address for this page, for example .",
       "pageType": "admin",
       "group": "Workspace",
       "badge": null,
@@ -21533,6 +21533,25 @@
         "Site Directory (Workspace)"
       ],
       "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "All website pages",
+      "url": "/dashboard/admin/page-builder",
+      "destinationPath": "/dashboard/admin/page-builder",
+      "destinationTitle": "Dashboard — Admin — Page Builder",
+      "sourcePage": "/dashboard/admin/homepage-builder",
+      "sourcePages": [
+        "/dashboard/admin/homepage-builder"
+      ],
+      "linkType": "contextual",
       "navigationPath": null,
       "visibility": "ROLE_RESTRICTED",
       "allowedRoles": [

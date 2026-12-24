@@ -7,6 +7,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import api from '@/lib/api';
+import WebsitePages from '@/components/homepage-builder/WebsitePages';
 import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
 
@@ -143,7 +144,10 @@ export default function PageBuilderPage() {
   return (
     <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
       <DashboardLayout>
-        <PageBuilder />
+        <div className="space-y-8">
+          <WebsitePages />
+          <PageBuilder />
+        </div>
       </DashboardLayout>
     </ProtectedRoute>
   );
