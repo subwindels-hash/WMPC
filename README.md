@@ -55,8 +55,16 @@ npx tsx prisma/seed.ts
 
 # 4. Run it
 npm run dev                                           # → :5000
-cd ../frontend && npm install && npx next dev         # → :3000
+cd ../frontend && npm install && npm run preview      # → :3000 (production build, fast)
 ```
+
+> **Don't demo from `next dev`.** The dev server compiles each of the ~350
+> routes on first request (2–21 s per first hit, megabytes of unminified JS,
+> ~2 GB of live webpack state on a small box) — measured in
+> [`docs/ops/production-preview-mode.md`](docs/ops/production-preview-mode.md).
+> `npm run preview` builds once (`next build`, ~8 min cold) and serves the
+> standalone production output: first hits land in tens of milliseconds.
+> Use `npm run dev` only while actively editing frontend code.
 
 The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
