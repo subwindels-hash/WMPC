@@ -1,7 +1,8 @@
 /*
  * Live end-to-end check of the website builder on pages other than the
- * homepage. It publishes and then unpublishes /about and a new landing page,
- * so use a local or staging copy where /about has nothing published.
+ * homepage, and of the Slider & Carousel Manager. It publishes and then removes
+ * /about, a new landing page and a slider, so use a local or staging copy where
+ * /about has nothing published.
  *
  *   E2E_BASE_URL=http://127.0.0.1:3000 E2E_SUPER_ADMIN_EMAIL=... \
  *   E2E_SUPER_ADMIN_PASSWORD=... node scripts/website-builder-live-check.cjs
@@ -173,6 +174,82 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
   step('both pages unpublished');
   await served('/about', (t) => t.startsWith('About WMPC'), 'the built-in title did not come back');
   step('the built-in title is back');
+  // Slider & Carousel Manager: build a slider with a picture, assign it, publish.
+  await page.goto(BASE + '/dashboard/admin/page-builder');
+  await page.getByRole('link', { name: 'Slider & Carousel Manager' }).first().click();
+  await page.getByRole('heading', { name: 'Slider & Carousel Manager' }).waitFor();
+  await page.getByLabel('New slider or carousel').fill(tag + ' sale');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByLabel('Slider name').waitFor();
+  await page.getByLabel('Heading', { exact: true }).fill(tag + ' first slide');
+  await page.getByLabel('Button label').fill('Shop now');
+  await page.getByLabel('Destination').fill('/deals');
+  const picture = path.join(OUT, 'slide.png');
+  await page.screenshot({ path: picture, clip: { x: 0, y: 0, width: 900, height: 420 } });
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/homepage-builder/media') && r.ok()),
+    page.locator('input[type=file]').first().setInputFiles(picture),
+  ]);
+  await page.getByRole('button', { name: '+ Add slide' }).click();
+  await page.getByLabel('Heading', { exact: true }).fill(tag + ' second slide');
+  const preview = page.getByTestId('slider-preview');
+  await preview.getByRole('heading', { name: tag + ' second slide' }).waitFor();
+  // Drag the text in the preview and see the position control follow it.
+  const block = preview.locator('[data-slide] [data-block=text]:visible').nth(1);
+  const from = await block.boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 320, from.y - 40, { steps: 8 });
+  await page.mouse.up();
+  must(Number(await page.getByLabel(/^Text across/).inputValue()) > 10, 'dragging did not move the text');
+  step('created a slider, uploaded a picture, added a slide and dragged its text');
+  for (const name of ['Tablet', 'Phone', 'Desktop']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await preview.getByText(tag + ' first slide').first().waitFor({ state: 'attached' });
+    await page.waitForTimeout(1200);
+    const frame_width = await preview.evaluate((el) => el.clientWidth);
+    const drawn = (await preview.locator('[data-slider]').boundingBox()).width;
+    must(drawn <= frame_width + 1, `${name} preview is ${Math.round(drawn)}px in a ${frame_width}px frame`);
+    await page.screenshot({ path: path.join(OUT, `manager-${name}.png`) });
+  }
+  await page.getByRole('tab', { name: 'Pages' }).click();
+  await page.getByRole('button', { name: '+ Homepage' }).click();
+  await page.getByRole('button', { name: '+ Deals' }).click();
+  await publish();
+  step('previewed on three sizes and published to the homepage and deals');
+  const live = async (address, width) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await context.newPage();
+    p.on('pageerror', (e) => errors.push(`${address}: ${e.message}`));
+    await p.goto(BASE + address, { waitUntil: 'networkidle', timeout: 90000 }).catch(() => {});
+    await p.waitForTimeout(2000);
+    return p;
+  };
+  for (const [name, width] of [['desktop', 1440], ['mobile', 390]]) {
+    p = await live('/', width);
+    const region = p.getByRole('region', { name: tag + ' sale' });
+    await region.getByRole('heading', { name: tag + ' first slide' }).first().waitFor();
+    // Autoplay may already have moved on: start from the first slide. The pointer then pauses it.
+    await region.getByRole('button', { name: 'Show slide 1', exact: true }).click();
+    await p.waitForTimeout(800);
+    await region.getByRole('button', { name: 'Next slide' }).click();
+    await region.getByRole('button', { name: 'Show slide 2', exact: true }).and(p.locator('[aria-current=true]')).waitFor();
+    await region.getByRole('button', { name: 'Show slide 1', exact: true }).click();
+    await p.waitForTimeout(800);
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const size = await region.boundingBox();
+    await p.screenshot({ path: path.join(OUT, `slider-${name}.png`) });
+    step(`slider on the ${name} homepage, ${Math.round(size.width)}x${Math.round(size.height)}px, horizontal overflow ${over}px`);
+  }
+  must((await markup('/')).includes(tag + ' first slide'), 'slider missing from the homepage server HTML');
+  p = await live('/about', 1440);
+  must(!(await p.locator('[data-slider]').count()), 'slider appeared on an unassigned page');
+  must((await markup('/deals')).includes(tag + ' first slide'), 'slider missing from the server HTML');
+  step('assigned pages only, and present in the server HTML');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByText('Create a slider or choose one to edit.').waitFor();
+  must(!(await markup('/deals')).includes(tag + ' first slide'), 'deleted slider still served');
+  step('deleted the slider and it left the website');
   console.log('page errors:', errors.length ? errors : 'none');
   console.log('screenshots:', OUT);
   if (errors.length) process.exitCode = 1;

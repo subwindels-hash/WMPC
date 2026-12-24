@@ -11,11 +11,12 @@ One builder for the homepage and the other public pages, extending the
 | Homepage Builder service and routes | Take a `?page=` parameter. No new API routes. |
 | `SiteChrome` (frame around public pages) | Shows each page's published sections. No page was edited. |
 | `lib/pageRoutes.json` (generated route list) | The page inventory: 373 routes, about 220 outside signed-in workspaces. |
-| `/dashboard/admin/page-builder` | Now also lists every page. No new frontend routes. |
+| `/dashboard/admin/page-builder` | Also lists every page and hosts the slider manager. No new frontend routes. |
 | `/pages/[slug]` | Address of new landing pages. |
 | Visual builder (`/builder`), Theme Studio, `/pages` block pages | Unchanged. Site style can copy a Theme Studio colour. |
 
-In the dashboard sidebar, Homepage Builder and Page Builder sit together under **Website Management**.
+In the dashboard sidebar, Homepage Builder, Page Builder and Slider & Carousel Manager sit together under
+**Website Management**.
 
 Page content is written in React, not stored as data. The builder adds sections around a page;
 on text-only pages it can also copy the wording into sections and show those instead.
@@ -79,6 +80,38 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 - Menus are edited under "Header and navigation". The announcement bar keeps its existing manager
   at `/dashboard/admin/announcements`.
 
+## Sliders and carousels
+
+**Dashboard → Website Management → Slider & Carousel Manager**
+(`/dashboard/admin/page-builder?view=sliders`). The two older promotion managers are tabs on the
+same screen and work as before.
+
+A saved slider is a builder document (kind `SECTION`, slug `slider:<id>`), so drafts, publishing,
+schedules, version restore, audit and permissions are the builder's own. No migration, new route
+or new page.
+
+| Area | What can be set |
+| ---- | --------------- |
+| Slide content | Desktop and phone images, video (uploaded MP4 or WebM, up to 10 MB), small heading, heading, description, button label and link, campaign tracking (`utm_source`, `utm_medium`, `utm_campaign`) |
+| Slide design | Font, text colours and alignment, text width, position of text and button (drag or sliders, per screen size), solid or gradient overlay, image focus and fit, background and button colours |
+| Slide state | Draft or published, active or inactive, start and end, priority; order by drag or arrows |
+| Display | Autoplay, seconds, speed, slide or fade, arrows, dots, pause on hover, swipe, loop, height and slides side by side per screen size, hide per screen size, maximum width, gap, corners, spacing, text animation |
+| Pages | All public pages, homepage, `/products`, one product category, search results, vendor storefronts, deals, landing pages, any listed page or exact address; top or bottom |
+
+- A slider can also be placed inside a homepage or page layout with the "Saved slider or
+  carousel" section.
+- Editing a slider changes it everywhere it is used and never edits a page layout.
+- The preview shows the draft at desktop, tablet and phone widths. Publishing is what makes
+  changes public.
+- Drafts, inactive, not-yet-started and ended slides are filtered out by the server. A browser
+  that already has the page can show an ended slide for up to about a minute.
+- "All public pages" skips sign-in, registration, password and checkout screens unless they are
+  named. Sliders never appear in dashboards or vendor workspaces.
+- Permissions are checked by the server: Super Admin; Admins only when granted Homepage Builder
+  access (one grant covers pages and sliders); vendors and customers never.
+- Limits: 100 slides and 100 page assignments per slider.
+- Autoplay stops for visitors who ask for reduced motion, and has a pause button.
+
 ## Sessions
 
 | Session | Scope | State |
@@ -90,6 +123,7 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 | 5 | Per-page header overrides; editing one product, vendor or article | Not started |
 | 6 | Editing built-in text and images on content pages, by copying them into sections | Done |
 | 7 | Staging, ClamAV, real listings, Safari, Firefox and phones | Needs the owner |
+| 8 | Slider & Carousel Manager. Added under an active feature freeze; **owner sign-off pending** (no counted metric grew) | Done |
 
 ## Known limits
 
@@ -104,4 +138,5 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 - `frontend/tests/lib/pageSeo.test.ts`
 - `frontend/tests/components/site-style.test.tsx`
 - `frontend/tests/components/copy-content.test.tsx`
+- `frontend/tests/components/slider-manager.test.tsx`
 - `frontend/scripts/website-builder-live-check.cjs`

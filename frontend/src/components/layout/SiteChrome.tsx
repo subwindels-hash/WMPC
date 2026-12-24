@@ -15,7 +15,9 @@ import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
 import SiteStyle from '@/components/homepage-builder/SiteStyle';
 import { setPublishedChrome, useChrome } from '@/components/homepage-builder/chromeStore';
-import { usePageLayout, type InitialPageLayout } from '@/components/homepage-builder/usePageLayout';
+import { usePageLayout } from '@/components/homepage-builder/usePageLayout';
+import { HomeSlidersContext } from '@/components/sliders/HomeSliders';
+import { useSliders } from '@/components/sliders/useSliders';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
@@ -28,14 +30,16 @@ import styles from '@/components/marketplace/marketplace.module.css';
 
 // Loaded only for pages that have builder sections.
 const PageSections = dynamic(() => import('@/components/homepage-builder/PageSections'));
+const SliderView = dynamic(() => import('@/components/sliders/SliderView'));
 
 /** One theme-aware chrome for discovery, purchasing and related public pages.
  * Auth and dashboard routes retain their existing role-protected app shells.
  * A selected non-B2B theme continues to use the original global chrome.
  */
-export default function SiteChrome({ children, initialPageLayout = null }: { children: React.ReactNode; initialPageLayout?: InitialPageLayout | null }) {
+export default function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [active, setActive] = useState(false); // B2B chrome only when B2B is active (MARKETPLACE is default)
+  const [template, setTemplate] = useState('MARKETPLACE');
   const [categories, setCategories] = useState<HomeCategory[]>([]);
   const [, setPrefsTick] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -51,6 +55,7 @@ export default function SiteChrome({ children, initialPageLayout = null }: { chi
     cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage).then(res => {
       if (!cancelled) setPublishedChrome(res.data?.data?.chrome ?? null);
       if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'MARKETPLACE') === 'B2B');
+      if (!cancelled) setTemplate(preview?.toUpperCase() || res.data?.data?.template || 'MARKETPLACE');
     }).catch(() => { if (!cancelled) setActive(preview?.toUpperCase() === 'B2B'); });
     cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }))); }).catch(() => undefined);
     return () => { cancelled = true; };
@@ -83,15 +88,23 @@ export default function SiteChrome({ children, initialPageLayout = null }: { chi
 
   // Website builder additions for this page. The wrapper is always present so
   // the page is not remounted when they arrive.
-  const { layout, preview } = usePageLayout(pathname, initialPageLayout);
+  const { layout, preview } = usePageLayout(pathname);
   const settings = layout?.page;
   const replaced = settings?.mode === 'replace';
   // A replaced page has no <main> of its own left, so the builder supplies it.
   const Content = replaced ? 'main' : 'div';
+  // Sliders assigned in the Slider Manager. They sit around the page, never in its layout.
+  const sliders = useSliders(pathname);
+  const slot = (position: 'top' | 'bottom') => sliders.filter((s) => s.position === position)
+    .map((s, i) => <div key={s.key} data-slider-slot={position} className="px-3 sm:px-5 xl:px-8"><SliderView slider={s} eager={position === 'top' && i === 0} /></div>);
+  // The Marketplace homepage places its own top sliders under its search header.
+  const homeOwnsTop = pathname === '/' && template === 'MARKETPLACE';
   const content = <Content data-wmpc-content style={settings?.background ? { backgroundColor: settings.background } : { display: replaced ? 'block' : 'contents' }}>
+    {!homeOwnsTop && slot('top')}
     {layout && <PageSections layout={layout} placement="before" preview={preview} />}
-    {replaced ? null : children}
+    {replaced ? null : <HomeSlidersContext.Provider value={homeOwnsTop ? slot('top') : null}>{children}</HomeSlidersContext.Provider>}
     {layout && <PageSections layout={layout} placement="after" preview={preview} />}
+    {slot('bottom')}
   </Content>;
 
   return <MarketplaceContext.Provider value={{ active, chrome }}>

@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import MarketplaceHeader from '@/components/marketplace-home/MarketplaceHeader';
+import HomeSliders from '@/components/sliders/HomeSliders';
 import MarketplaceHero from '@/components/marketplace-home/MarketplaceHero';
 import { MobileCategoryScroller } from '@/components/marketplace-home/MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from '@/components/marketplace-home/TrustAndCategories';
@@ -86,6 +87,7 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
     <AnnouncementBar />
     {preview && <GlobalMenu />}
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance} overrides={layout.header} />
+    <HomeSliders />
     <MobileCategoryScroller categories={data.categories} />
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:px-8 xl:pb-10">
       {layout.sections.filter((section) => !section.hidden).map((section) => (

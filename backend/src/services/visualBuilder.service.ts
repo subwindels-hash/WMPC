@@ -182,7 +182,7 @@ async function loadDocument(id: number): Promise<BuilderDocument> {
 }
 
 const isHomepageDocument = (row: { kind: string; slug: string; vendor_id: number | null }) =>
-  row.vendor_id === null && ((row.kind === 'HOME' && row.slug === 'wmpc-homepage') || (row.kind === 'PAGE' && row.slug.startsWith('page:')));
+  row.vendor_id === null && ((row.kind === 'HOME' && row.slug === 'wmpc-homepage') || (row.kind === 'PAGE' && row.slug.startsWith('page:')) || (row.kind === 'SECTION' && row.slug.startsWith('slider:')));
 
 export interface CreateDocumentInput {
   kind: BuilderDocumentKindName;

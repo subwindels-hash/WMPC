@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import MarketplaceHeader from './MarketplaceHeader';
+import HomeSliders from '@/components/sliders/HomeSliders';
 import MarketplaceHero from './MarketplaceHero';
 import { MobileCategoryScroller } from './MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
@@ -43,6 +44,7 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
   return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
     <AnnouncementBar/>
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
+    <HomeSliders />
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
       {enabled('hero') ? <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={<OtherServices/>}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div> : (

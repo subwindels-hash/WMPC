@@ -7,7 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { successResponse } from '../utils/response.js';
 import * as builder from '../services/homepageBuilder.service.js';
 import { searchOptions } from '../services/homepageData.service.js';
-import { parsePage } from '../services/homepageLayout.schema.js';
+import { parseBuilderKey } from '../services/homepageLayout.schema.js';
 
 /**
  * `/admin/homepage-builder`, the website builder. `?page=` names the page and
@@ -26,10 +26,11 @@ const run = (fn: (req: Request) => Promise<unknown>) => async (req: Request, res
 const actor = (req: Request) => ({ userId: req.user!.userId, role: req.user!.roleName });
 const id = (req: Request) => z.coerce.number().int().positive().parse(req.params.id);
 const revision = z.number().int().min(0);
-const page = (req: Request) => parsePage(req.query.page);
+const page = (req: Request) => parseBuilderKey(req.query.page);
 
 router.get('/', canEdit, run(async (req) => {
   if (req.query.list === 'pages') return builder.listPages();
+  if (req.query.list === 'sliders') return builder.listSliders();
   const access = await builder.adminAccess();
   const isSuper = req.user!.roleName === 'SUPER_ADMIN';
   return { ...(await builder.getState(page(req))), isSuper, canPublish: isSuper || access.publish, adminAccess: isSuper ? access : null };
@@ -42,7 +43,8 @@ router.get('/options', canEdit, run((req) => {
 }));
 
 router.post('/publish', canPublish, run((req) => builder.publish(actor(req), revision.parse(req.body?.revision), z.string().max(120).optional().parse(req.body?.label), page(req))));
-router.post('/unpublish', canPublish, run((req) => builder.unpublish(actor(req), page(req))));
+// `remove` deletes a saved slider; pages are only ever unpublished.
+router.post('/unpublish', canPublish, run((req) => (req.body?.remove === true ? builder.removeSlider(actor(req), page(req)) : builder.unpublish(actor(req), page(req)))));
 router.post('/schedule', canPublish, run((req) => {
   const body = z.object({ publishAt: z.iso.datetime(), revertAt: z.iso.datetime().nullish(), revision }).parse(req.body);
   return builder.setSchedule(actor(req), { publishAt: new Date(body.publishAt), revertAt: body.revertAt ? new Date(body.revertAt) : null, revision: body.revision }, page(req));

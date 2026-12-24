@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { publicLayout } from '../services/homepageBuilder.service.js';
+import { publicLayout, publicSliders } from '../services/homepageBuilder.service.js';
 import { HOME_PAGE, parsePage } from '../services/homepageLayout.schema.js';
 import * as storefrontService from '../services/storefront.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
@@ -30,6 +30,17 @@ function queryDepartment(req: Request): string | undefined {
 
 export async function getActiveHomepage(req: Request, res: Response, next: NextFunction) {
   try {
+    // Sliders assigned to an address, asked for on every public page.
+    if (typeof req.query.sliders === 'string') {
+      const sliders = await publicSliders(req.query.sliders.slice(0, 300)).catch((error: Error) => {
+        console.error('[website-builder] sliders unavailable:', error.message);
+        return [];
+      });
+      // Not kept by shared caches, so an ended campaign stops promptly.
+      res.setHeader('Cache-Control', req.user ? 'private, no-store' : 'public, max-age=30');
+      successResponse(res, { sliders });
+      return;
+    }
     // `?page=/about` returns what the website builder has published for that page.
     const page = parsePage(req.query.page);
     if (page !== HOME_PAGE) {

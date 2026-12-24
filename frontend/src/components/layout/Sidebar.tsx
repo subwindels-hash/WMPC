@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { usePathname } from 'next/navigation';
@@ -46,6 +46,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
     { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
+    { label: 'Slider & Carousel Manager', href: '/dashboard/admin/page-builder?view=sliders', icon: '🖼️', group: 'Website Management' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Categories', href: '/dashboard/super-admin/categories', icon: '🗂️' },
     { label: 'AI Knowledge', href: '/dashboard/super-admin/ai-knowledge', icon: '🧠' },
@@ -102,6 +103,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
     { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
+    { label: 'Slider & Carousel Manager', href: '/dashboard/admin/page-builder?view=sliders', icon: '🖼️', group: 'Website Management' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Other services', href: '/dashboard/admin/ng-services', icon: '📲' },
     { label: 'Bulk SMS control', href: '/dashboard/admin/sms', icon: '💬' },
@@ -222,9 +224,15 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     else sections.push({ group: item.group, items: [item] });
   }
 
+  // The slider manager is a view of the page builder, told apart by its query.
+  const [query, setQuery] = useState('');
+  useEffect(() => { setQuery(window.location.search); }, [pathname]);
+
   const isActive = (href: string) => {
     if (href.includes('#')) return pathname === href.split('#')[0];
-    return pathname === href;
+    const [path, view] = href.split('?');
+    if (view) return pathname === path && query.startsWith('?view=');
+    return pathname === path && !(path === '/dashboard/admin/page-builder' && query.startsWith('?view='));
   };
 
   return (
@@ -234,7 +242,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           const links = items.map((item) => (
           <Link
             key={`${item.label}-${item.href}`}
-            onClick={onNavigate}
+            onClick={() => { setQuery(item.href.includes('?') ? `?${item.href.split('?')[1]}` : ''); onNavigate?.(); }}
             aria-current={isActive(item.href) ? 'page' : undefined}
             href={item.href}
             className={`

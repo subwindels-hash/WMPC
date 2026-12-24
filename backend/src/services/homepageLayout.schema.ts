@@ -17,7 +17,7 @@ export const BUILTIN_SECTIONS = [
 
 export const CUSTOM_SECTIONS = [
   'announcementBar', 'slides', 'banners', 'text', 'imageText', 'productList', 'vendorList',
-  'categoryList', 'liveStreams', 'eventList', 'benefits', 'footerLinks',
+  'categoryList', 'liveStreams', 'eventList', 'benefits', 'footerLinks', 'slider',
 ] as const;
 
 export const PRODUCT_SOURCES = [
@@ -71,6 +71,8 @@ export const settingsSchema = z.object({
   ids: z.array(z.number().int().positive()).max(24).optional(),
   limit: z.number().int().min(1).max(24).optional(),
   autoplaySeconds: z.number().int().min(0).max(30).optional(),
+  // A saved slider from the Slider & Carousel Manager, shown where this section sits.
+  sliderKey: z.string().regex(/^(slider:[a-z0-9-]{1,60})?$/).optional(),
   items: z.array(item).max(12).optional(),
   links: z.array(z.object({ label: plain(60).min(1), url: link })).max(30).optional(),
 });
@@ -206,4 +208,147 @@ export function parsePage(input: unknown): string {
     throw createError(400, 'INVALID_PAGE', 'That page cannot be edited with the website builder.');
   }
   return input;
+}
+
+// ---- Sliders and carousels ---------------------------------------------------
+// Each saved slider is its own builder document (`slider:<id>`), so publishing,
+// scheduling and restoring one never touches a page's layout.
+
+export const SLIDER_PREFIX = 'slider:';
+export const isSliderKey = (key: string) => /^slider:[a-z0-9-]{1,60}$/.test(key);
+
+/** What the admin API may name: a website page, or a saved slider. */
+export const parseBuilderKey = (input: unknown): string =>
+  typeof input === 'string' && isSliderKey(input) ? input : parsePage(input);
+
+const range = (min: number, max: number, fallback: number) => z.number().int().min(min).max(max).default(fallback);
+const byDevice = (min: number, max: number, desktop: number, tablet: number, mobile: number) =>
+  z.object({ desktop: range(min, max, desktop), tablet: range(min, max, tablet), mobile: range(min, max, mobile) }).prefault({});
+/** Where a block sits in a slide, as a percentage of the free space. */
+const point = z.object({ x: range(0, 100, 0), y: range(0, 100, 50) });
+const places = (x: number, y: number) => {
+  const at = point.prefault({ x, y });
+  return z.object({ desktop: at, tablet: at, mobile: at }).prefault({});
+};
+const video = z.string().trim().max(600).refine((v) => v === '' || isSafeImage(v), 'Upload a video, or use an https:// address');
+
+export const slideSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,60}$/),
+  status: z.enum(['draft', 'published']).default('published'),
+  active: z.boolean().default(true),
+  startsAt: when.default(''),
+  endsAt: when.default(''),
+  // Higher priority is shown first; equal priorities keep the editor's order.
+  priority: range(0, 100, 0),
+  eyebrow: plain(80).default(''),
+  heading: plain(160).default(''),
+  description: plain(500).default(''),
+  buttonLabel: plain(40).default(''),
+  url: link.default(''),
+  campaign: z.object({ source: plain(60).default(''), medium: plain(60).default(''), name: plain(80).default('') }).prefault({}),
+  imageUrl: image.default(''),
+  mobileImageUrl: image.default(''),
+  videoUrl: video.default(''),
+  alt: plain(200).default(''),
+  focus: z.object({ desktop: point.prefault({ x: 50, y: 50 }), tablet: point.prefault({ x: 50, y: 50 }), mobile: point.prefault({ x: 50, y: 50 }) }).prefault({}),
+  fit: z.enum(['cover', 'contain']).default('cover'),
+  background: hex.default(''),
+  overlay: z.object({ type: z.enum(['none', 'solid', 'gradient']).default('gradient'), color: hex.default('#000000'), opacity: range(0, 100, 55), angle: range(0, 360, 90) }).prefault({}),
+  font: z.enum(['', 'system', 'serif', 'mono']).default(''),
+  headingColor: hex.default('#ffffff'),
+  textColor: hex.default('#ffffff'),
+  align: z.enum(['left', 'center', 'right']).default('left'),
+  textWidth: byDevice(20, 100, 50, 65, 90),
+  textPosition: places(0, 50),
+  // Null keeps the button under the text; otherwise it is placed on its own.
+  buttonPosition: z.object({ desktop: point, tablet: point, mobile: point }).nullable().default(null),
+  buttonColor: hex.default('#8c6908'),
+  buttonTextColor: hex.default('#ffffff'),
+}).refine((s) => !s.startsAt || !s.endsAt || Date.parse(s.startsAt) < Date.parse(s.endsAt), { message: 'A slide must end after it starts', path: ['endsAt'] });
+
+/**
+ * Where a slider appears on its own: every public page (`*`), the homepage, one
+ * address such as `/stores/12` or `/products?category=fashion`, or every page of
+ * one kind such as `/products/[id]`.
+ */
+const placementPage = z.string().trim().max(160).refine((value) => {
+  if (value === '*' || value === HOME_PAGE) return true;
+  const [path = '', query, extra] = value.split('?');
+  if (extra !== undefined || (query !== undefined && !/^[A-Za-z0-9_-]+=[A-Za-z0-9_%.-]*(&[A-Za-z0-9_-]+=[A-Za-z0-9_%.-]*)*$/.test(query))) return false;
+  if (path === HOME_PAGE) return true;
+  return PATH.test(path) && !PRIVATE.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}, 'Choose a public page, such as /products');
+
+export const sliderSchema = z.object({
+  version: z.literal(1),
+  name: plain(80).min(1, 'Name the slider'),
+  slides: z.array(slideSchema).max(100),
+  placements: z.array(z.object({ page: placementPage, position: z.enum(['top', 'bottom']).default('top') })).max(100).default([]),
+  display: z.object({
+    autoplay: z.boolean().default(true),
+    seconds: range(2, 60, 6),
+    speed: range(0, 3000, 500),
+    transition: z.enum(['slide', 'fade']).default('slide'),
+    arrows: z.boolean().default(true),
+    dots: z.boolean().default(true),
+    pauseOnHover: z.boolean().default(true),
+    swipe: z.boolean().default(true),
+    loop: z.boolean().default(true),
+    height: byDevice(100, 900, 420, 340, 280),
+    perView: byDevice(1, 6, 1, 1, 1),
+    gap: range(0, 48, 12),
+    // 0 means as wide as the page.
+    maxWidth: range(0, 2400, 1540),
+    radius: range(0, 60, 12),
+    spacing: range(0, 80, 12),
+    animation: z.enum(['none', 'fade', 'rise', 'zoom']).default('rise'),
+    hideOn: z.object({ desktop: z.boolean().default(false), tablet: z.boolean().default(false), mobile: z.boolean().default(false) }).prefault({}),
+  }).prefault({}),
+}).superRefine((slider, ctx) => {
+  const seen = new Set<string>();
+  slider.slides.forEach((slide, index) => {
+    if (seen.has(slide.id)) ctx.addIssue({ code: 'custom', message: 'Two slides share an id', path: ['slides', index, 'id'] });
+    seen.add(slide.id);
+  });
+});
+
+export type Slide = z.infer<typeof slideSchema>;
+export type Slider = z.infer<typeof sliderSchema>;
+export interface PublicSlider { key: string; position: 'top' | 'bottom'; display: Slider['display']; slides: Array<Omit<Slide, 'status' | 'active' | 'priority' | 'campaign'>>; name: string }
+
+function tracked(url: string, campaign: Slide['campaign']) {
+  const params = Object.entries({ utm_source: campaign.source, utm_medium: campaign.medium, utm_campaign: campaign.name }).filter(([, v]) => v);
+  if (!url || !params.length || !/^(\/|https:)/i.test(url)) return url;
+  const [base = '', ...hash] = url.split('#');
+  const query = params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  return `${base}${base.includes('?') ? '&' : '?'}${query}${hash.length ? `#${hash.join('#')}` : ''}`;
+}
+
+/** The slides visitors may see now. Drafts, paused and out-of-date slides never leave the server. */
+export function publicSlider(key: string, slider: Slider, position: 'top' | 'bottom' = 'top', now = new Date()): PublicSlider | null {
+  const t = now.getTime();
+  const slides = slider.slides
+    .filter((s) => s.status === 'published' && s.active && (!s.startsAt || Date.parse(s.startsAt) <= t) && (!s.endsAt || Date.parse(s.endsAt) > t))
+    .sort((a, b) => b.priority - a.priority)
+    .map(({ status: _status, active: _active, priority: _priority, campaign, ...slide }) => ({ ...slide, url: tracked(slide.url, campaign) }));
+  return slides.length ? { key, name: slider.name, position, display: slider.display, slides } : null;
+}
+
+/** Sign-in and payment screens only show a slider that names them. */
+const QUIET = ['/login', '/register', '/checkout', '/forgot-password', '/reset-password'];
+
+export function placementFor(slider: Slider, address: string): Slider['placements'][number] | undefined {
+  const [path = '/', query = ''] = address.split('?');
+  if (PRIVATE.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return undefined;
+  const asked = new URLSearchParams(query);
+  const matches = (page: string) => {
+    if (page === '*') return !QUIET.some((quiet) => path === quiet || path.startsWith(`${quiet}/`));
+    const [route = '', wanted = ''] = page.split('?');
+    for (const [name, value] of new URLSearchParams(wanted)) if (asked.get(name) !== value) return false;
+    if (!route.includes('[')) return route === path;
+    const pattern = route.replace(/\/\[\[\.\.\.[A-Za-z]+\]\]/g, '(?:/.*)?').replace(/\[[^\]]+\]/g, '[^/]+');
+    return new RegExp(`^${pattern}$`).test(path);
+  };
+  // A rule that names the page wins over "every page".
+  return slider.placements.find((p) => p.page !== '*' && matches(p.page)) ?? slider.placements.find((p) => p.page === '*' && matches('*'));
 }

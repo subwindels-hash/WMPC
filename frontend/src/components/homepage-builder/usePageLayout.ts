@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { InitialContentContext } from '@/components/layout/InitialContent';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { websitePageFor } from '@/lib/websitePages';
 import type { PublishedLayout } from './types';
@@ -14,7 +15,8 @@ export interface InitialPageLayout { page: string; layout: PublishedLayout | nul
  * What the website builder has for the current address: the published layout,
  * or the unsaved draft when the editor is showing this page in its preview.
  */
-export function usePageLayout(pathname: string | null, initial: InitialPageLayout | null = null) {
+export function usePageLayout(pathname: string | null) {
+  const initial = useContext(InitialContentContext).pageLayout;
   const page = websitePageFor(pathname);
   const [loaded, setLoaded] = useState<InitialPageLayout | null>(initial);
   const [draft, setDraft] = useState<PublishedLayout | null>(null);

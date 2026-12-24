@@ -8,7 +8,7 @@ export interface SectionItem {
 export interface SectionSettings {
   eyebrow?: string; title?: string; subtitle?: string; body?: string; buttonLabel?: string; buttonUrl?: string;
   imageUrl?: string; alt?: string; imagePosition?: 'left' | 'right'; layout?: 'grid' | 'carousel';
-  source?: string; ids?: number[]; limit?: number; autoplaySeconds?: number;
+  source?: string; ids?: number[]; limit?: number; autoplaySeconds?: number; sliderKey?: string;
   items?: SectionItem[]; links?: Array<{ label: string; url: string }>;
 }
 
@@ -51,7 +51,7 @@ export const BUILTIN_LABELS: Record<string, string> = {
 };
 
 export const CUSTOM_LABELS: Record<string, string> = {
-  announcementBar: 'Announcement bar', slides: 'Hero slides', banners: 'Banner cards', text: 'Text block',
+  announcementBar: 'Announcement bar', slider: 'Saved slider or carousel', slides: 'Hero slides', banners: 'Banner cards', text: 'Text block',
   imageText: 'Image and text', productList: 'Products', vendorList: 'Vendors', categoryList: 'Categories',
   liveStreams: 'Live shopping', eventList: 'Events', benefits: 'Benefits', footerLinks: 'Footer links',
 };

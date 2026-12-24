@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import api from '@/lib/api';
+import type { SliderSummary } from '@/components/sliders/types';
 import { Check, ColorField, Field, ImageField, Picker, Select, SMALL } from './fields';
 import { BUILTIN_LABELS, PRODUCT_SOURCE_LABELS, sectionLabel, type Device, type Section, type SectionItem, type SectionSettings, type SectionStyle, type Footer } from './types';
 
@@ -74,6 +77,18 @@ export function FooterEditor({ footer, onChange }: { footer: Footer; onChange: (
   </div>;
 }
 
+function SliderSelect({ value, onChange }: { value: string; onChange: (key: string) => void }) {
+  const [sliders, setSliders] = useState<SliderSummary[]>([]);
+  useEffect(() => {
+    api.get('/admin/homepage-builder', { params: { list: 'sliders' } }).then((res) => setSliders(res.data.data)).catch(() => undefined);
+  }, []);
+  return <>
+    <Select label="Which slider" value={value} onChange={onChange}
+      options={[['', 'Choose a slider…'], ...sliders.map((s): [string, string] => [s.key, `${s.name}${s.published ? '' : ' (not published)'}`])]} />
+    <p className="text-xs text-slate-500">Create and edit sliders in the <Link href="/dashboard/admin/page-builder?view=sliders" className="underline">Slider &amp; Carousel Manager</Link>.</p>
+  </>;
+}
+
 export default function SectionInspector({ section, onChange }: { section: Section; onChange: (section: Section) => void }) {
   const set = (patch: Partial<SectionSettings>) => onChange({ ...section, settings: { ...section.settings, ...patch } });
   const style = (patch: Partial<SectionStyle>) => onChange({ ...section, style: { ...section.style, ...patch } });
@@ -95,6 +110,7 @@ export default function SectionInspector({ section, onChange }: { section: Secti
       <Field label={type === 'announcementBar' ? 'Message' : 'Heading'} value={settings.title} maxLength={160} onChange={(title) => set({ title })} />
       {type !== 'announcementBar' && <Field label="Subheading" value={settings.subtitle} maxLength={300} onChange={(subtitle) => set({ subtitle })} />}
       {['text', 'imageText', 'footerLinks'].includes(type) && <Field label="Description" multiline value={settings.body} maxLength={3000} onChange={(body) => set({ body })} />}
+      {type === 'slider' && <SliderSelect value={settings.sliderKey ?? ''} onChange={(sliderKey) => set({ sliderKey })} />}
       {type === 'imageText' && <>
         <ImageField label="Image" value={settings.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
         <Field label="Image description" value={settings.alt} maxLength={200} onChange={(alt) => set({ alt })} />

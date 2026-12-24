@@ -13,7 +13,8 @@ import { withTenantContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { activateHomepage, homepagePlatformContext } from './storefront.service.js';
 import { resolveSectionData } from './homepageData.service.js';
-import { canReplaceContent, CUSTOM_SECTIONS, defaultLayout, HOME_PAGE, layoutSchema, sectionSchema, type HomepageLayout } from './homepageLayout.schema.js';
+import {
+  isSliderKey, sliderSchema, placementFor, publicSlider, SLIDER_PREFIX, type Slider, type PublicSlider, canReplaceContent, CUSTOM_SECTIONS, defaultLayout, HOME_PAGE, layoutSchema, sectionSchema, type HomepageLayout } from './homepageLayout.schema.js';
 
 export const HOMEPAGE_DOCUMENT_SLUG = 'wmpc-homepage';
 export const PAGE_SLUG_PREFIX = 'page:';
@@ -30,10 +31,13 @@ interface State { schedule?: Schedule | null; revert?: Revert | null }
 const json = (value: unknown) => value as Prisma.InputJsonValue;
 const run = <T>(fn: (tx: Tx) => Promise<T>) => withTenantContext(homepagePlatformContext(), fn);
 
+/** A page layout, or a saved slider when `page` is a `slider:` key. */
+const schemaFor = (page: string) => (isSliderKey(page) ? sliderSchema : layoutSchema) as unknown as typeof layoutSchema;
+
 export function parseLayout(input: unknown, page: string = HOME_PAGE): HomepageLayout {
-  const parsed = layoutSchema.safeParse(input);
+  const parsed = schemaFor(page).safeParse(input);
   if (parsed.success) {
-    checkForPage(parsed.data, page);
+    if (!isSliderKey(page)) checkForPage(parsed.data, page);
     return parsed.data;
   }
   const issue = parsed.error.issues[0];
@@ -54,10 +58,16 @@ function checkForPage(layout: HomepageLayout, page: string) {
   }
 }
 
-const documentKey = (page: string) => (page === HOME_PAGE
-  ? { vendor_id: null, kind: 'HOME' as const, slug: HOMEPAGE_DOCUMENT_SLUG }
-  : { vendor_id: null, kind: 'PAGE' as const, slug: `${PAGE_SLUG_PREFIX}${page}` });
-const pageOf = (slug: string) => (slug === HOMEPAGE_DOCUMENT_SLUG ? HOME_PAGE : slug.slice(PAGE_SLUG_PREFIX.length));
+const documentKey = (page: string) => {
+  if (page === HOME_PAGE) return { vendor_id: null, kind: 'HOME' as const, slug: HOMEPAGE_DOCUMENT_SLUG };
+  if (isSliderKey(page)) return { vendor_id: null, kind: 'SECTION' as const, slug: page };
+  return { vendor_id: null, kind: 'PAGE' as const, slug: `${PAGE_SLUG_PREFIX}${page}` };
+};
+const pageOf = (slug: string) => {
+  if (slug === HOMEPAGE_DOCUMENT_SLUG) return HOME_PAGE;
+  return isSliderKey(slug) ? slug : slug.slice(PAGE_SLUG_PREFIX.length);
+};
+const EVERY_SLIDER = { kind: 'SECTION' as const, slug: { startsWith: SLIDER_PREFIX } };
 const emptyLayout = () => layoutSchema.parse({ version: 1, sections: [], page: {} });
 
 const marketplaceRow = (tx: Tx) =>
@@ -66,12 +76,15 @@ const marketplaceRow = (tx: Tx) =>
 async function document(tx: Tx, page: string, actor?: HomepageActor) {
   const where = documentKey(page);
   const existing = await tx.builderDocument.findFirst({ where });
+  if (existing?.status === 'ARCHIVED') throw createError(404, 'SLIDER_NOT_FOUND', 'That slider was deleted');
   if (existing) return existing;
   // The (vendor, kind, slug) index does not cover NULL vendors, so serialise creation.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc:homepage-builder'))`;
   const raced = await tx.builderDocument.findFirst({ where });
   if (raced) return raced;
-  const draft = page === HOME_PAGE ? defaultLayout((await marketplaceRow(tx))?.config) : emptyLayout();
+  let draft: unknown = emptyLayout();
+  if (page === HOME_PAGE) draft = defaultLayout((await marketplaceRow(tx))?.config);
+  if (isSliderKey(page)) draft = sliderSchema.parse({ version: 1, name: 'New slider', slides: [] });
   return tx.builderDocument.create({
     data: { ...where, tenant_id: null, title: page === HOME_PAGE ? 'Marketplace homepage' : page, draft_tree: json(draft), created_by: actor?.userId ?? null },
   });
@@ -88,28 +101,31 @@ function audit(tx: Tx, userId: number, role: string | null, action: string, enti
 
 /** What changed between two layouts, for the audit trail. */
 export function describeChanges(before: HomepageLayout | null, after: HomepageLayout) {
-  const old = new Map((before?.sections ?? []).map((s) => [s.id, s]));
-  const next = new Map(after.sections.map((s) => [s.id, s]));
-  const label = (s: HomepageLayout['sections'][number]) => `${s.type}:${s.id}`;
+  // A slider's parts are its slides; a page's are its sections.
+  const parts = (l: unknown) => ((l as HomepageLayout | null)?.sections ?? (l as Slider | null)?.slides ?? []) as Array<{ id: string; type?: string }>;
+  const old = new Map(parts(before).map((s) => [s.id, s]));
+  const next = new Map(parts(after).map((s) => [s.id, s]));
+  const label = (s: { id: string; type?: string }) => `${s.type ?? 'slide'}:${s.id}`;
   return {
-    added: after.sections.filter((s) => !old.has(s.id)).map(label),
-    removed: (before?.sections ?? []).filter((s) => !next.has(s.id)).map(label),
-    changed: after.sections.filter((s) => old.has(s.id) && JSON.stringify(old.get(s.id)) !== JSON.stringify(s)).map(label),
+    added: parts(after).filter((s) => !old.has(s.id)).map(label),
+    removed: parts(before).filter((s) => !next.has(s.id)).map(label),
+    changed: parts(after).filter((s) => old.has(s.id) && JSON.stringify(old.get(s.id)) !== JSON.stringify(s)).map(label),
     reordered: JSON.stringify([...old.keys()].filter((id) => next.has(id))) !== JSON.stringify([...next.keys()].filter((id) => old.has(id))),
     footerChanged: !!before && JSON.stringify(before.footer) !== JSON.stringify(after.footer),
     headerChanged: !!before && JSON.stringify(before.header) !== JSON.stringify(after.header),
   };
 }
 
-const read = (tree: unknown) => { const p = layoutSchema.safeParse(tree); return p.success ? p.data : null; };
+const read = (tree: unknown, page: string = HOME_PAGE) => { const p = schemaFor(page).safeParse(tree); return p.success ? p.data : null; };
 
 export async function getState(page: string = HOME_PAGE) {
   return run(async (tx) => {
     const doc = page === HOME_PAGE ? await document(tx, page) : await find(tx, page);
     const state = (doc?.settings ?? {}) as State;
     const active = await tx.homepage.findFirst({ where: { is_active: true, is_archived: false }, select: { template: true, name: true } });
-    const published = doc?.status === 'PUBLISHED' ? read(doc.published_tree) : null;
-    const draft = (doc && read(doc.draft_tree)) ?? (page === HOME_PAGE ? defaultLayout(null) : emptyLayout());
+    if (isSliderKey(page) && (!doc || doc.status === 'ARCHIVED')) throw createError(404, 'SLIDER_NOT_FOUND', 'That slider does not exist');
+    const published = doc?.status === 'PUBLISHED' ? read(doc.published_tree, page) : null;
+    const draft = (doc && read(doc.draft_tree, page)) ?? (page === HOME_PAGE ? defaultLayout(null) : emptyLayout());
     return {
       page, canReplace: page !== HOME_PAGE && canReplaceContent(page),
       draft, revision: doc?.draft_revision ?? 0, updatedAt: doc?.updated_at ?? null,
@@ -139,23 +155,57 @@ export async function listPages() {
   });
 }
 
+/** The saved sliders, newest work first. */
+export async function listSliders() {
+  return run(async (tx) => {
+    const rows = await tx.builderDocument.findMany({
+      where: { vendor_id: null, ...EVERY_SLIDER, status: { not: 'ARCHIVED' } },
+      orderBy: { updated_at: 'desc' },
+      take: 1000,
+    });
+    return rows.map((row) => {
+      const draft = read(row.draft_tree, row.slug) as unknown as Slider | null;
+      const published = row.status === 'PUBLISHED';
+      return {
+        key: row.slug, name: draft?.name ?? row.title, slides: draft?.slides.length ?? 0, placements: draft?.placements ?? [],
+        published, hasUnpublishedChanges: !published || JSON.stringify(read(row.published_tree, row.slug)) !== JSON.stringify(draft),
+        scheduled: !!(row.settings as State | null)?.schedule, updatedAt: row.updated_at,
+      };
+    });
+  });
+}
+
+/** Deleting keeps the history for the audit trail but takes the slider off the site. */
+export async function removeSlider(actor: HomepageActor, key: string) {
+  if (!isSliderKey(key)) throw createError(400, 'INVALID_SLIDER', 'Only sliders can be deleted');
+  await run(async (tx) => {
+    await lock(tx);
+    const doc = await document(tx, key, actor);
+    await tx.builderDocument.update({ where: { id: doc.id }, data: { status: 'ARCHIVED', settings: json({}) } });
+    await audit(tx, actor.userId, actor.role, 'homepage_slider_deleted', doc.id, { page: key });
+  });
+  clearPublicLayoutCache();
+  return { deleted: true };
+}
+
 export async function saveDraft(actor: HomepageActor, input: unknown, revision: number, page: string = HOME_PAGE) {
   const layout = parseLayout(input, page);
   return run(async (tx) => {
     const doc = await document(tx, page, actor);
     const saved = await tx.builderDocument.updateMany({
       where: { id: doc.id, draft_revision: revision },
-      data: { draft_tree: json(layout), draft_revision: { increment: 1 } },
+      data: { draft_tree: json(layout), draft_revision: { increment: 1 }, ...(isSliderKey(page) ? { title: (layout as unknown as Slider).name } : {}) },
     });
     if (!saved.count) throw createError(409, 'DRAFT_CHANGED', 'Someone else saved this page. Reload before saving again.');
-    await audit(tx, actor.userId, actor.role, 'homepage_draft_saved', doc.id, { page, ...describeChanges(read(doc.draft_tree), layout) });
+    await audit(tx, actor.userId, actor.role, 'homepage_draft_saved', doc.id, { page, ...describeChanges(read(doc.draft_tree, page), layout) });
     return { revision: revision + 1, layout };
   });
 }
 
 export async function preview(input: unknown, page: string = HOME_PAGE) {
   const layout = parseLayout(input, page);
-  return { layout, data: await resolveSectionData(layout) };
+  if (isSliderKey(page)) return { layout, data: {} };
+  return { layout, data: await sectionData(layout) };
 }
 
 /** Records a version and makes `layout` live. Call inside the lock. */
@@ -186,7 +236,7 @@ export async function publish(actor: HomepageActor, revision: number, label?: st
     // A manual publish overrides a pending "switch back" from an earlier schedule.
     const state = (doc.settings ?? {}) as State;
     await tx.builderDocument.update({ where: { id: doc.id }, data: { settings: json({ ...state, revert: null }) } });
-    await audit(tx, actor.userId, actor.role, 'homepage_published', doc.id, { page, version: version.version, ...describeChanges(read(doc.published_tree), layout) });
+    await audit(tx, actor.userId, actor.role, 'homepage_published', doc.id, { page, version: version.version, ...describeChanges(read(doc.published_tree, page), layout) });
     return { version: version.version };
   });
   clearPublicLayoutCache();
@@ -273,7 +323,7 @@ export async function cancelSchedule(actor: HomepageActor, page: string = HOME_P
 export async function runHomepageSchedule(now = new Date()) {
   const due = (value?: string | null) => !!value && Date.parse(value) <= now.getTime();
   const rows = await run((tx) => tx.builderDocument.findMany({
-    where: { vendor_id: null, OR: [{ kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG }, { kind: 'PAGE', slug: { startsWith: PAGE_SLUG_PREFIX } }] },
+    where: { vendor_id: null, OR: [{ kind: 'HOME', slug: HOMEPAGE_DOCUMENT_SLUG }, { kind: 'PAGE', slug: { startsWith: PAGE_SLUG_PREFIX } }, EVERY_SLIDER] },
     select: { slug: true, settings: true },
   }));
   const total = { published: false, reverted: false };
@@ -333,7 +383,46 @@ const PUBLIC_TTL_MS = 30_000;
 const publicCache = new Map<string, { at: number; value: PublicLayout | null }>();
 export interface PublicLayout { header: HomepageLayout['header']; footer: HomepageLayout['footer']; theme?: HomepageLayout['theme']; page?: HomepageLayout['page']; sections: HomepageLayout['sections']; data: Record<string, unknown[]> }
 
-export function clearPublicLayoutCache() { publicCache.clear(); }
+let sliderCache: { at: number; value: Array<{ key: string; slider: Slider }> } | null = null;
+
+export function clearPublicLayoutCache() { publicCache.clear(); sliderCache = null; }
+
+async function publishedSliders() {
+  if (sliderCache && Date.now() - sliderCache.at < PUBLIC_TTL_MS) return sliderCache.value;
+  const rows = await run((tx) => tx.builderDocument.findMany({
+    where: { vendor_id: null, ...EVERY_SLIDER, status: 'PUBLISHED' }, select: { slug: true, published_tree: true }, orderBy: { id: 'asc' }, take: 1000,
+  }));
+  const value = rows.flatMap((row) => {
+    const slider = read(row.published_tree, row.slug) as unknown as Slider | null;
+    return slider ? [{ key: row.slug, slider }] : [];
+  });
+  sliderCache = { at: Date.now(), value };
+  return value;
+}
+
+/** Sliders assigned to an address. */
+export async function publicSliders(address: string, now = new Date()): Promise<PublicSlider[]> {
+  return (await publishedSliders()).flatMap(({ key, slider }) => {
+    const place = placementFor(slider, address);
+    const shown = place && publicSlider(key, slider, place.position, now);
+    return shown ? [shown] : [];
+  });
+}
+
+/** Marketplace records for data sections, plus the saved sliders sections point at. */
+async function sectionData(layout: HomepageLayout): Promise<Record<string, unknown[]>> {
+  const data: Record<string, unknown[]> = await resolveSectionData(layout);
+  const placed = layout.sections.filter((s) => s.type === 'slider' && s.settings.sliderKey);
+  if (placed.length) {
+    const sliders = await publishedSliders();
+    for (const section of placed) {
+      const found = sliders.find((s) => s.key === section.settings.sliderKey);
+      const shown = found && publicSlider(found.key, found.slider);
+      data[section.id] = shown ? [shown] : [];
+    }
+  }
+  return data;
+}
 
 /** Sections visitors may see now: hidden and out-of-window ones never leave the server. */
 export function visibleSections(layout: HomepageLayout, now = new Date()) {
@@ -351,7 +440,7 @@ export async function publicLayout(page: string = HOME_PAGE): Promise<PublicLayo
   let value: PublicLayout | null = null;
   if (layout) {
     const sections = visibleSections(layout);
-    value = { header: layout.header, footer: layout.footer, theme: layout.theme, page: layout.page, sections, data: await resolveSectionData({ ...layout, sections }) };
+    value = { header: layout.header, footer: layout.footer, theme: layout.theme, page: layout.page, sections, data: await sectionData({ ...layout, sections }) };
   }
   // Only pages with a layout are kept, so made-up addresses cannot fill the cache.
   if (value || page === HOME_PAGE) publicCache.set(page, { at: Date.now(), value });

@@ -35,12 +35,12 @@ describe('published pages in the server HTML', () => {
 });
 
 describe('Website Management menu group', () => {
-  it.each(['SUPER_ADMIN', 'ADMIN'])('holds both builders for %s', (name) => {
+  it.each(['SUPER_ADMIN', 'ADMIN'])('holds the builders and the slider manager for %s', (name) => {
     role = name;
     render(<Sidebar />);
     const group = screen.getByRole('group', { name: 'Website Management' });
     expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href')))
-      .toEqual(['/dashboard/admin/homepage-builder', '/dashboard/admin/page-builder']);
+      .toEqual(['/dashboard/admin/homepage-builder', '/dashboard/admin/page-builder', '/dashboard/admin/page-builder?view=sliders']);
   });
 
   it('is not offered to vendors', () => {

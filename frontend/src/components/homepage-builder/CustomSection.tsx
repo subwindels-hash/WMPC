@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { formatPrice } from '@/lib/constants';
+import SliderView from '@/components/sliders/SliderView';
 import type { Section, SectionItem } from './types';
 
 const BUTTON = 'wmpc-button inline-flex rounded-lg bg-[#b8860b] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#8c6908]';
@@ -149,6 +150,10 @@ export default function CustomSection({ section, rows = [], preview = false, mai
   }
 
   switch (section.type) {
+    case 'slider':
+      // The saved slider arrives as this section's data; nothing shows until it is published.
+      if (rows[0]) return <><Heading section={section} main={main} /><SliderView slider={rows[0]} /></>;
+      return preview ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm opacity-75">Choose a published slider with live slides. Visitors will not see this section until then.</p> : null;
     case 'slides':
       return <><Heading section={section} main={main} /><Slides section={section} /></>;
     case 'announcementBar':

@@ -119,7 +119,7 @@ export function middleware(request: NextRequest) {
   // Lets the root layout include the website builder's published sections in
   // the server HTML. Set here, so a visitor cannot choose it.
   const forwarded = new Headers(request.headers);
-  forwarded.set('x-wmpc-path', pathname);
+  forwarded.set('x-wmpc-path', `${pathname}${request.nextUrl.search}`);
   const response = NextResponse.next({ request: { headers: forwarded } });
 
   // --- Indexing controls ---------------------------------------------------

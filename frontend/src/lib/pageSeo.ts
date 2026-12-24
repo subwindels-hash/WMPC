@@ -4,6 +4,7 @@
  */
 import type { Metadata } from 'next';
 import { serverApiBase } from './serverApi';
+import type { PublicSlider } from '@/components/sliders/types';
 import type { PublishedLayout } from '@/components/homepage-builder/types';
 
 interface PageSeo { title?: string; description?: string; image?: string; noindex?: boolean }
@@ -20,6 +21,19 @@ export async function publishedLayout(page: string): Promise<PublishedLayout | n
     return (await res.json())?.data?.layout ?? null;
   } catch {
     return null;
+  }
+}
+
+/** Saved sliders assigned to an address. Not cached here: an ended campaign should stop. */
+export async function publishedSliders(address: string): Promise<PublicSlider[]> {
+  try {
+    const res = await fetch(`${serverApiBase()}/storefront/homepage?sliders=${encodeURIComponent(address)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(1500),
+    });
+    return res.ok ? (await res.json())?.data?.sliders ?? [] : [];
+  } catch {
+    return [];
   }
 }
 

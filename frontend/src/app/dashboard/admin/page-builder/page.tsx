@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import SliderManager from '@/components/sliders/SliderManager';
+import PromotionalCarouselManager from '@/components/admin/PromotionalCarouselManager';
+import PromoCarouselManager from '@/components/storefront/PromoCarouselManager';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -140,13 +145,30 @@ function PageBuilder() {
   );
 }
 
+const SLIDER_VIEWS: Array<[string, string]> = [['sliders', 'Sliders'], ['promotions', 'Promotions in motion'], ['shopping', 'Shopping promotions']];
+
+/** `?view=` selects the Slider & Carousel Manager; without it this is the page builder. */
+function Views() {
+  const view = useSearchParams()?.get('view');
+  if (!SLIDER_VIEWS.some(([id]) => id === view)) return <><WebsitePages /><PageBuilder /></>;
+  return <div className="space-y-4">
+    <h1 className="text-2xl font-bold text-gray-900">Slider &amp; Carousel Manager</h1>
+    <nav aria-label="Slider tools" className="flex flex-wrap gap-2">
+      {SLIDER_VIEWS.map(([id, label]) => <Link key={id} href={`/dashboard/admin/page-builder?view=${id}`} aria-current={view === id ? 'page' : undefined}
+        className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${view === id ? 'border-[#b8860b] bg-amber-50' : 'border-slate-200 bg-white text-slate-600'}`}>{label}</Link>)}
+    </nav>
+    {view === 'sliders' && <SliderManager />}
+    {view === 'promotions' && <PromotionalCarouselManager />}
+    {view === 'shopping' && <PromoCarouselManager />}
+  </div>;
+}
+
 export default function PageBuilderPage() {
   return (
     <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
       <DashboardLayout>
         <div className="space-y-8">
-          <WebsitePages />
-          <PageBuilder />
+          <Suspense><Views /></Suspense>
         </div>
       </DashboardLayout>
     </ProtectedRoute>

@@ -28,7 +28,7 @@ describeDb('homepage builder on a real database', () => {
       tokens[roleName] = signAccessToken({ userId: user.id, email: user.email, roleId: role.id, roleName, tokenVersion: 0 });
     }
     await prisma.permission.deleteMany({ where: { resource: 'homepage' } });
-    await prisma.builderDocument.deleteMany({ where: { vendor_id: null, OR: [{ kind: 'HOME', slug: 'wmpc-homepage' }, { slug: { startsWith: 'page:' } }] } });
+    await prisma.builderDocument.deleteMany({ where: { vendor_id: null, OR: [{ kind: 'HOME', slug: 'wmpc-homepage' }, { slug: { startsWith: 'page:' } }, { slug: { startsWith: 'slider:' } }] } });
     await prisma.builderComponent.deleteMany({ where: { category: 'homepage-section' } });
     if (!(await prisma.homepage.findFirst({ where: { template: 'MARKETPLACE' } }))) {
       await prisma.homepage.create({ data: { name: `Marketplace ${tag}`, template: 'MARKETPLACE', is_default: true } });
@@ -223,6 +223,104 @@ describeDb('homepage builder on a real database', () => {
     // The store page is addressed by the seller's user id, not the profile id.
     expect(data.vendors![0]!.url).toBe(`/stores/${seller.id}`);
   }, 120_000);
+
+  it('manages reusable sliders: assignment, scheduling, restore and permissions', async () => {
+    const slide = (id: string, extra: object = {}) => ({ id, heading: `${id} ${tag}`, imageUrl: '/a.jpg', mobileImageUrl: '/a-phone.jpg', url: '/deals', ...extra });
+    const key = 'slider:promo';
+    const at = (path: string) => `${base}${path}?page=${key}`;
+    const save = (revision: number, layout: object, who = 'SUPER_ADMIN', page = key) => api(who, 'PUT', `${base}/draft?page=${page}`, { revision, layout: { version: 1, name: 'Promo', ...layout } });
+    const shown = async (address: string) => { clearCache(); return (await api(null, 'GET', `/storefront/homepage?sliders=${encodeURIComponent(address)}`)).data.sliders as Array<{ key: string; position: string; slides: Array<{ id: string; url: string; mobileImageUrl: string }> }>; };
+    const pageBefore = await prisma.builderDocument.findMany({ where: { OR: [{ slug: 'wmpc-homepage' }, { slug: { startsWith: 'page:' } }] }, orderBy: { id: 'asc' } });
+
+    await prisma.permission.deleteMany({ where: { resource: 'homepage' } });
+    for (const who of ['VENDOR', 'CUSTOMER', 'ADMIN']) {
+      expect((await api(who, 'GET', `${base}?list=sliders`)).status).toBe(403);
+      expect((await save(0, { slides: [] }, who)).status).toBe(403);
+    }
+    for (const bad of [
+      { slides: [slide('x', { url: 'javascript:alert(1)' })] },
+      { slides: [slide('x', { headingColor: 'red;}' })] },
+      { slides: [slide('x'), slide('x')] },
+      { slides: [], placements: [{ page: '/dashboard/admin' }] },
+      { slides: [], name: '' },
+    ]) expect((await save(0, bad)).code).toBe('INVALID_LAYOUT');
+
+    const slides = [
+      slide('first', { campaign: { source: 'site', name: 'xmas sale' } }),
+      slide('urgent', { priority: 5 }),
+      slide('later', { startsAt: '2099-01-01T00:00:00.000Z' }),
+      slide('over', { endsAt: '2001-01-01T00:00:00.000Z' }),
+      slide('wip', { status: 'draft' }),
+      slide('paused', { active: false }),
+    ];
+    expect((await save(0, { slides, placements: [{ page: '/about' }, { page: '/products?category=fashion', position: 'bottom' }, { page: '/stores/[vendorId]' }] })).status).toBe(200);
+    expect(await shown('/about')).toEqual([]);
+    expect((await api('SUPER_ADMIN', 'POST', at('/publish'), { revision: 1 })).status).toBe(200);
+
+    // Only live slides, highest priority first, with tracking added to the link.
+    const [about] = await shown('/about');
+    expect(about!.slides.map((s) => s.id)).toEqual(['urgent', 'first']);
+    expect(about!.slides[1]!.url).toBe('/deals?utm_source=site&utm_campaign=xmas%20sale');
+    expect(about!.slides[0]!.mobileImageUrl).toBe('/a-phone.jpg');
+    expect(JSON.stringify(about)).not.toContain(`wip ${tag}`);
+    // Assignment by exact page, category and page type.
+    expect(await shown('/contact')).toEqual([]);
+    expect(await shown('/products')).toEqual([]);
+    expect((await shown('/products?category=fashion'))[0]!.position).toBe('bottom');
+    expect(await shown('/stores/12')).toHaveLength(1);
+    // The slider is not readable as a page, or through the general document routes.
+    expect((await api(null, 'GET', `/storefront/homepage?page=${key}`)).status).toBe(400);
+    const doc = await prisma.builderDocument.findFirstOrThrow({ where: { slug: key } });
+    expect((await api('SUPER_ADMIN', 'GET', `/builder/documents/${doc.id}`)).status).toBe(404);
+
+    // A second slider on every page, alongside the first.
+    expect((await save(0, { name: 'Everywhere', slides: [slide('global')], placements: [{ page: '*' }] }, 'SUPER_ADMIN', 'slider:global')).status).toBe(200);
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/publish?page=slider:global`, { revision: 1 })).status).toBe(200);
+    expect((await shown('/about')).map((s) => s.key)).toEqual([key, 'slider:global']);
+    expect((await shown('/')).map((s) => s.key)).toEqual(['slider:global']);
+    expect(await shown('/checkout')).toEqual([]);
+    expect(await shown('/dashboard/admin')).toEqual([]);
+
+    // The same saved slider placed inside a page layout.
+    const placed = { version: 1, sections: [{ id: 's1', type: 'slider', settings: { sliderKey: key } }], page: {} };
+    const contact = await api('SUPER_ADMIN', 'POST', `${base}/preview?page=/contact`, { layout: placed });
+    expect(contact.data.data.s1[0].slides).toHaveLength(2);
+
+    // Grants apply to sliders as they do to pages.
+    expect((await api('SUPER_ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: false })).status).toBe(200);
+    expect((await save(1, { slides: [slide('second')], placements: [{ page: '/about' }] }, 'ADMIN')).status).toBe(200);
+    expect((await api('ADMIN', 'POST', at('/publish'), { revision: 2 })).status).toBe(403);
+    expect((await api('ADMIN', 'POST', at('/unpublish'), { remove: true })).status).toBe(403);
+    expect((await shown('/about'))[0]!.slides).toHaveLength(2);
+
+    // Publish, restore the first version, then a scheduled change that ends.
+    expect((await api('SUPER_ADMIN', 'POST', at('/publish'), { revision: 2 })).status).toBe(200);
+    expect((await shown('/about'))[0]!.slides.map((s) => s.id)).toEqual(['second']);
+    const versions = (await api('SUPER_ADMIN', 'GET', at('/versions'))).data;
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/versions/${versions[1].id}/restore?page=${key}`, { publish: true })).status).toBe(200);
+    expect((await shown('/about'))[0]!.slides.map((s) => s.id)).toEqual(['urgent', 'first']);
+    const revision = (await api('SUPER_ADMIN', 'GET', at(''))).data.revision;
+    expect((await save(revision, { slides: [slide('timed')], placements: [{ page: '/about' }] })).status).toBe(200);
+    const publishAt = new Date(Date.now() + 3_600_000);
+    const revertAt = new Date(Date.now() + 7_200_000);
+    expect((await api('SUPER_ADMIN', 'POST', at('/schedule'), { revision: revision + 1, publishAt: publishAt.toISOString(), revertAt: revertAt.toISOString() })).status).toBe(200);
+    await runSchedule(new Date(publishAt.getTime() + 1000));
+    expect((await shown('/about'))[0]!.slides.map((s) => s.id)).toEqual(['timed']);
+    await runSchedule(new Date(revertAt.getTime() + 1000));
+    expect((await shown('/about'))[0]!.slides.map((s) => s.id)).toEqual(['urgent', 'first']);
+
+    // Listed, deleted, and gone from the site.
+    const list = (await api('SUPER_ADMIN', 'GET', `${base}?list=sliders`)).data;
+    expect(list.map((s: { name: string }) => s.name).sort()).toEqual(['Everywhere', 'Promo']);
+    expect((await api('SUPER_ADMIN', 'POST', at('/unpublish'), { remove: true })).status).toBe(200);
+    expect((await shown('/about')).map((s) => s.key)).toEqual(['slider:global']);
+    expect((await api('SUPER_ADMIN', 'GET', at(''))).status).toBe(404);
+    expect((await save(0, { slides: [] })).status).toBe(404);
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/unpublish?page=/about`, { remove: true })).code).toBe('INVALID_SLIDER');
+
+    // No page layout was touched by any of this.
+    expect(await prisma.builderDocument.findMany({ where: { OR: [{ slug: 'wmpc-homepage' }, { slug: { startsWith: 'page:' } }] }, orderBy: { id: 'asc' } })).toEqual(pageBefore);
+  }, 60_000);
 
   it('edits other pages independently of the homepage and each other', async () => {
     const at = (path: string, page: string) => `${base}${path}?page=${encodeURIComponent(page)}`;

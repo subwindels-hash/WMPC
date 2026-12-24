@@ -4,7 +4,7 @@ import SiteChrome from '@/components/layout/SiteChrome';
 import api from '@/lib/api';
 
 const state = vi.hoisted(() => ({ pathname: '/' }));
-vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname, useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }));
 vi.mock('@/components/b2b-home/B2BHeader', () => ({ default: () => <header aria-label="Marketplace header" /> }));
 vi.mock('@/components/b2b-home/B2BNavigation', () => ({ default: () => <nav aria-label="Primary marketplace navigation" /> }));
