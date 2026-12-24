@@ -1,7 +1,7 @@
 'use client';
 
-import { Check, ColorField, Field, ImageField, Select } from './fields';
-import { isTemplatePage, supportsSeo } from '@/lib/websitePages';
+import { Check, ColorField, Field, ImageField, Select, SMALL } from './fields';
+import { isLandingPage, isTemplatePage, supportsSeo } from '@/lib/websitePages';
 import type { PageSeo, PageSettings } from './types';
 
 export function SeoFields({ page, seo, onChange }: { page: string; seo?: PageSeo; onChange: (seo: PageSeo) => void }) {
@@ -22,12 +22,16 @@ export function SeoFields({ page, seo, onChange }: { page: string; seo?: PageSeo
   </div>;
 }
 
-export default function PageSettingsPanel({ page, settings, canReplace, onChange }: { page: string; settings?: PageSettings; canReplace: boolean; onChange: (patch: Partial<PageSettings>) => void }) {
+export default function PageSettingsPanel({ page, settings, canReplace, onChange, onCopy }: { page: string; settings?: PageSettings; canReplace: boolean; onChange: (patch: Partial<PageSettings>) => void; onCopy?: () => void }) {
   return <div className="space-y-3">
     <p className="text-sm font-bold">Page settings</p>
     {canReplace
       ? <Select label="Page content" value={settings?.mode ?? 'around'} options={[['around', 'Keep it and add sections'], ['replace', 'Replace it with my sections']]} onChange={(mode) => onChange({ mode: mode as PageSettings['mode'] })} />
       : <p className="text-xs text-slate-500">{page} has working features, so its content stays. You can add sections above and below it.</p>}
+    {canReplace && onCopy && settings?.mode !== 'replace' && !isLandingPage(page) && <div className="space-y-1">
+      <button type="button" className={SMALL} onClick={onCopy}>Edit the built-in text</button>
+      <p className="text-xs text-slate-500">Copies the headings, text and links in the preview into sections you can change, and replaces the page content with them. The layout is simpler than the original, and nothing is public until you publish.</p>
+    </div>}
     <ColorField label="Page background" value={settings?.background ?? ''} onChange={(background) => onChange({ background })} />
     <Check label="Hide the site header" checked={!!settings?.hideHeader} onChange={(hideHeader) => onChange({ hideHeader })} />
     <Check label="Hide the site footer" checked={!!settings?.hideFooter} onChange={(hideFooter) => onChange({ hideFooter })} />

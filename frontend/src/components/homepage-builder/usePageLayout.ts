@@ -21,8 +21,14 @@ export function usePageLayout(pathname: string | null) {
     if (window.parent === window || !new URLSearchParams(window.location.search).has('wb-preview')) return;
     const receive = (event: MessageEvent) => {
       // Only the editor on this origin may drive the preview.
-      if (event.origin !== window.location.origin || event.data?.type !== PREVIEW_MESSAGE) return;
-      setDraft(event.data.layout);
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === `${PREVIEW_MESSAGE}:copy`) {
+        void import('./copyContent').then(({ copyContent }) => {
+          const root = document.querySelector('[data-wmpc-content]');
+          window.parent.postMessage({ type: `${PREVIEW_MESSAGE}:copied`, sections: root ? copyContent(root) : [] }, window.location.origin);
+        });
+      }
+      if (event.data?.type === PREVIEW_MESSAGE) setDraft(event.data.layout);
     };
     setPreview(true);
     window.addEventListener('message', receive);

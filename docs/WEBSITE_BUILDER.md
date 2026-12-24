@@ -15,8 +15,8 @@ One builder for the homepage and the other public pages, extending the
 | `/pages/[slug]` | Address of new landing pages. |
 | Visual builder (`/builder`), Theme Studio, `/pages` block pages | Unchanged. Site style can copy a Theme Studio colour. |
 
-Page content is written in React, not stored as data. The builder can therefore add sections
-around a page, but cannot rewrite the text or controls inside it.
+Page content is written in React, not stored as data. The builder adds sections around a page;
+on text-only pages it can also copy the wording into sections and show those instead.
 
 ## What each page supports
 
@@ -50,6 +50,19 @@ applies when the API is unreachable. Set the homepage's in the builder's "Search
 To support another page, export `generateMetadata = withPageSeo('/path', metadata)` and add the
 path to `seoPages.json`. A test checks that every listed page does so.
 
+## Editing built-in text
+
+On About, Contact, FAQ, Terms and Shipping, "Edit the built-in text" (under "Page settings") reads
+the headings, paragraphs, lists, links and images shown in the preview and turns them into
+sections. The page is then set to show those sections instead of its own content.
+
+- The copy is plain text in a simpler layout. Links are listed under their section rather than
+  sitting inside the sentence, and decorations such as badges are left out.
+- It copies what the preview shows, including any automatic translation in your browser.
+- It is a snapshot. Later code changes to the page's wording do not reach a replaced page.
+- Unpublish to return to the built-in page.
+- Search engines still receive the built-in text in the server HTML.
+
 ## Site style
 
 "Site style" in the Homepage Builder sets the font, text size, brand colour and button corners for
@@ -73,7 +86,7 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 | 3 | SEO title, description, sharing image and listing setting per page | Done |
 | 4 | Site-wide font, text size, brand colour and button corners; links to menus and announcements | Done |
 | 5 | Per-page header overrides; editing one product, vendor or article | Not started |
-| 6 | Editing built-in text and images inside content pages, by converting them to sections | Not started |
+| 6 | Editing built-in text and images on content pages, by copying them into sections | Done |
 | 7 | Staging, ClamAV, real listings, Safari, Firefox and phones | Needs the owner |
 
 ## Known limits
@@ -89,4 +102,5 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 - `frontend/tests/components/website-builder.test.tsx`
 - `frontend/tests/lib/pageSeo.test.ts`
 - `frontend/tests/components/site-style.test.tsx`
+- `frontend/tests/components/copy-content.test.tsx`
 - `frontend/scripts/website-builder-live-check.cjs`

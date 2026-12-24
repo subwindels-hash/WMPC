@@ -109,6 +109,30 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
   await p.screenshot({ path: path.join(OUT, 'landing.png') });
   step('new landing page is live, with its footer hidden');
 
+  // Built-in wording: copy it into sections, change a heading, publish.
+  await page.goto(BASE + '/dashboard/admin/homepage-builder?page=%2Ffaq');
+  await page.getByRole('heading', { name: 'Page: Faq' }).waitFor();
+  await frame.getByText('All frequently asked questions').waitFor();
+  await nav.getByRole('button', { name: 'Page settings' }).click();
+  await settings.getByRole('button', { name: 'Edit the built-in text' }).click();
+  await nav.getByRole('button', { name: '⠿ All frequently asked questions' }).click();
+  await settings.getByLabel('Heading', { exact: true }).first().fill(tag + ' questions');
+  await frame.getByRole('heading', { name: tag + ' questions' }).waitFor();
+  await publish();
+  p = await visit('/faq');
+  await p.getByRole('heading', { name: tag + ' questions' }).waitFor();
+  must(!(await p.getByRole('heading', { name: 'All frequently asked questions' }).count()), '/faq still shows the old heading');
+  must(await p.getByRole('heading', { name: 'Frequently asked questions', exact: true }).count(), '/faq lost its title');
+  await p.screenshot({ path: path.join(OUT, 'faq-edited.png'), fullPage: true });
+  step('built-in FAQ text copied, edited and published');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/homepage-builder/unpublish') && r.ok()),
+    page.getByRole('button', { name: 'Unpublish' }).click(),
+  ]);
+  p = await visit('/faq');
+  must(!(await p.getByRole('heading', { name: tag + ' questions' }).count()), 'faq unpublish failed');
+  step('/faq back to built-in');
+
   // Titles come from the server, so read the HTML a search engine receives.
   const served = async (address, check, message) => {
     for (let i = 0; i < 36; i += 1) {

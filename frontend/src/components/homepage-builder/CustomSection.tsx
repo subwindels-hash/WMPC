@@ -184,6 +184,13 @@ export default function CustomSection({ section, rows = [], preview = false }: {
         {settings.body && <p className="mt-3 whitespace-pre-line text-xs opacity-80">{settings.body}</p>}
       </>;
     default:
-      return <><Heading section={section} />{settings.body && <p className="whitespace-pre-line text-sm leading-6">{settings.body}</p>}<CallToAction section={section} /></>;
+      return <>
+        <Heading section={section} />
+        {settings.body && <p className="whitespace-pre-line text-sm leading-6">{settings.body}</p>}
+        {!!settings.links?.length && <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+          {settings.links.map((link, i) => <Link key={i} href={link.url || '#'} className="underline underline-offset-4">{link.label}</Link>)}
+        </p>}
+        <CallToAction section={section} />
+      </>;
   }
 }

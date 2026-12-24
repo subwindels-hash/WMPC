@@ -99,6 +99,24 @@ function Builder({ page }: { page: string }) {
     return () => observer.disconnect();
   }, [!!layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The preview answers "Edit the built-in text" with the page's text as sections.
+  useEffect(() => {
+    const copied = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== `${PREVIEW_MESSAGE}:copied`) return;
+      const found = event.data.sections as Section[];
+      if (!found.length) { toast.error('No text was found on this page yet. Wait for the preview to load and try again.'); return; }
+      setLayout((old) => old && {
+        ...old,
+        page: { background: '', hideHeader: false, hideFooter: false, ...old.page, mode: 'replace' },
+        sections: [...old.sections.filter((s) => s.placement === 'before'), ...found, ...old.sections.filter((s) => s.placement !== 'before')],
+      });
+      setDirty(true);
+      toast.success(`${found.length} sections copied. Save the draft to keep them.`);
+    };
+    window.addEventListener('message', copied);
+    return () => window.removeEventListener('message', copied);
+  }, []);
+
   // Send the unsaved layout, with live marketplace data, to the preview frame.
   useEffect(() => {
     if (!layout || !frameReady) return;
@@ -313,7 +331,7 @@ function Builder({ page }: { page: string }) {
             <button type="button" className={SMALL} aria-label={`Remove menu item ${i + 1}`} onClick={() => header({ navLinks: layout.header.navLinks.filter((_, x) => x !== i) })}>✕</button>
           </div>)}
           <button type="button" className={SMALL} disabled={layout.header.navLinks.length >= 14} onClick={() => header({ navLinks: [...layout.header.navLinks, { label: 'New item', url: '/' }] })}>Add menu item</button>
-        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={pageSettings} /> : selected === 'theme' ? <SiteStylePanel theme={layout.theme} onChange={(theme) => change({ ...layout, theme })} /> : selected === 'seo' ? <SeoFields page={page} seo={layout.page?.seo} onChange={(seo) => pageSettings({ seo })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
+        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={pageSettings} onCopy={() => frame.current?.contentWindow?.postMessage({ type: `${PREVIEW_MESSAGE}:copy` }, window.location.origin)} /> : selected === 'theme' ? <SiteStylePanel theme={layout.theme} onChange={(theme) => change({ ...layout, theme })} /> : selected === 'seo' ? <SeoFields page={page} seo={layout.page?.seo} onChange={(seo) => pageSettings({ seo })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
           ? <div className="space-y-3">
             {!home && layout.page?.mode !== 'replace' && <Select label="Position on the page" value={current.placement ?? 'after'} options={[['before', 'Above the page content'], ['after', 'Below the page content']]} onChange={(placement) => sections(layout.sections.map((s) => (s.id === current.id ? { ...s, placement: placement as 'before' | 'after' } : s)))} />}
             <SectionInspector key={current.id} section={current} onChange={(next) => sections(layout.sections.map((s) => (s.id === next.id ? next : s)))} />

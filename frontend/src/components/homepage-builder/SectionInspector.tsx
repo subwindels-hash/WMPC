@@ -116,7 +116,7 @@ export default function SectionInspector({ section, onChange }: { section: Secti
       {(isData || type === 'banners') && <Select label="Arrangement" value={settings.layout ?? 'grid'} options={[['grid', 'Grid'], ['carousel', 'Carousel']]} onChange={(v) => set({ layout: v as 'grid' | 'carousel' })} />}
       {type === 'slides' && <Field label="Seconds per slide (0 = no rotation)" type="number" value={settings.autoplaySeconds ?? 6} onChange={(v) => set({ autoplaySeconds: Math.min(30, Math.max(0, Number(v) || 0)) })} />}
       {['slides', 'banners', 'benefits'].includes(type) && <ItemsEditor type={type} items={settings.items ?? []} onChange={(items) => set({ items })} />}
-      {type === 'footerLinks' && <LinksEditor links={settings.links ?? []} onChange={(links) => set({ links })} />}
+      {(type === 'footerLinks' || type === 'text') && <LinksEditor links={settings.links ?? []} onChange={(links) => set({ links })} />}
     </div>}
 
     <fieldset className="space-y-3 border-t pt-3">

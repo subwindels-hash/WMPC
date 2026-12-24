@@ -85,7 +85,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   // the page is not remounted when they arrive.
   const { layout, preview } = usePageLayout(pathname);
   const settings = layout?.page;
-  const content = <div style={settings?.background ? { backgroundColor: settings.background } : { display: 'contents' }}>
+  const content = <div data-wmpc-content style={settings?.background ? { backgroundColor: settings.background } : { display: 'contents' }}>
     {layout && <PageSections layout={layout} placement="before" preview={preview} />}
     {settings?.mode === 'replace' ? null : children}
     {layout && <PageSections layout={layout} placement="after" preview={preview} />}
