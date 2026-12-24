@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import Providers from './Providers';
+import InitialContentProvider from '@/components/layout/InitialContent';
+import { publishedLayout, publishedSliders } from '@/lib/pageSeo';
+import { websitePageFor } from '@/lib/websitePages';
 import { fetchServerLocalization } from '@/lib/localization/serverContext';
 import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
@@ -98,6 +102,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // visitor's currency (no Naira flash for a UK shopper, no currency leaking
   // through a cached page).
   const localization = await fetchServerLocalization();
+  // Sections published in the website builder go into the server HTML, so that
+  // search engines read the same page visitors do.
+  const address = (await headers()).get('x-wmpc-path') ?? '';
+  const page = websitePageFor(address.split('?')[0] ?? '');
+  const [layout, sliders] = await Promise.all([page ? publishedLayout(page) : null, address ? publishedSliders(address) : []]);
+  const initialPageLayout = page ? { page, layout } : null;
+  const initialSliders = address ? { address, sliders } : null;
 
   return (
     <html lang="en" className={inter.className}>
@@ -105,7 +116,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
       </head>
       <body className={`${inter.className} antialiased bg-gray-50 text-gray-900`}>
-        <Providers initialLocalization={localization}>{children}</Providers>
+        <InitialContentProvider value={{ pageLayout: initialPageLayout, sliders: initialSliders }}>
+          <Providers initialLocalization={localization}>{children}</Providers>
+        </InitialContentProvider>
         <WebVitalsReporter />
       </body>
     </html>

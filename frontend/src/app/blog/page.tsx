@@ -6,15 +6,16 @@ import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata, SITE_URL } from '@/lib/seo';
 import type { BlogCategory, BlogPostCard } from '@/lib/blog/types';
 import { serverApiUrl } from '@/lib/serverApi';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/blog', buildMetadata({
   title: 'WMPC Blog — Buying guides, vendor stories and marketplace news',
   description:
     'Buying guides, vendor stories, product explainers and platform news from the WINDELS Marketplace Community team.',
   path: '/blog',
   type: 'website',
   keywords: ['WMPC blog', 'marketplace news', 'global buying guides', 'vendor stories', 'e-commerce tips'],
-});
+}));
 
 export const revalidate = 300;
 

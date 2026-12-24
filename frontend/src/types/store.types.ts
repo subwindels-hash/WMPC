@@ -9,6 +9,8 @@ export interface Homepage {
   name: string;
   template: HomepageTemplate;
   config: Record<string, unknown> | null;
+  /** Published Homepage Builder layout (Marketplace template only). */
+  layout?: import('@/components/homepage-builder/types').PublishedLayout;
   is_active: boolean;
   is_default: boolean;
   is_archived?: boolean;

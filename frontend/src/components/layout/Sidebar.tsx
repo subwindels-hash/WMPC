@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { usePathname } from 'next/navigation';
@@ -9,6 +10,8 @@ interface NavItem {
   label: string;
   href: string;
   icon: string;
+  /** Items sharing a group are listed together under its heading. */
+  group?: string;
 }
 
 const navItemsByRole: Record<string, NavItem[]> = {
@@ -41,7 +44,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Newsletter Builder', href: '/dashboard/admin/newsletters', icon: '✉️' },
     { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
-    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
+    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
+    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
+    { label: 'Slider & Carousel Manager', href: '/dashboard/admin/page-builder?view=sliders', icon: '🖼️', group: 'Website Management' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Categories', href: '/dashboard/super-admin/categories', icon: '🗂️' },
     { label: 'AI Knowledge', href: '/dashboard/super-admin/ai-knowledge', icon: '🧠' },
@@ -51,6 +56,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Affiliate Governance', href: '/dashboard/admin/affiliates', icon: '🔗' },
     { label: 'Auctions', href: '/dashboard/admin/auctions', icon: '🔨' },
     { label: 'Cars & Vehicles', href: '/dashboard/admin/automotive', icon: '🚗' },
+    { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
     { label: 'Security & Payouts', href: '/dashboard/super-admin/security', icon: '🛡️' },
     { label: 'Private Security Hire', href: '/dashboard/admin/private-security', icon: '🛡️' },
     { label: 'Google Ads', href: '/dashboard/admin/marketing/google-ads', icon: '🎯' },
@@ -94,7 +100,10 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Auctions', href: '/dashboard/admin/auctions', icon: '🔨' },
     { label: 'Cars & Vehicles', href: '/dashboard/admin/automotive', icon: '🚗' },
-    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
+    { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
+    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
+    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
+    { label: 'Slider & Carousel Manager', href: '/dashboard/admin/page-builder?view=sliders', icon: '🖼️', group: 'Website Management' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Other services', href: '/dashboard/admin/ng-services', icon: '📲' },
     { label: 'Bulk SMS control', href: '/dashboard/admin/sms', icon: '💬' },
@@ -115,6 +124,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   VENDOR: [
     { label: 'Dashboard', href: '/dashboard/vendor', icon: '📊' },
     { label: 'Store', href: '/vendor', icon: '🏪' },
+    { label: 'Supplier Centre', href: '/supplier', icon: '🏭' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Creator', href: '/creator', icon: '🎨' },
     { label: 'Kitchen', href: '/vendor/kitchen', icon: '🍳' },
@@ -206,18 +216,33 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   // user there is no sidebar wallet — guests never see a wallet on WMPC.
   const navItems = (navItemsByRole[roleName] || navItemsByRole.CUSTOMER).filter((i) => user || i.href !== '/wallet');
 
+  // Ungrouped items keep their order; a group sits where its first item was.
+  const sections: Array<{ group?: string; items: NavItem[] }> = [];
+  for (const item of navItems) {
+    const into = item.group ? sections.find((s) => s.group === item.group) : sections.at(-1);
+    if (into && into.group === item.group) into.items.push(item);
+    else sections.push({ group: item.group, items: [item] });
+  }
+
+  // The slider manager is a view of the page builder, told apart by its query.
+  const [query, setQuery] = useState('');
+  useEffect(() => { setQuery(window.location.search); }, [pathname]);
+
   const isActive = (href: string) => {
     if (href.includes('#')) return pathname === href.split('#')[0];
-    return pathname === href;
+    const [path, view] = href.split('?');
+    if (view) return pathname === path && query.startsWith('?view=');
+    return pathname === path && !(path === '/dashboard/admin/page-builder' && query.startsWith('?view='));
   };
 
   return (
     <aside className="w-full border-b border-neutral-200 bg-white lg:min-h-[calc(100vh-4rem)] lg:w-56 lg:border-b-0 lg:border-r">
       <nav className="p-4 space-y-1">
-        {navItems.map((item) => (
+        {sections.map(({ group, items }) => {
+          const links = items.map((item) => (
           <Link
             key={`${item.label}-${item.href}`}
-            onClick={onNavigate}
+            onClick={() => { setQuery(item.href.includes('?') ? `?${item.href.split('?')[1]}` : ''); onNavigate?.(); }}
             aria-current={isActive(item.href) ? 'page' : undefined}
             href={item.href}
             className={`
@@ -232,7 +257,14 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <span className="text-lg">{item.icon}</span>
             {item.label}
           </Link>
-        ))}
+          ));
+          return group ? (
+            <div key={group} role="group" aria-label={group} className="my-2 space-y-1 border-y border-neutral-200 py-2">
+              <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-500">{group}</p>
+              {links}
+            </div>
+          ) : <Fragment key={items[0]!.href + items[0]!.label}>{links}</Fragment>;
+        })}
       </nav>
     </aside>
   );

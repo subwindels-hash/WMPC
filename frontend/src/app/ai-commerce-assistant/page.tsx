@@ -3,8 +3,9 @@ import CommerceAssistantChat from '@/components/aiCommerceAssistant/CommerceAssi
 
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/ai-commerce-assistant');
+export const generateMetadata = withPageSeo('/ai-commerce-assistant', pageMetadata('/ai-commerce-assistant'));
 
 export default function AiCommerceAssistantPage() {
   return (

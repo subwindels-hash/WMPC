@@ -5,13 +5,14 @@ import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 import MarketingMeasurementPreference from '@/components/marketing/MarketingMeasurementPreference';
 import TikTokMeasurementPreference from '@/components/marketing/TikTokMeasurementPreference';
 import AnalyticsPreference from '@/components/analytics/AnalyticsPreference';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/privacy', buildMetadata({
   title: 'Privacy Policy — WMPC',
   description: 'How WMPC collects, uses and protects personal data, and your privacy rights.',
   path: '/privacy',
   keywords: ['WMPC privacy', 'data protection', 'Nigeria Data Protection Act', 'personal information'],
-});
+}));
 
 export default function Page() {
   return (

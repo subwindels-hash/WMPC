@@ -3,13 +3,14 @@ import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/shipping', buildMetadata({
   title: 'Shipping & Delivery — WMPC',
   description: 'WMPC shipping options, timelines, tracking and delivery within supported countries and internationally.',
   path: '/shipping',
   keywords: ['WMPC shipping', 'delivery times', 'track order', 'local delivery', 'international shipping'],
-});
+}));
 
 const SHIPPING_FAQS = [
   { question: 'How long does delivery take?', answer: 'Same-city delivery can arrive in 1–2 business days; national delivery in 2–5 days; international orders in 5–14 business days depending on destination and customs processing.' },

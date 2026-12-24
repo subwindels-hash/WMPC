@@ -161,7 +161,7 @@ export async function listDocuments(actor: BuilderActor, opts: { kind?: string; 
       orderBy: { updated_at: 'desc' },
       take: 200,
     });
-    return rows.map(documentView);
+    return rows.filter((row) => !isHomepageDocument(row)).map(documentView);
   });
 }
 
@@ -175,9 +175,14 @@ async function loadDocument(id: number): Promise<BuilderDocument> {
   const row = await withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.builderDocument.findUnique({ where: { id } })
   );
-  if (!row) throw createError(404, 'DOCUMENT_NOT_FOUND', 'Storefront document not found');
+  // Website builder pages have their own publishing rules,
+  // so the general document routes cannot read or change it.
+  if (!row || isHomepageDocument(row)) throw createError(404, 'DOCUMENT_NOT_FOUND', 'Storefront document not found');
   return row;
 }
+
+const isHomepageDocument = (row: { kind: string; slug: string; vendor_id: number | null }) =>
+  row.vendor_id === null && ((row.kind === 'HOME' && row.slug === 'wmpc-homepage') || (row.kind === 'PAGE' && row.slug.startsWith('page:')) || (row.kind === 'SECTION' && row.slug.startsWith('slider:')));
 
 export interface CreateDocumentInput {
   kind: BuilderDocumentKindName;
@@ -523,15 +528,21 @@ async function audit(actor: BuilderActor, actionType: string, entityId: number, 
   }).catch(() => undefined);
 }
 
+const HOMEPAGE_TEMPLATE_CATEGORY = 'homepage-section';
+
 // ---- Reusable components (§15) -------------------------------------------
 
 export async function listComponents(actor: BuilderActor) {
   assertCan(actor, 'view', null);
   return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     const rows = await dbtx.builderComponent.findMany({
-      where: ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'].includes(actor.role)
-        ? {}
-        : { OR: [{ vendor_id: { in: actor.vendorIds } }, { is_shared: true }] },
+      // Homepage Builder section templates are managed only through its own routes.
+      where: {
+        category: { not: HOMEPAGE_TEMPLATE_CATEGORY },
+        ...(['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'].includes(actor.role)
+          ? {}
+          : { OR: [{ vendor_id: { in: actor.vendorIds } }, { is_shared: true }] }),
+      },
       orderBy: { updated_at: 'desc' },
       take: 200,
     });
@@ -545,6 +556,9 @@ export async function saveComponent(actor: BuilderActor, input: { id?: number; n
     : null;
   if (input.id && !existing) {
     throw createError(404, 'COMPONENT_NOT_FOUND', 'Saved component not found');
+  }
+  if ([existing?.category, input.category].includes(HOMEPAGE_TEMPLATE_CATEGORY)) {
+    throw createError(403, 'FORBIDDEN', 'Homepage section templates are managed in the Homepage Builder');
   }
   const vendorId = existing ? existing.vendor_id : resolveTargetVendor(actor, input.vendorId);
   assertCan(actor, 'edit', { vendorId, isShared: existing?.is_shared ?? false });
@@ -581,7 +595,7 @@ export async function deleteComponent(actor: BuilderActor, id: number) {
   const existing = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
     dbtx.builderComponent.findUnique({ where: { id } })
   );
-  if (!existing) throw createError(404, 'COMPONENT_NOT_FOUND', 'Saved component not found');
+  if (!existing || existing.category === HOMEPAGE_TEMPLATE_CATEGORY) throw createError(404, 'COMPONENT_NOT_FOUND', 'Saved component not found');
   assertCan(actor, 'delete', { vendorId: existing.vendor_id, isShared: existing.is_shared });
   if (existing.is_shared) assertCan(actor, 'manage_shared_templates', { vendorId: existing.vendor_id });
   return withTenantContext(builderActorContext(actor, existing.vendor_id, existing.tenant_id), async (dbtx) => {
@@ -810,7 +824,7 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
   const row = await withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     if (request.id) {
       const byId = await dbtx.builderDocument.findUnique({ where: { id: request.id } });
-      if (!byId || byId.status === 'ARCHIVED') return null;
+      if (!byId || byId.status === 'ARCHIVED' || isHomepageDocument(byId)) return null;
       if (!request.preview && byId.status !== 'PUBLISHED') return null;
       return byId;
     }
@@ -821,7 +835,13 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
       request.storeSlug ?? request.store,
     );
     if (effectiveVendorId === 'NOT_FOUND') return null;
-    const statusFilter = request.preview ? { status: { not: 'ARCHIVED' as const } } : { status: 'PUBLISHED' as const };
+    const statusFilter = {
+      status: request.preview ? { not: 'ARCHIVED' as const } : 'PUBLISHED' as const,
+      NOT: [
+        { kind: 'HOME' as const, slug: 'wmpc-homepage', vendor_id: null },
+        { kind: 'PAGE' as const, slug: { startsWith: 'page:' }, vendor_id: null },
+      ],
+    };
 
     if (request.kind === 'HOME' && (!request.slug || request.slug === 'home')) {
       const exactHome = await dbtx.builderDocument.findFirst({

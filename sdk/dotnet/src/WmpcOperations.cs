@@ -630,6 +630,70 @@ public sealed class WmpcOperations
     public Task<object?> AdminTestGoogleAnalyticsConnection(object? body) =>
         _client.Request("POST", "/api/v1/admin/google-analytics/test", body: body);
 
+    /// <summary>GET /api/v1/admin/homepage-builder · operationId: homepageBuilder_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderGet() =>
+        _client.Request("GET", "/api/v1/admin/homepage-builder");
+
+    /// <summary>PUT /api/v1/admin/homepage-builder/admin-access · operationId: homepageBuilder_put_admin_access · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPutAdminAccess(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/homepage-builder/admin-access", body: body);
+
+    /// <summary>GET /api/v1/admin/homepage-builder/audit · operationId: homepageBuilder_get_audit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderGetAudit() =>
+        _client.Request("GET", "/api/v1/admin/homepage-builder/audit");
+
+    /// <summary>PUT /api/v1/admin/homepage-builder/draft · operationId: homepageBuilder_put_draft · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPutDraft(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/homepage-builder/draft", body: body);
+
+    /// <summary>POST /api/v1/admin/homepage-builder/media · operationId: homepageBuilder_post_media · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostMedia(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/media", body: body);
+
+    /// <summary>GET /api/v1/admin/homepage-builder/options · operationId: homepageBuilder_get_options · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderGetOptions() =>
+        _client.Request("GET", "/api/v1/admin/homepage-builder/options");
+
+    /// <summary>POST /api/v1/admin/homepage-builder/preview · operationId: homepageBuilder_post_preview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostPreview(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/preview", body: body);
+
+    /// <summary>POST /api/v1/admin/homepage-builder/publish · operationId: homepageBuilder_post_publish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostPublish(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/publish", body: body);
+
+    /// <summary>POST /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_post_schedule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostSchedule(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/schedule", body: body);
+
+    /// <summary>DELETE /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_delete_schedule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderDeleteSchedule() =>
+        _client.Request("DELETE", "/api/v1/admin/homepage-builder/schedule");
+
+    /// <summary>GET /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_get_templates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderGetTemplates() =>
+        _client.Request("GET", "/api/v1/admin/homepage-builder/templates");
+
+    /// <summary>POST /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_post_templates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostTemplates(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/templates", body: body);
+
+    /// <summary>DELETE /api/v1/admin/homepage-builder/templates/{id} · operationId: homepageBuilder_delete_templates_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderDeleteTemplatesId(string id) =>
+        _client.Request("DELETE", "/api/v1/admin/homepage-builder/templates/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/admin/homepage-builder/unpublish · operationId: homepageBuilder_post_unpublish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostUnpublish(object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/unpublish", body: body);
+
+    /// <summary>GET /api/v1/admin/homepage-builder/versions · operationId: homepageBuilder_get_versions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderGetVersions() =>
+        _client.Request("GET", "/api/v1/admin/homepage-builder/versions");
+
+    /// <summary>POST /api/v1/admin/homepage-builder/versions/{id}/restore · operationId: homepageBuilder_post_versions_id_restore · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> HomepageBuilderPostVersionsIdRestore(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/homepage-builder/versions/{id}/restore", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminKnowledgeGetHistory() =>
         _client.Request("GET", "/api/v1/admin/knowledge/history");
@@ -825,6 +889,34 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/admin/stats · operationId: admin_getPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetPlatformStats() =>
         _client.Request("GET", "/api/v1/admin/stats");
+
+    /// <summary>GET /api/v1/admin/suppliers · operationId: supplierAdmin_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminGet() =>
+        _client.Request("GET", "/api/v1/admin/suppliers");
+
+    /// <summary>GET /api/v1/admin/suppliers/{id} · operationId: supplierAdmin_get_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminGetId(string id) =>
+        _client.Request("GET", "/api/v1/admin/suppliers/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/admin/suppliers/{id}/status · operationId: supplierAdmin_post_id_status · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminPostIdStatus(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/suppliers/{id}/status", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/suppliers/documents/{documentId}/download · operationId: supplierAdmin_get_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminGetDocumentsDocumentIdDownload(string documentId) =>
+        _client.Request("GET", "/api/v1/admin/suppliers/documents/{documentId}/download", new Dictionary<string, object?> { ["documentId"] = documentId });
+
+    /// <summary>POST /api/v1/admin/suppliers/documents/{documentId}/review · operationId: supplierAdmin_post_documents_documentId_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminPostDocumentsDocumentIdReview(string documentId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/suppliers/documents/{documentId}/review", new Dictionary<string, object?> { ["documentId"] = documentId }, body: body);
+
+    /// <summary>POST /api/v1/admin/suppliers/listings/{id}/review · operationId: supplierAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminPostListingsIdReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/suppliers/listings/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/suppliers/listings/pending · operationId: supplierAdmin_get_listings_pending · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierAdminGetListingsPending() =>
+        _client.Request("GET", "/api/v1/admin/suppliers/listings/pending");
 
     /// <summary>POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminSweepAbandonedCarts(object? body) =>
@@ -9733,6 +9825,34 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SuperAdminConfigurationTestConnection(string service, object? body) =>
         _client.Request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", new Dictionary<string, object?> { ["service"] = service }, body: body);
+
+    /// <summary>GET /api/v1/suppliers/me · operationId: supplier_get_me · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierGetMe() =>
+        _client.Request("GET", "/api/v1/suppliers/me");
+
+    /// <summary>PUT /api/v1/suppliers/me · operationId: supplier_put_me · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierPutMe(object? body) =>
+        _client.Request("PUT", "/api/v1/suppliers/me", body: body);
+
+    /// <summary>POST /api/v1/suppliers/me/documents · operationId: supplier_post_me_documents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierPostMeDocuments(object? body) =>
+        _client.Request("POST", "/api/v1/suppliers/me/documents", body: body);
+
+    /// <summary>GET /api/v1/suppliers/me/documents/{documentId}/download · operationId: supplier_get_me_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierGetMeDocumentsDocumentIdDownload(string documentId) =>
+        _client.Request("GET", "/api/v1/suppliers/me/documents/{documentId}/download", new Dictionary<string, object?> { ["documentId"] = documentId });
+
+    /// <summary>GET /api/v1/suppliers/me/listings · operationId: supplier_get_me_listings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierGetMeListings() =>
+        _client.Request("GET", "/api/v1/suppliers/me/listings");
+
+    /// <summary>PUT /api/v1/suppliers/me/listings/{id} · operationId: supplier_put_me_listings_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierPutMeListingsId(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/suppliers/me/listings/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/suppliers/me/submit · operationId: supplier_post_me_submit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SupplierPostMeSubmit(object? body) =>
+        _client.Request("POST", "/api/v1/suppliers/me/submit", body: body);
 
     /// <summary>POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SupplyChainForecast(object? body) =>

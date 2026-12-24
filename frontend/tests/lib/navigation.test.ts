@@ -19,6 +19,8 @@ const SYSTEM_ROUTES = new Set([
   '/cars/my',
   '/cars/sell',
   '/cars/sell/parts',
+  // Signed-in vendors only.
+  '/supplier',
   '/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/portal', '/access-denied',
   '/checkout', '/checkout/blockonomics', '/checkout/tg', '/checkout/wa', '/offline',
   // Return leg of the social sign-in redirect. It is never linked from the

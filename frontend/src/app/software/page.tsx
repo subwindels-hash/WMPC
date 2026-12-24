@@ -6,15 +6,16 @@ import SoftwareCatalog from '@/components/marketplace/SoftwareCatalog';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/software', buildMetadata({
   title: 'Software store — buy licensed software',
   description:
     'Browse and buy software on WMPC: business, accounting, CRM, antivirus, design, productivity and developer tools from verified vendors, with license keys delivered to your account.',
   path: '/software',
   type: 'website',
   keywords: ['buy software online', 'software licenses', 'business software', 'antivirus software', 'design software', 'developer tools', 'WMPC software store'],
-});
+}));
 
 const SOFTWARE_FAQS = [
   {

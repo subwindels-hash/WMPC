@@ -671,6 +671,9 @@ export async function createOrder(input: CreateOrderInput) {
   // Automotive & Mobility: closed categories and collection-only items.
   const { assertMobilityPurchasable } = await import('./mobility.service.js');
   await assertMobilityPurchasable(prisma, productIds, input.deliveryMethod);
+  // Supplier network: only approved suppliers sell, to the countries they serve.
+  const { assertSuppliersPurchasable } = await import('./supplier.service.js');
+  await assertSuppliersPurchasable(prisma, productIds, (input.shippingAddress as { country?: string } | undefined)?.country);
 
   // WMPC Animal & Livestock: reuse ONE cart/checkout/order/payment engine,
   // but enforce animal geo/policy/eligibility rules before payment amount is

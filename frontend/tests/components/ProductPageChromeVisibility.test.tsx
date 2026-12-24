@@ -7,7 +7,7 @@ import api from '@/lib/api';
 // bottom navigation, so the visibility rules are asserted through it with the
 // heavy children stubbed, exactly as B2BAnnouncementPlacement.test.tsx does.
 const state = vi.hoisted(() => ({ pathname: '/' }));
-vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname, useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }));
 vi.mock('@/components/b2b-home/B2BHeader', () => ({ default: () => <header aria-label="Marketplace header" /> }));
 vi.mock('@/components/b2b-home/B2BNavigation', () => ({ default: () => <nav aria-label="Primary marketplace navigation" /> }));

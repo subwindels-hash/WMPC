@@ -259,6 +259,7 @@ describe('tenant RLS migration integrity', () => {
     // tenant payment lifecycle tables, each with tenant_id + ENABLE + FORCE
     // + tenant_isolation policy in 20261223100000_government_payment_lifecycle.
     // 879 -> 891: nine automotive and three parts and compatibility tables.
-    expect(tenantBoundTables.size).toBe(891);
+    // 891 -> 894: supplier_profiles, supplier_documents, supplier_listings.
+    expect(tenantBoundTables.size).toBe(894);
   });
 });

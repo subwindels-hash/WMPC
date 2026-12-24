@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/delivery');
+export const generateMetadata = withPageSeo('/delivery', pageMetadata('/delivery'));
 
 /**
  * Public delivery page.

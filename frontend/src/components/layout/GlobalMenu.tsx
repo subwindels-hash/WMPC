@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { useChrome } from '@/components/homepage-builder/chromeStore';
 import MenuHeader from '@/components/layout/MenuHeader';
 import MegaMenuCategories from '@/components/layout/MegaMenuCategories';
 import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
@@ -99,7 +100,18 @@ export default function GlobalMenu() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
-  const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
+  // Published Homepage Builder header settings apply to every public page.
+  const header = useChrome()?.header;
+  const primaryLinks: Array<{ label: string; href: string; badge?: string }> = header?.navLinks.length
+    ? header.navLinks.map((link) => ({ label: link.label, href: link.url }))
+    : visibleLinks(MAIN_MENU, isAuthenticated);
+  // An icon hidden from a header stays reachable from this menu.
+  const restored = [
+    header?.showCart === false && { label: 'Shopping cart', href: '/cart' },
+    header?.showAccount === false && { label: 'My account', href: isAuthenticated ? '/profile' : '/login' },
+    header?.showWishlist === false && { label: 'Wishlist', href: '/wishlist' },
+    header?.showNotifications === false && { label: 'Notifications', href: '/notification-center' },
+  ].filter((link): link is { label: string; href: string } => Boolean(link));
   useExclusiveMenu('site-menu', open, () => setOpen(false));
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -203,7 +215,7 @@ export default function GlobalMenu() {
       </div>
 
       {/* Primary menu bar — matches primary footer band (#232F3E) */}
-      <div className="border-b border-[#3a4553] bg-[#232F3E]">
+      <div className="border-b border-[#3a4553] bg-[#232F3E]" style={header?.navBackground ? { backgroundColor: header.navBackground } : undefined}>
         <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
           {/* Three-line menu button before the logo; opens the mega menu. */}
           <div
@@ -254,6 +266,14 @@ export default function GlobalMenu() {
                     tone="panel"
                   />
                 </div>
+
+                {restored.length > 0 && (
+                  <ul className="mb-4 flex flex-wrap gap-2">
+                    {restored.map((link) => (
+                      <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} className="block rounded-md border border-[#848688] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#37475A]">{translateText(link.label, language)}</Link></li>
+                    ))}
+                  </ul>
+                )}
 
                 <MegaMenuCategories onNavigate={() => setOpen(false)} />
 
@@ -315,7 +335,9 @@ export default function GlobalMenu() {
           </div>
 
           <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
-            <BrandLockup className="h-7 sm:h-8" priority />
+            {header?.logoUrl
+              ? <img src={header.logoUrl} alt="" className="h-7 max-w-[160px] object-contain sm:h-8" />
+              : <BrandLockup className="h-7 sm:h-8" priority />}
           </Link>
 
           <nav
@@ -324,7 +346,7 @@ export default function GlobalMenu() {
           >
             {primaryLinks.map((link) => (
               <Link
-                key={link.href}
+                key={link.href + link.label}
                 href={link.href}
                 aria-current={pathname === link.href ? 'page' : undefined}
                 className={`relative shrink-0 rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition hover:bg-[#37475A] hover:text-white ${

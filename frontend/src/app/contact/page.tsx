@@ -3,14 +3,15 @@ import Link from 'next/link';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata, contactPageSchema } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/contact', buildMetadata({
   title: 'Contact WMPC — Support, Vendors & Partnerships',
   description: 'Contact the WMPC team: customer support, vendor support, partnerships and press. We reply within one business day.',
   path: '/contact',
   type: 'website',
   keywords: ['contact WMPC', 'WMPC support', 'customer service', 'WMPC partnerships'],
-});
+}));
 
 export default function Page() {
   return (

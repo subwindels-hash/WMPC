@@ -10092,6 +10092,61 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
+    SUPPLIERPROFILE {
+        Int id
+        Int tenant_id
+        Int user_id
+        String supplier_type
+        String status
+        String status_reason
+        String business_name
+        String country
+        String registration_number
+        String tax_id
+        String address
+        String website
+        String business_email
+        String business_phone
+        String representative_name
+        String representative_title
+        String manufacturing_categories[]
+        String product_categories[]
+        String capabilities
+        String export_experience
+        String shipping_capabilities
+        String payment_methods[]
+        DateTime submitted_at
+        DateTime verified_at
+        Int reviewed_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    SUPPLIERDOCUMENT {
+        String id
+        Int tenant_id
+        Int supplier_id
+        String doc_type
+        String file_name
+        String mime_type
+        Int size
+        String sha256
+        String status
+        Int reviewed_by
+        DateTime created_at
+    }
+    SUPPLIERLISTING {
+        Int product_id
+        Int tenant_id
+        Int supplier_id
+        Int lead_time_days
+        Int dispatch_days
+        String hs_code
+        String certifications[]
+        String ship_to[]
+        String return_terms
+        DateTime created_at
+        DateTime updated_at
+    }
     GIFTCARDPAYMENTINTENT {
         Int id
         Int tenant_id

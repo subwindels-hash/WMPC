@@ -3,15 +3,16 @@ import ServicesPageClient from '@/components/services/ServicesPage.client';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata, serviceSchema } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/services', buildMetadata({
   title: 'Other Services — find local and international providers on WMPC',
   description:
     'Discover digital, professional, business, home, technical, consulting, educational, local, personal and specialised services from independent vendors in supported countries worldwide, plus travel and market-specific utilities.',
   path: '/services',
   type: 'website',
   keywords: ['other services', 'global services marketplace', 'local service providers', 'professional services', 'digital services', 'home services', 'business services', 'flights', 'WMPC services'],
-});
+}));
 
 const SERVICES_FAQS = [
   { question: 'What services are available on WMPC?', answer: 'Other Services covers digital, professional, business, home, technical, consulting, educational, local, personal and specialised services. Availability depends on the provider, delivery mode and your selected market.' },

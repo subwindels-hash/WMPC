@@ -932,6 +932,102 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/admin/google-analytics/test", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/homepage-builder · operationId: homepageBuilder_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/admin-access · operationId: homepageBuilder_put_admin_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_put_admin_access(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/homepage-builder/admin-access", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/audit · operationId: homepageBuilder_get_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_audit()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/audit", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/draft · operationId: homepageBuilder_put_draft · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_put_draft(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/homepage-builder/draft", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/media · operationId: homepageBuilder_post_media · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_media(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/media", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/options · operationId: homepageBuilder_get_options · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_options()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/options", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/preview · operationId: homepageBuilder_post_preview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_preview(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/preview", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/publish · operationId: homepageBuilder_post_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_publish(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/publish", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_post_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_schedule(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/schedule", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_delete_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_delete_schedule()
+    {
+        return client.request("DELETE", "/api/v1/admin/homepage-builder/schedule", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_get_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_templates()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/templates", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_post_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_templates(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/templates", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/templates/{id} · operationId: homepageBuilder_delete_templates_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_delete_templates_id(String id)
+    {
+        return client.request("DELETE", "/api/v1/admin/homepage-builder/templates/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/unpublish · operationId: homepageBuilder_post_unpublish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_unpublish(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/unpublish", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/versions · operationId: homepageBuilder_get_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_versions()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/versions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/versions/{id}/restore · operationId: homepageBuilder_post_versions_id_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_versions_id_restore(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/versions/{id}/restore", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_history()
     {
@@ -1224,6 +1320,48 @@ public final class WmpcOperations
     public Object admin_getPlatformStats()
     {
         return client.request("GET", "/api/v1/admin/stats", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/suppliers · operationId: supplierAdmin_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_get_()
+    {
+        return client.request("GET", "/api/v1/admin/suppliers", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/suppliers/{id} · operationId: supplierAdmin_get_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_get_id(String id)
+    {
+        return client.request("GET", "/api/v1/admin/suppliers/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/suppliers/{id}/status · operationId: supplierAdmin_post_id_status · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_post_id_status(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/suppliers/{id}/status", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/suppliers/documents/{documentId}/download · operationId: supplierAdmin_get_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_get_documents_documentId_download(String documentId)
+    {
+        return client.request("GET", "/api/v1/admin/suppliers/documents/{documentId}/download", WmpcClient.of("documentId", documentId), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/suppliers/documents/{documentId}/review · operationId: supplierAdmin_post_documents_documentId_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_post_documents_documentId_review(String documentId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/suppliers/documents/{documentId}/review", WmpcClient.of("documentId", documentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/suppliers/listings/{id}/review · operationId: supplierAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_post_listings_id_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/suppliers/listings/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/suppliers/listings/pending · operationId: supplierAdmin_get_listings_pending · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplierAdmin_get_listings_pending()
+    {
+        return client.request("GET", "/api/v1/admin/suppliers/listings/pending", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -14586,6 +14724,48 @@ public final class WmpcOperations
     public Object superAdminConfiguration_testConnection(String service, String body)
     {
         return client.request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", WmpcClient.of("service", service), Map.of(), body);
+    }
+
+    /** GET /api/v1/suppliers/me · operationId: supplier_get_me · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_get_me()
+    {
+        return client.request("GET", "/api/v1/suppliers/me", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/suppliers/me · operationId: supplier_put_me · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_put_me(String body)
+    {
+        return client.request("PUT", "/api/v1/suppliers/me", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/suppliers/me/documents · operationId: supplier_post_me_documents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_post_me_documents(String body)
+    {
+        return client.request("POST", "/api/v1/suppliers/me/documents", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/suppliers/me/documents/{documentId}/download · operationId: supplier_get_me_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_get_me_documents_documentId_download(String documentId)
+    {
+        return client.request("GET", "/api/v1/suppliers/me/documents/{documentId}/download", WmpcClient.of("documentId", documentId), Map.of(), null);
+    }
+
+    /** GET /api/v1/suppliers/me/listings · operationId: supplier_get_me_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_get_me_listings()
+    {
+        return client.request("GET", "/api/v1/suppliers/me/listings", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/suppliers/me/listings/{id} · operationId: supplier_put_me_listings_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_put_me_listings_id(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/suppliers/me/listings/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/suppliers/me/submit · operationId: supplier_post_me_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object supplier_post_me_submit(String body)
+    {
+        return client.request("POST", "/api/v1/suppliers/me/submit", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */

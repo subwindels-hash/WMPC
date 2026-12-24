@@ -21,6 +21,7 @@ const CommerceHome = dynamic(() => import('@/components/commerce-home/CommerceHo
 const SourcingHome = dynamic(() => import('@/components/sourcing-home/SourcingHome'), { loading: () => <ResolverSkeleton />, ssr: false });
 const B2BHome = dynamic(() => import('@/components/b2b-home/B2BHome'), { loading: () => <ResolverSkeleton />, ssr: false });
 const ChristmasHome = dynamic(() => import('@/components/christmas-home/ChristmasHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const BuilderHomepage = dynamic(() => import('@/components/homepage-builder/BuilderHomepage'), { loading: () => <ResolverSkeleton /> });
 const ClassicHomepage = dynamic(() => import('./ClassicHomepage'), { loading: () => <ResolverSkeleton />, ssr: false });
 
 /**
@@ -125,6 +126,8 @@ export default function HomepageRenderer({ initialHomepage = null, initialCatego
     template = fallbackTemplate(christmasConfig) as HomepageTemplate;
   }
 
+  // A layout published from the Homepage Builder replaces the built-in order.
+  if (template === 'MARKETPLACE' && homepage?.layout) return <BuilderHomepage layout={homepage.layout} initialCategories={initialCategories} />;
   if (template === 'MARKETPLACE') return <MarketplaceHome initialCategories={initialCategories} />;
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
   if (template === 'COMMERCE') return <CommerceHome />;

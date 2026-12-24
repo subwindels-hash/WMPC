@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ROLE_LABELS } from '@/lib/constants';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = {
+export const generateMetadata = withPageSeo('/portal', {
   title: 'Sign in to your account',
   description: 'Choose the WMPC portal for customers, vendors and delivery partners.',
   robots: { index: false, follow: false },
-};
+});
 
 const PORTALS = [
   { role: 'CUSTOMER', href: '/customer/login', icon: '🛍️', copy: 'Shop, track orders, manage returns and your account.' },

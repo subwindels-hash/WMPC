@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import GlobalBrandingFooter from '@/components/branding/GlobalBrandingFooter';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/branding');
+export const generateMetadata = withPageSeo('/branding', pageMetadata('/branding'));
 
 export default function BrandingPage() {
   return (

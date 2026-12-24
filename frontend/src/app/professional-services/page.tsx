@@ -4,15 +4,16 @@ import ProfessionalServicesDirectory from '@/components/services/ProfessionalSer
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata, serviceSchema } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/professional-services', buildMetadata({
   title: 'Other Services — hire local and international providers on WMPC',
   description:
     'Browse Other Services from providers in supported countries worldwide. Compare pricing and availability, read ratings and reviews, and enquire or book legal, accounting, IT, design, repair, tutoring, photography, home, business and specialised services.',
   path: '/professional-services',
   type: 'website',
   keywords: ['other services', 'global professional services', 'local service providers', 'hire a plumber', 'web developer', 'legal services', 'accounting', 'graphic design', 'tutors', 'photographers', 'services near me', 'international services', 'remote services', 'WMPC services'],
-});
+}));
 
 const SERVICES_FAQS = [
   {

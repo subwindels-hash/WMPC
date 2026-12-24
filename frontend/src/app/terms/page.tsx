@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/terms', buildMetadata({
   title: 'Terms of Service — WMPC',
   description: 'The terms governing buying, selling and using the WMPC global marketplace.',
   path: '/terms',
-});
+}));
 
 export default function Page() {
   return (

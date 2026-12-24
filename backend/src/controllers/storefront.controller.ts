@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { publicLayout, publicSliders } from '../services/homepageBuilder.service.js';
+import { HOME_PAGE, parsePage } from '../services/homepageLayout.schema.js';
 import * as storefrontService from '../services/storefront.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
@@ -28,8 +30,47 @@ function queryDepartment(req: Request): string | undefined {
 
 export async function getActiveHomepage(req: Request, res: Response, next: NextFunction) {
   try {
+    // Sliders assigned to an address, asked for on every public page.
+    if (typeof req.query.sliders === 'string') {
+      const sliders = await publicSliders(req.query.sliders.slice(0, 300)).catch((error: Error) => {
+        console.error('[website-builder] sliders unavailable:', error.message);
+        return [];
+      });
+      // Not kept by shared caches, so an ended campaign stops promptly.
+      res.setHeader('Cache-Control', req.user ? 'private, no-store' : 'public, max-age=30');
+      successResponse(res, { sliders });
+      return;
+    }
+    // `?page=/about` returns what the website builder has published for that page.
+    const page = parsePage(req.query.page);
+    if (page !== HOME_PAGE) {
+      const body = { success: true, data: { layout: await publicLayout(page) } };
+      if (!req.user) {
+        const etag = weakEtagFor(body);
+        if (handleConditionalGet(req, res, etag)) return;
+        setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.storefrontFeed, etag });
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
+      successResponse(res, body.data);
+      return;
+    }
     const homepage = await storefrontService.getActiveHomepage();
-    const publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
+    let publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
+    // A published Homepage Builder header and footer apply across the site; its
+    // sections render on the Marketplace template. If it cannot be read, the
+    // built-in layout is served instead of an error.
+    const layout = publicHomepage ? await publicLayout().catch((error: Error) => {
+      console.error('[homepage-builder] published layout unavailable:', error.message);
+      return null;
+    }) : null;
+    if (publicHomepage && layout) {
+      publicHomepage = {
+        ...publicHomepage,
+        chrome: { header: layout.header, footer: layout.footer, theme: layout.theme },
+        ...(publicHomepage.template === 'MARKETPLACE' ? { layout } : {}),
+      } as typeof publicHomepage;
+    }
     // Public homepage config: 60s cached + ETag 304 avoids re-transfer of
     // identical JSON on every client navigation. Revalidation in background.
     if (!req.user) {

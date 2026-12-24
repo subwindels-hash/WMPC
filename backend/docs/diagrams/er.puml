@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (926 models).
+' Machine-derived from prisma/schema.prisma (929 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -9200,6 +9200,61 @@ entity "shared_documents" as SharedDocument {
   * locked_by : Int
   * last_edited_by : Int
   * last_edited_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "supplier_profiles" as SupplierProfile {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * supplier_type : String
+  * status : String
+  * status_reason : String
+  * business_name : String
+  * country : String
+  * registration_number : String
+  * tax_id : String
+  * address : String
+  * website : String
+  * business_email : String
+  * business_phone : String
+  * representative_name : String
+  * representative_title : String
+  * manufacturing_categories : String[]
+  * product_categories : String[]
+  * capabilities : String
+  * export_experience : String
+  * shipping_capabilities : String
+  * payment_methods : String[]
+  * submitted_at : DateTime
+  * verified_at : DateTime
+  * reviewed_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "supplier_documents" as SupplierDocument {
+  * id : String
+  * tenant_id : Int
+  * supplier_id : Int
+  * doc_type : String
+  * file_name : String
+  * mime_type : String
+  * size : Int
+  * sha256 : String
+  * status : String
+  * reviewed_by : Int
+  * created_at : DateTime
+}
+entity "supplier_listings" as SupplierListing {
+  * product_id : Int
+  * tenant_id : Int
+  * supplier_id : Int
+  * lead_time_days : Int
+  * dispatch_days : Int
+  * hs_code : String
+  * certifications : String[]
+  * ship_to : String[]
+  * return_terms : String
   * created_at : DateTime
   * updated_at : DateTime
 }
