@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { seedMarketplaceCategories } from './marketplace-categories.js';
 import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { DEV_SUPER_ADMIN_PASSWORD, seedCredentials } from './seed-credentials.js';
 
 // Prisma 6 with engineType="client" makes a driver adapter MANDATORY — the
 // WASM query compiler builds SQL but cannot open a socket on its own. This
@@ -16,6 +17,14 @@ async function main() {
     const url = new URL(process.env.DATABASE_URL || '');
     if (process.env.NODE_ENV !== 'development' || url.hostname !== '127.0.0.1' || url.port !== '55433' || url.pathname !== '/wmpc_local') {
       throw new Error('Reference-only local bootstrap requires the isolated development database');
+    }
+  }
+  // Checked before the first write, so a refused run changes nothing.
+  const credentials = seedCredentials();
+  if (!referenceOnly && !credentials.superAdmin) {
+    const existing = await prisma.user.findUnique({ where: { email: 'superadmin@windels.com' }, select: { id: true } });
+    if (!existing) {
+      throw new Error('Set SEED_SUPER_ADMIN_PASSWORD. The development password is only used when NODE_ENV=development and the database is local.');
     }
   }
   console.log('🌱 Seeding database...');
@@ -387,7 +396,9 @@ async function main() {
   // interops correctly; unwrap `.default` here to match.
   const bcryptModule = await import('bcryptjs');
   const bcrypt = bcryptModule.default ?? bcryptModule;
-  const passwordHash = await bcrypt.hash('SuperAdmin@2024', 12);
+  // An existing account keeps its password (`update: {}`); a random value here
+  // only covers that case when no password was supplied.
+  const passwordHash = await bcrypt.hash(credentials.superAdmin ?? credentials.demo(''), 12);
 
   const superAdmin = await prisma.user.upsert({
     where: { email: 'superadmin@windels.com' },
@@ -408,7 +419,10 @@ async function main() {
 
   console.log('✅ Seed complete!');
   console.log('  → Roles: SUPER_ADMIN, ADMIN, VENDOR, CUSTOMER, DELIVERY');
-  console.log('  → Default Super Admin: superadmin@windels.com / SuperAdmin@2024');
+  console.log(`  → Super Admin: superadmin@windels.com (${credentials.superAdmin === DEV_SUPER_ADMIN_PASSWORD ? 'local development password, see README' : 'password not printed'})`);
+  if (!credentials.local && await bcrypt.compare(DEV_SUPER_ADMIN_PASSWORD, superAdmin.password_hash)) {
+    console.warn('  ⚠ SECURITY: superadmin@windels.com still has the published development password. Change it now.');
+  }
 
   // ---- Session 2: Fraud Rules ----
   const fraudRules = [
@@ -461,7 +475,7 @@ async function main() {
     const user = await prisma.user.create({
       data: {
         email: u.email,
-        password_hash: await bcrypt.hash(u.password, 12),
+        password_hash: await bcrypt.hash(credentials.demo(u.password), 12),
         first_name: u.first,
         last_name: u.last,
         role_id: roleByName[u.role].id,
@@ -1089,7 +1103,9 @@ async function main() {
   );
 
   console.log('✅ Session 3 seed complete!');
-  console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
+  console.log(credentials.local
+    ? '  → Demo logins: vendor@windels.com, customer@windels.com, delivery@windels.com (development passwords are in seed.ts)'
+    : '  → Demo accounts have passwords that are not printed (SEED_DEMO_PASSWORD, or random)');
 }
 
 main()

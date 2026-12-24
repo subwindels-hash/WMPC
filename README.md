@@ -89,10 +89,18 @@ WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_
 Use a separate database for those — the RLS negative tests seed fixtures
 that collide with the vitest suites.
 
-## Default Login
+## Default Login (local development only)
 
 - Email: superadmin@windels.com
 - Password: SuperAdmin@2024
+
+`npm run db:seed` uses this password only when `NODE_ENV` is `development` or `test`
+and the database is on this machine. Anywhere else it stops unless
+`SEED_SUPER_ADMIN_PASSWORD` is set (12+ characters, mixed case, a number and a symbol),
+and demo accounts get random passwords unless `SEED_DEMO_PASSWORD` is set.
+
+Re-seeding never changes an existing password. If any shared or deployed database was
+seeded before this rule, change the passwords on its `@windels.com` accounts.
 
 ## Architecture
 
