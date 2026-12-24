@@ -1221,6 +1221,48 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/stats');
     }
 
+    /** GET /api/v1/admin/suppliers · operationId: supplierAdmin_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_get_(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/suppliers');
+    }
+
+    /** GET /api/v1/admin/suppliers/{id} · operationId: supplierAdmin_get_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_get_id(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/suppliers/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/admin/suppliers/{id}/status · operationId: supplierAdmin_post_id_status · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_post_id_status(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/suppliers/{id}/status', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/admin/suppliers/documents/{documentId}/download · operationId: supplierAdmin_get_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_get_documents_documentId_download(string $documentId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/suppliers/documents/{documentId}/download', ['documentId' => $documentId]);
+    }
+
+    /** POST /api/v1/admin/suppliers/documents/{documentId}/review · operationId: supplierAdmin_post_documents_documentId_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_post_documents_documentId_review(string $documentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/suppliers/documents/{documentId}/review', ['documentId' => $documentId], body: $body);
+    }
+
+    /** POST /api/v1/admin/suppliers/listings/{id}/review · operationId: supplierAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_post_listings_id_review(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/suppliers/listings/{id}/review', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/admin/suppliers/listings/pending · operationId: supplierAdmin_get_listings_pending · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplierAdmin_get_listings_pending(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/suppliers/listings/pending');
+    }
+
     /** POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_sweepAbandonedCarts(array $body): mixed
     {
@@ -14581,6 +14623,48 @@ final class WmpcOperations
     public function superAdminConfiguration_testConnection(string $service, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/super-admin/tripgic/services/{service}/test', ['service' => $service], body: $body);
+    }
+
+    /** GET /api/v1/suppliers/me · operationId: supplier_get_me · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_get_me(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/suppliers/me');
+    }
+
+    /** PUT /api/v1/suppliers/me · operationId: supplier_put_me · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_put_me(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/suppliers/me', body: $body);
+    }
+
+    /** POST /api/v1/suppliers/me/documents · operationId: supplier_post_me_documents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_post_me_documents(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/suppliers/me/documents', body: $body);
+    }
+
+    /** GET /api/v1/suppliers/me/documents/{documentId}/download · operationId: supplier_get_me_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_get_me_documents_documentId_download(string $documentId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/suppliers/me/documents/{documentId}/download', ['documentId' => $documentId]);
+    }
+
+    /** GET /api/v1/suppliers/me/listings · operationId: supplier_get_me_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_get_me_listings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/suppliers/me/listings');
+    }
+
+    /** PUT /api/v1/suppliers/me/listings/{id} · operationId: supplier_put_me_listings_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_put_me_listings_id(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/suppliers/me/listings/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/suppliers/me/submit · operationId: supplier_post_me_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function supplier_post_me_submit(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/suppliers/me/submit', body: $body);
     }
 
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */

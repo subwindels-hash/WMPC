@@ -51,6 +51,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Affiliate Governance', href: '/dashboard/admin/affiliates', icon: '🔗' },
     { label: 'Auctions', href: '/dashboard/admin/auctions', icon: '🔨' },
     { label: 'Cars & Vehicles', href: '/dashboard/admin/automotive', icon: '🚗' },
+    { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
     { label: 'Security & Payouts', href: '/dashboard/super-admin/security', icon: '🛡️' },
     { label: 'Private Security Hire', href: '/dashboard/admin/private-security', icon: '🛡️' },
     { label: 'Google Ads', href: '/dashboard/admin/marketing/google-ads', icon: '🎯' },
@@ -94,6 +95,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Auctions', href: '/dashboard/admin/auctions', icon: '🔨' },
     { label: 'Cars & Vehicles', href: '/dashboard/admin/automotive', icon: '🚗' },
+    { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Other services', href: '/dashboard/admin/ng-services', icon: '📲' },
@@ -115,6 +117,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   VENDOR: [
     { label: 'Dashboard', href: '/dashboard/vendor', icon: '📊' },
     { label: 'Store', href: '/vendor', icon: '🏪' },
+    { label: 'Supplier Centre', href: '/supplier', icon: '🏭' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Creator', href: '/creator', icon: '🎨' },
     { label: 'Kitchen', href: '/vendor/kitchen', icon: '🍳' },

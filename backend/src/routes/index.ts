@@ -65,6 +65,8 @@ import { automotiveRoutes } from './automotive.routes.js';
 import { automotiveAdminRoutes } from './automotiveAdmin.routes.js';
 import { mobilityRoutes } from './mobility.routes.js';
 import { mobilityAdminRoutes } from './mobilityAdmin.routes.js';
+import { supplierRoutes } from './supplier.routes.js';
+import { supplierAdminRoutes } from './supplierAdmin.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
 import { legalRoutes } from './legal.routes.js';
@@ -348,6 +350,8 @@ router.use('/automotive', automotiveRoutes);
 router.use('/admin/automotive', automotiveAdminRoutes);
 router.use('/mobility', mobilityRoutes);
 router.use('/admin/mobility', mobilityAdminRoutes);
+router.use('/suppliers', supplierRoutes);
+router.use('/admin/suppliers', supplierAdminRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
 // Session 7 routes — governance, content, compliance

@@ -638,6 +638,11 @@ export async function createTypedProduct(
     const base = slugify(String(input.name)) || 'product';
     const slug = `${base}-${Date.now().toString(36)}`;
 
+    // A supplier's new product cannot go on sale before the marketplace approves it.
+    const wanted = input.publish ? 'ACTIVE' : 'DRAFT';
+    const { supplierNeedsReview } = await import('./supplier.service.js');
+    const publishStatus = await supplierNeedsReview(prisma, vendorId, 'DRAFT', wanted) ? 'PENDING_REVIEW' : wanted;
+
     const product = await prisma.product.create({
       data: withTenantId({
         vendor_id: vendorId,
@@ -654,7 +659,7 @@ export async function createTypedProduct(
           : {}),
         // Animal listings must stay unpublished until the marketplace policy
         // and seller-eligibility gates have run in createAnimalListing below.
-        status: type === 'ANIMAL' ? 'DRAFT' : input.publish ? 'ACTIVE' : 'DRAFT',
+        status: type === 'ANIMAL' ? 'DRAFT' : publishStatus,
         stock: type === 'PHYSICAL' || type === 'ANIMAL' ? Number(input.stock ?? (type === 'ANIMAL' ? input.quantity ?? 0 : 0)) : 0,
         images: input.images?.length || input.videos?.length
           ? ({ images: input.images ?? [], videos: input.videos ?? [] } as Prisma.InputJsonValue)

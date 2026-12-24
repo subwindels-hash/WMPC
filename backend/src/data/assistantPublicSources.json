@@ -7993,6 +7993,7 @@
         "/dashboard/admin/smm",
         "/dashboard/admin/sms",
         "/dashboard/admin/subscriptions",
+        "/dashboard/admin/suppliers",
         "/dashboard/admin/support",
         "/dashboard/admin/telegram",
         "/dashboard/admin/traffic-sources",
@@ -9087,6 +9088,31 @@
         "dashboard",
         "admin",
         "subscriptions"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/suppliers",
+      "title": "Dashboard — Admin — Suppliers",
+      "pageTitle": "Dashboard — Admin — Suppliers",
+      "description": "Dashboard — Admin — Suppliers workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Suppliers workspace and resources on Windels Marketplace Community. Verify businesses and approve their listings. Every decision is recorded. Listings waiting for approval Nothing to review. `} · minimum · in stock `} Lead d · dispatch d · ships to `} · Returns: Waiting for the supplier’s trade terms.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "suppliers"
       ]
     },
     {
@@ -10678,6 +10704,33 @@
         "super",
         "admin",
         "login"
+      ]
+    },
+    {
+      "href": "/supplier",
+      "title": "Supplier",
+      "pageTitle": "Supplier",
+      "description": "Supplier workspace and resources on Windels Marketplace Community.",
+      "content": "Supplier workspace and resources on Windels Marketplace Community. For manufacturers, wholesalers, distributors, dropshippers, importers and brand owners. {profile.status === 'PENDING_VERIFICATION' && !profile.submitted_at ? 'Not submitted yet. Complete the details and documents, then submit.' : STATUS_TEXT[profile.status]} Listings: $ `).join(' · ')} Type, name, country and registration numbers are locked once review starts. Verification documents Required: . PDF, JPEG or PNG up to 8 MB. Only you and marketplace staff can open them. Listings and trade terms Photos, video, price, wholesale price, minimum order, variations, weight and stock are set in the product editor. Add trade terms here to send a listing for approval. No products yet. Add one .",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "supplier"
       ]
     },
     {
@@ -22050,6 +22103,25 @@
       "authOnly": false
     },
     {
+      "title": "Dashboard — Admin — Suppliers",
+      "url": "/dashboard/admin/suppliers",
+      "destinationPath": "/dashboard/admin/suppliers",
+      "destinationTitle": "Dashboard — Admin — Suppliers",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Admin — Support",
       "url": "/dashboard/admin/support",
       "destinationPath": "/dashboard/admin/support",
@@ -23625,6 +23697,49 @@
       "navigationPath": null,
       "visibility": "ROLE_RESTRICTED",
       "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Supplier",
+      "url": "/supplier",
+      "destinationPath": "/supplier",
+      "destinationTitle": "Supplier",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Add one",
+      "url": "/vendor/products/new",
+      "destinationPath": "/vendor/products/new",
+      "destinationTitle": "Vendor — Products — New",
+      "sourcePage": "/supplier",
+      "sourcePages": [
+        "/supplier"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
         "SUPER_ADMIN"
       ],
       "authOnly": true
@@ -26458,6 +26573,7 @@
     "/dashboard/admin/smm",
     "/dashboard/admin/sms",
     "/dashboard/admin/subscriptions",
+    "/dashboard/admin/suppliers",
     "/dashboard/admin/support",
     "/dashboard/admin/telegram",
     "/dashboard/admin/traffic-sources",
@@ -26663,6 +26779,7 @@
     "/stream/[id]",
     "/subscriptions",
     "/super-admin/login",
+    "/supplier",
     "/supply-chain",
     "/support",
     "/tax",

@@ -117,6 +117,12 @@ async function reindexProduct(product: Record<string, unknown>): Promise<void> {
   await backend.indexProducts([product as never]);
 }
 
+/** Best-effort search re-index after a status change made elsewhere. */
+export async function reindexProducts(productIds: number[]): Promise<void> {
+  const products = await withFreshTenantContext(catalogPlatformContext(), (tx) => tx.product.findMany({ where: { id: { in: productIds } } }));
+  for (const product of products) scheduleSearchIndex(() => reindexProduct(productIndexDoc(product as never)));
+}
+
 async function unindexProduct(productId: number): Promise<void> {
   const { getSearchBackend } = await import('./searchBackends/router.js');
   const backend = getSearchBackend();
@@ -231,6 +237,11 @@ export async function createProduct(input: CreateProductInput, opts: { skipCache
     if (!category) throw createError(400, 'INVALID_CATEGORY', 'Category does not exist');
   }
 
+  // A supplier's new product cannot go on sale before the marketplace approves it.
+  const requestedStatus = input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE');
+  const { supplierNeedsReview } = await import('./supplier.service.js');
+  const initialStatus = await supplierNeedsReview(prisma, input.vendorId, 'DRAFT', requestedStatus) ? 'PENDING_REVIEW' : requestedStatus;
+
   const created = await prisma.product.create({
     data: withTenantId({
       vendor_id: input.vendorId,
@@ -248,7 +259,7 @@ export async function createProduct(input: CreateProductInput, opts: { skipCache
       tags: input.tags ?? [],
       ...(input.variantOptions ? { variant_options: input.variantOptions } : {}),
       ...(input.productType ? { product_type: input.productType } : {}),
-      status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
+      status: initialStatus,
     }),
   });
   // Server-side conversion + audit (same transaction). A missing/stale FX rate

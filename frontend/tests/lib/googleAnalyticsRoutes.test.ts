@@ -60,10 +60,11 @@ describe('every page of the site is classified', () => {
       // 2026-12-23: 360 -> 366, automotive marketplace. Five standard pages
       // under /cars and one staff page (/dashboard/admin/automotive).
       // Then 366 -> 369: /cars/parts, /cars/sell/parts and the parts admin page.
-      .toEqual({ total: 369, excluded: 171, standard: 164, catalogue: 34 });
+      // Then 369 -> 371: the supplier centre and the supplier admin page.
+      .toEqual({ total: 371, excluded: 172, standard: 165, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
-    expect(reasons).toEqual({ staff: 80, console: 57, health: 18, credential: 14, identity: 2 });
+    expect(reasons).toEqual({ staff: 81, console: 57, health: 18, credential: 14, identity: 2 });
   });
 
   it('the eleven pages of Visitor Intelligence (the site\'s own statistics, on main since PR #187) are staff areas: never measured', () => {

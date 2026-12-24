@@ -1017,6 +1017,41 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/stats', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/suppliers · operationId: supplierAdmin_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_get_(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/suppliers/{id} · operationId: supplierAdmin_get_id · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_get_id(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/admin/suppliers/{id}/status · operationId: supplierAdmin_post_id_status · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_post_id_status(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/{id}/status', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/suppliers/documents/{documentId}/download · operationId: supplierAdmin_get_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_get_documents_documentId_download(documentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/documents/{documentId}/download', { method: 'GET', pathParams: { documentId } });
+  }
+
+  /** POST /api/v1/admin/suppliers/documents/{documentId}/review · operationId: supplierAdmin_post_documents_documentId_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_post_documents_documentId_review(documentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/documents/{documentId}/review', { method: 'POST', pathParams: { documentId }, body });
+  }
+
+  /** POST /api/v1/admin/suppliers/listings/{id}/review · operationId: supplierAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_post_listings_id_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/listings/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/suppliers/listings/pending · operationId: supplierAdmin_get_listings_pending · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplierAdmin_get_listings_pending(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/suppliers/listings/pending', { method: 'GET' });
+  }
+
   /** POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_sweepAbandonedCarts(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/admin/sweep/abandoned-carts', { method: 'POST', body });
@@ -12150,6 +12185,41 @@ export class WmpcOperations {
   /** POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
   async superAdminConfiguration_testConnection(service: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/super-admin/tripgic/services/{service}/test', { method: 'POST', pathParams: { service }, body });
+  }
+
+  /** GET /api/v1/suppliers/me · operationId: supplier_get_me · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_get_me(): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/suppliers/me · operationId: supplier_put_me · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_put_me(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/suppliers/me/documents · operationId: supplier_post_me_documents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_post_me_documents(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me/documents', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/suppliers/me/documents/{documentId}/download · operationId: supplier_get_me_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_get_me_documents_documentId_download(documentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me/documents/{documentId}/download', { method: 'GET', pathParams: { documentId } });
+  }
+
+  /** GET /api/v1/suppliers/me/listings · operationId: supplier_get_me_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_get_me_listings(): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me/listings', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/suppliers/me/listings/{id} · operationId: supplier_put_me_listings_id · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_put_me_listings_id(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me/listings/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/suppliers/me/submit · operationId: supplier_post_me_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+  async supplier_post_me_submit(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/suppliers/me/submit', { method: 'POST', body });
   }
 
   /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */

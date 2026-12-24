@@ -801,7 +801,18 @@ export async function publishDueScheduledProducts(now = new Date()): Promise<{ p
       select: { id: true, vendor_id: true, name: true }, take: 200,
     });
     let published = 0;
+    const { supplierNeedsReview } = await import('./supplier.service.js');
     for (const p of due) {
+      // A supplier who lost verification since scheduling goes back to review.
+      if (await supplierNeedsReview(tx, p.vendor_id, 'SCHEDULED', 'ACTIVE')) {
+        const held = await tx.product.updateMany({ where: { id: p.id, status: 'SCHEDULED' }, data: { status: 'PENDING_REVIEW', scheduled_at: null } });
+        if (held.count === 1) {
+          await tx.productStatusHistory.create({
+            data: withTenantId({ product_id: p.id, from_status: 'SCHEDULED' as never, to_status: 'PENDING_REVIEW' as never, note: 'Held for supplier review' }),
+          });
+        }
+        continue;
+      }
       const claimed = await tx.product.updateMany({
         where: { id: p.id, status: 'SCHEDULED' },
         data: { status: 'ACTIVE', published_at: now, scheduled_at: null },
@@ -928,6 +939,9 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
         for (const p of owned) {
           const check = await validateForPublish(vendorId, p.id);
           if (!check.ok) continue;
+          // Bulk activation must not skip marketplace review.
+          const { needsReview } = await import('./mobility.service.js');
+          if (await needsReview(tx, p.id, p.status, 'ACTIVE')) continue;
           await tx.product.update({ where: { id: p.id }, data: { status: 'ACTIVE', published_at: new Date() } });
           affected++;
         }

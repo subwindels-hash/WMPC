@@ -821,6 +821,34 @@ class WmpcOperations:
         """GET /api/v1/admin/stats · operationId: admin_getPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/stats")
 
+    def supplierAdmin_get_(self) -> object:
+        """GET /api/v1/admin/suppliers · operationId: supplierAdmin_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/suppliers")
+
+    def supplierAdmin_get_id(self, id: str) -> object:
+        """GET /api/v1/admin/suppliers/{id} · operationId: supplierAdmin_get_id · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/suppliers/{id}", path_params={"id": id})
+
+    def supplierAdmin_post_id_status(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/suppliers/{id}/status · operationId: supplierAdmin_post_id_status · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/suppliers/{id}/status", path_params={"id": id}, body=body)
+
+    def supplierAdmin_get_documents_documentId_download(self, documentId: str) -> object:
+        """GET /api/v1/admin/suppliers/documents/{documentId}/download · operationId: supplierAdmin_get_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/suppliers/documents/{documentId}/download", path_params={"documentId": documentId})
+
+    def supplierAdmin_post_documents_documentId_review(self, documentId: str, body: object) -> object:
+        """POST /api/v1/admin/suppliers/documents/{documentId}/review · operationId: supplierAdmin_post_documents_documentId_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/suppliers/documents/{documentId}/review", path_params={"documentId": documentId}, body=body)
+
+    def supplierAdmin_post_listings_id_review(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/suppliers/listings/{id}/review · operationId: supplierAdmin_post_listings_id_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/suppliers/listings/{id}/review", path_params={"id": id}, body=body)
+
+    def supplierAdmin_get_listings_pending(self) -> object:
+        """GET /api/v1/admin/suppliers/listings/pending · operationId: supplierAdmin_get_listings_pending · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/suppliers/listings/pending")
+
     def admin_sweepAbandonedCarts(self, body: object) -> object:
         """POST /api/v1/admin/sweep/abandoned-carts · operationId: admin_sweepAbandonedCarts · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/sweep/abandoned-carts", body=body)
@@ -9728,6 +9756,34 @@ class WmpcOperations:
     def superAdminConfiguration_testConnection(self, service: str, body: object) -> object:
         """POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", path_params={"service": service}, body=body)
+
+    def supplier_get_me(self) -> object:
+        """GET /api/v1/suppliers/me · operationId: supplier_get_me · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/suppliers/me")
+
+    def supplier_put_me(self, body: object) -> object:
+        """PUT /api/v1/suppliers/me · operationId: supplier_put_me · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/suppliers/me", body=body)
+
+    def supplier_post_me_documents(self, body: object) -> object:
+        """POST /api/v1/suppliers/me/documents · operationId: supplier_post_me_documents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/suppliers/me/documents", body=body)
+
+    def supplier_get_me_documents_documentId_download(self, documentId: str) -> object:
+        """GET /api/v1/suppliers/me/documents/{documentId}/download · operationId: supplier_get_me_documents_documentId_download · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/suppliers/me/documents/{documentId}/download", path_params={"documentId": documentId})
+
+    def supplier_get_me_listings(self) -> object:
+        """GET /api/v1/suppliers/me/listings · operationId: supplier_get_me_listings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/suppliers/me/listings")
+
+    def supplier_put_me_listings_id(self, id: str, body: object) -> object:
+        """PUT /api/v1/suppliers/me/listings/{id} · operationId: supplier_put_me_listings_id · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/suppliers/me/listings/{id}", path_params={"id": id}, body=body)
+
+    def supplier_post_me_submit(self, body: object) -> object:
+        """POST /api/v1/suppliers/me/submit · operationId: supplier_post_me_submit · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/suppliers/me/submit", body=body)
 
     def supplyChain_forecast(self, body: object) -> object:
         """POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)"""

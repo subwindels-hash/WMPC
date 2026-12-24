@@ -385,7 +385,9 @@ export async function createAnimalListing(input: {
     policy: policy as never,
   });
 
-  const productStatus = input.publish ? (decision.status === 'PUBLISHED' ? 'ACTIVE' : 'PENDING_REVIEW') : 'DRAFT';
+  let productStatus: 'ACTIVE' | 'PENDING_REVIEW' | 'DRAFT' = input.publish ? (decision.status === 'PUBLISHED' ? 'ACTIVE' : 'PENDING_REVIEW') : 'DRAFT';
+  const { supplierNeedsReview } = await import('./supplier.service.js');
+  if (await supplierNeedsReview(prisma, input.vendorId, product.status, productStatus)) productStatus = 'PENDING_REVIEW';
   const documentStatus = docs.length ? 'VENDOR_PROVIDED' : 'NOT_SUBMITTED';
   const animal = await (async (tx) => {
     const updatedProduct = await tx.product.update({

@@ -7,6 +7,7 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { withFreshTenantContext } from '../config/database.js';
+import { supplierNeedsReview } from './supplier.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { catalogPlatformContext } from './storefront.service.js';
@@ -163,6 +164,9 @@ export async function reviewListing(adminId: number, productId: number, approve:
   if (approve ? current.status !== 'PENDING_REVIEW' : !['PENDING_REVIEW', 'ACTIVE'].includes(current.status)) {
     throw createError(409, 'INVALID_STATE', `A ${current.status} listing cannot be ${approve ? 'approved' : 'rejected'}`);
   }
+  if (approve && await db((tx) => supplierNeedsReview(tx, current.vendor_id, 'APPROVED', 'ACTIVE'))) {
+    throw createError(409, 'SUPPLIER_NOT_VERIFIED', 'Verify the supplier before approving its listings');
+  }
   if (!approve && !note?.trim()) throw createError(400, 'NOTE_REQUIRED', 'Give the vendor a reason');
   await setStatus(productId, approve ? 'ACTIVE' : 'REJECTED', adminId, note ?? 'Approved');
   await notify(current.vendor_id, {
@@ -180,8 +184,10 @@ export async function setFeatured(productId: number, featured: boolean) {
   });
 }
 
-/** Vendor status changes may not skip review of a mobility listing. */
+/** Vendor status changes may not skip review of a mobility or supplier listing. */
 export async function needsReview(tx: Tx, productId: number, from: string, to: string): Promise<boolean> {
+  const product = await tx.product.findUnique({ where: { id: productId }, select: { vendor_id: true } });
+  if (product && await supplierNeedsReview(tx, product.vendor_id, from, to)) return true;
   if (!['ACTIVE', 'PUBLISHED', 'SCHEDULED', 'FEATURED'].includes(to)) return false;
   if (['APPROVED', 'ACTIVE', 'PUBLISHED', 'FEATURED'].includes(from)) return false;
   return Boolean(await tx.mobilityListing.findUnique({ where: { product_id: productId }, select: { product_id: true } }));

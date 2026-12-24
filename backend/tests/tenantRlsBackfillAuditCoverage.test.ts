@@ -99,6 +99,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-push-subscriptions-backfill-audit.sql',
   // Automotive marketplace (20261223110000_automotive_marketplace).
   'tenant-rls-automotive-backfill-audit.sql',
+  'tenant-rls-supplier-network-backfill-audit.sql',
   'tenant-rls-mobility-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';

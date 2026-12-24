@@ -229,6 +229,9 @@ const GROUPS: GroupSpec[] = [
       // Automotive seller identity. Vehicle orders reference the account by id
       // and are severed when the user record is anonymised.
       'auto_sellers',
+      // Verified supplier identity: listings and orders reference the business,
+      // so the representative and contact details are anonymised.
+      'supplier_profiles',
     ],
   },
   {
@@ -417,6 +420,10 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
   identity_federations: ['email'],
   auto_sellers: ['display_name', 'phone', 'address', 'about', 'registration_number', 'status'],
   warehouses: ['address'],
+  supplier_profiles: [
+    'representative_name', 'representative_title', 'business_email', 'business_phone',
+    'address', 'website', 'tax_id', 'status',
+  ],
   gift_card_authorizations: ['ip_address'],
   gift_card_trade_redemptions: [
     'ip_address', 'encrypted_credentials', 'code_fingerprint',
@@ -434,6 +441,8 @@ export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
 const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
   customer_bank_accounts: { verification_status: 'REVOKED', is_default: false },
   auto_sellers: { display_name: 'Deleted seller', phone: '', status: 'REVOKED' },
+  // NOT NULL contact columns need tombstones; the business stops trading.
+  supplier_profiles: { representative_name: 'Erased', business_email: '', business_phone: '', address: '', status: 'REJECTED' },
   // payer_name is NOT NULL on government_payment_transactions, so it needs a
   // non-null tombstone; email/phone/custom_fields default to NULL.
   government_payment_transactions: { payer_name: 'Erased Payer' },

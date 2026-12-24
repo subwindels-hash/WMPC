@@ -239,13 +239,14 @@ export function inventory() {
   // services catalogue, 2026-12-22), so the contract now carries 204.
   // One more appended after it (government payment lifecycle,
   // 2026-12-23): 205. Then the automotive marketplace and parts: 207.
+  // Then the supplier network: 208.
   // The mid-contract anchors [187]/[188] are unchanged (append-only
   // growth).
   requireMatch(
-    history.length === 207 &&
+    history.length === 208 &&
       history[187].name.endsWith('_wallet_support') &&
       history[188].name.endsWith('_webhooks') &&
-      history.at(-1).name === '20261223120000_mobility_parts',
+      history.at(-1).name === '20261223130000_supplier_network',
   );
   const migrations = history.slice(158).map(({ name, sha256 }, i) => {
     const ordinal = i + 159;

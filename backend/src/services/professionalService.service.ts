@@ -386,6 +386,9 @@ export async function createServiceListing(userId: number, input: ServiceListing
   const images = input.images?.length ? { images: input.images, videos: [] } : undefined;
 
   const created = await withTenantContext(productVendorContext(vendor.tenant_id, userId), async (dbtx) => {
+    const wanted = (input.status ?? 'ACTIVE') as ProductStatus;
+    const { supplierNeedsReview } = await import('./supplier.service.js');
+    const initialStatus: ProductStatus = await supplierNeedsReview(dbtx, userId, 'DRAFT', wanted) ? 'PENDING_REVIEW' : wanted;
     const product = await dbtx.product.create({
       data: withTenantId({
         vendor_id: userId,
@@ -395,7 +398,7 @@ export async function createServiceListing(userId: number, input: ServiceListing
         description: input.description ?? null,
         price: new Prisma.Decimal(input.price),
         currency: (profile.currency ?? 'NGN').slice(0, 3),
-        status: (input.status ?? 'ACTIVE') as ProductStatus,
+        status: initialStatus,
         product_type: 'SERVICE',
         images: images ?? undefined,
         tags,
@@ -478,6 +481,10 @@ export async function updateServiceListing(productId: number, userId: number, in
     }
     const nextPrice = input.price != null ? new Prisma.Decimal(input.price) : undefined;
     const nextStatus = input.status ? (input.status as ProductStatus) : undefined;
+    const { supplierNeedsReview } = await import('./supplier.service.js');
+    if (nextStatus && await supplierNeedsReview(dbtx, userId, product.status, nextStatus)) {
+      throw createError(409, 'REVIEW_REQUIRED', 'This listing must be approved by the marketplace first');
+    }
     const availability = input.availability
       ? scheduleFrom(input.availability, parseSchedule(product.service_extension?.availability))
       : null;

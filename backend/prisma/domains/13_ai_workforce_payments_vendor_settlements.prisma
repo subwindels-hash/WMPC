@@ -1290,3 +1290,78 @@ model SharedDocument {
   @@index([owner_id])
   @@map("shared_documents")
 }
+
+/// Supplier network: a vendor account that trades as a manufacturer,
+/// wholesaler, distributor, dropshipper, importer/exporter or brand owner.
+model SupplierProfile {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int       @map("tenant_id")
+  user_id                  Int       @unique @map("user_id")
+  supplier_type            String    @map("supplier_type")
+  status                   String    @default("PENDING_VERIFICATION")
+  status_reason            String?   @map("status_reason")
+  business_name            String    @map("business_name")
+  country                  String    @db.Char(2)
+  registration_number      String    @map("registration_number")
+  tax_id                   String?   @map("tax_id")
+  address                  String
+  website                  String?
+  business_email           String    @map("business_email")
+  business_phone           String    @map("business_phone")
+  representative_name      String    @map("representative_name")
+  representative_title     String?   @map("representative_title")
+  manufacturing_categories String[]  @default([]) @map("manufacturing_categories")
+  product_categories       String[]  @default([]) @map("product_categories")
+  capabilities             String?
+  export_experience        String?   @map("export_experience")
+  shipping_capabilities    String?   @map("shipping_capabilities")
+  payment_methods          String[]  @default([]) @map("payment_methods")
+  submitted_at             DateTime? @map("submitted_at")
+  verified_at              DateTime? @map("verified_at")
+  reviewed_by              Int?      @map("reviewed_by")
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenant_id, country, registration_number])
+  @@index([tenant_id, status])
+  @@index([country, supplier_type])
+  @@map("supplier_profiles")
+}
+
+model SupplierDocument {
+  id          String   @id @db.Uuid
+  tenant_id   Int      @map("tenant_id")
+  supplier_id Int      @map("supplier_id")
+  doc_type    String   @map("doc_type")
+  file_name   String   @map("file_name")
+  mime_type   String   @map("mime_type")
+  size        Int
+  sha256      String
+  status      String   @default("PENDING")
+  reviewed_by Int?     @map("reviewed_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([supplier_id])
+  @@index([tenant_id])
+  @@map("supplier_documents")
+}
+
+/// Trade terms of one product. Price, MOQ, stock, media, variations, weight and
+/// dimensions stay on the existing product records.
+model SupplierListing {
+  product_id     Int      @id @map("product_id")
+  tenant_id      Int      @map("tenant_id")
+  supplier_id    Int      @map("supplier_id")
+  lead_time_days Int      @map("lead_time_days")
+  dispatch_days  Int      @map("dispatch_days")
+  hs_code        String?  @map("hs_code")
+  certifications String[] @default([])
+  ship_to        String[] @default([]) @map("ship_to")
+  return_terms   String   @map("return_terms")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([supplier_id])
+  @@index([tenant_id])
+  @@map("supplier_listings")
+}

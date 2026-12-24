@@ -34,7 +34,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // GovernmentPaymentVerification, GovernmentPaymentNotification;
         // same ticket).
         // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-        prismaModels: 926,
+        prismaModels: 929,
         // 114 + 1 (Google Ads, PR #188)
         // + 4 (2026-12-22, Government Services Slice 1: GovernmentLevel,
         // GovProvider, GovEnvironment, GovernmentServiceStatus;
@@ -64,7 +64,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // (payments initiate/list/detail/verify/verifications + notifications;
         // same ticket).
         // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-        openApiPaths: 2153,
+        openApiPaths: 2166,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -81,7 +81,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2602 -> 2608 (2026-12-23): the six Slice 3 payment lifecycle
         // operations above (same ticket).
         // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-        openApiOperations: 2655,
+        openApiOperations: 2669,
       }),
     );
   });
@@ -132,7 +132,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     // 910 -> 914 (2026-12-23): Slice 3 adds the four tenant payment
     // lifecycle tables (same ticket).
     // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-    expect(surface.prismaModels).toBe(926);
+    expect(surface.prismaModels).toBe(929);
     // 115 -> 119 (2026-12-22): GovernmentLevel, GovProvider, GovEnvironment,
     // GovernmentServiceStatus (same ticket).
     // 119 -> 121 (2026-12-23): GovernmentPaymentStatus,
