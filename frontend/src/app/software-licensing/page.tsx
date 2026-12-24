@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/software-licensing', buildMetadata({
   title: 'Software Licensing — WMPC',
   description: 'Buy, manage and verify software licenses for digital products on WMPC.',
   path: '/software-licensing',
-});
+}));
 
 const features = [
   { title: 'For buyers', body: 'Find your purchased licenses, manage installations and access eligible software updates from your library.', href: '/library/licenses', action: 'Go to My Licenses' },

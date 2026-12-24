@@ -63,6 +63,8 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
     return p;
   };
 
+  await nav.getByRole('button', { name: 'Page settings' }).click();
+  await settings.getByLabel('Search title').fill(tag + ' About search title');
   await addText(tag + ' about');
   await settings.getByLabel('Position on the page').selectOption('before');
   await frame.getByTestId('page-sections-before').getByText(tag + ' about').waitFor();
@@ -96,15 +98,29 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
   await nav.getByRole('button', { name: 'Page settings' }).click();
   await settings.getByLabel('Page content').selectOption('replace');
   await settings.getByLabel('Hide the site footer').check();
+  await settings.getByLabel('Search title').fill(tag + ' Landing search title');
   await addText(tag + ' landing');
-  await frame.getByText(tag + ' landing').waitFor();
+  await frame.getByRole('heading', { name: tag + ' landing' }).waitFor();
   await publish();
   p = await visit(`/pages/${slug}`);
-  await p.getByText(tag + ' landing').waitFor();
+  await p.getByRole('heading', { name: tag + ' landing' }).waitFor();
   must(!(await p.getByText('Page not found').count()), 'landing page still shows not found');
   must(!(await p.getByTestId('footer-primary-band').count()), 'footer still shown');
   await p.screenshot({ path: path.join(OUT, 'landing.png') });
   step('new landing page is live, with its footer hidden');
+
+  // Titles come from the server, so read the HTML a search engine receives.
+  const served = async (address, check, message) => {
+    for (let i = 0; i < 36; i += 1) {
+      const html = await (await fetch(BASE + address)).text();
+      if (check(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '')) return;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    throw new Error(message);
+  };
+  await served('/about', (t) => t === tag + ' About search title', 'published title never reached /about');
+  await served(`/pages/${slug}`, (t) => t === tag + ' Landing search title', 'published title never reached the landing page');
+  step('published search titles are in the server HTML');
 
   for (const address of [`/dashboard/admin/homepage-builder?page=${encodeURIComponent(`/pages/${slug}`)}`, '/dashboard/admin/homepage-builder?page=%2Fabout']) {
     await page.goto(BASE + address);
@@ -114,8 +130,10 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
     ]);
   }
   p = await visit('/about');
-  must(!(await p.getByText(tag + ' about').count()), 'unpublish failed');
+  must(!(await p.getByRole('heading', { name: tag + ' about', exact: true }).count()), 'unpublish failed');
   step('both pages unpublished');
+  await served('/about', (t) => t.startsWith('About WMPC'), 'the built-in title did not come back');
+  step('the built-in title is back');
   console.log('page errors:', errors.length ? errors : 'none');
   console.log('screenshots:', OUT);
   if (errors.length) process.exitCode = 1;

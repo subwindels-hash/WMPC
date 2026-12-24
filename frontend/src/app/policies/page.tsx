@@ -4,8 +4,9 @@ import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import PolicyManagementCenter from '@/components/policyManagement/PolicyManagementCenter';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/policies');
+export const generateMetadata = withPageSeo('/policies', pageMetadata('/policies'));
 
 export default function Page() {
   return (

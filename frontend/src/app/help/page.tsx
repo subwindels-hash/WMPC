@@ -4,6 +4,7 @@ import HelpCenter from '@/components/help/HelpCenter';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 import { HELP_CATEGORIES } from '@/lib/helpCenter';
+import { withPageSeo } from '@/lib/pageSeo';
 
 /**
  * Public Help Center.
@@ -15,7 +16,7 @@ import { HELP_CATEGORIES } from '@/lib/helpCenter';
  * marketplace route.
  */
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/help', buildMetadata({
   title: 'Help Center — WMPC',
   description:
     'WMPC Help Center: everything you need to shop, sell, pay, and manage your orders on WINDELS Marketplace Community.',
@@ -30,7 +31,7 @@ export const metadata: Metadata = buildMetadata({
     'track order',
     'returns and refunds',
   ],
-});
+}));
 
 export default function Page() {
   const articleCount = HELP_CATEGORIES.reduce((total, c) => total + c.articles.length, 0);

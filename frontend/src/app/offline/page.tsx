@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata = {
+export const generateMetadata = withPageSeo('/offline', {
   title: 'Offline',
   robots: { index: false },
-};
+});
 
 export default function OfflinePage() {
   return (

@@ -3,6 +3,8 @@
  * so it always matches the real site.
  */
 import routes from './pageRoutes.json';
+/** Pages whose metadata reads the builder, through `withPageSeo`. */
+import seoPages from './seoPages.json';
 
 /** Signed-in workspaces keep their own layouts. */
 const PRIVATE = ['/dashboard', '/admin', '/super-admin', '/control-admin', '/vendor', '/api'];
@@ -14,6 +16,7 @@ const NOT_A_PAGE = new Set(['/pages/[slug]', '/s/[store]/[[...slug]]', '/auth/oa
 const isPrivate = (path: string) => PRIVATE.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 export const isLandingPage = (page: string) => /^\/pages\/[a-z0-9-]+$/.test(page);
 export const canReplaceContent = (page: string) => REPLACEABLE.has(page) || isLandingPage(page);
+export const supportsSeo = (page: string) => (seoPages as string[]).includes(page) || isLandingPage(page);
 export const isTemplatePage = (page: string) => page.includes('[');
 
 export const WEBSITE_PAGES: string[] = (routes as string[]).filter((route) => !isPrivate(route) && !NOT_A_PAGE.has(route));

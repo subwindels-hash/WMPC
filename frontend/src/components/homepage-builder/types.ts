@@ -32,7 +32,8 @@ export interface Section {
 export interface Header { navLinks: Array<{ label: string; url: string }>; logoUrl: string; showSearch: boolean; navBackground: string; showWishlist: boolean; showNotifications: boolean; searchPosition: 'inline' | 'above' | 'below'; showCart: boolean; showAccount: boolean }
 export interface FooterLink { label: string; url: string }
 export interface Footer { tagline: string; contactEmail: string; contactPhone: string; contactAddress: string; socialLinks: FooterLink[]; links: FooterLink[] }
-export interface PageSettings { mode: 'around' | 'replace'; background: string; hideHeader: boolean; hideFooter: boolean }
+export interface PageSettings { mode: 'around' | 'replace'; background: string; hideHeader: boolean; hideFooter: boolean; seo?: PageSeo }
+export interface PageSeo { title: string; description: string; image: string; noindex: boolean }
 export interface Layout { version: 1; header: Header; footer: Footer; page?: PageSettings; sections: Section[] }
 export interface PublishedLayout { header: Header; footer?: Footer; page?: PageSettings; sections: Section[]; data: Record<string, any[]> }
 

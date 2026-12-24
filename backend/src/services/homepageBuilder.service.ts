@@ -42,6 +42,10 @@ export function parseLayout(input: unknown, page: string = HOME_PAGE): HomepageL
 
 function checkForPage(layout: HomepageLayout, page: string) {
   if (page === HOME_PAGE) return;
+  // One title for every product or vendor would replace their own titles.
+  if (page.includes('[') && Object.values(layout.page?.seo ?? {}).some(Boolean)) {
+    throw createError(400, 'INVALID_LAYOUT', 'This page covers many items, which keep their own search titles.');
+  }
   // Built-in widgets read the homepage's own data and only work there.
   const builtin = layout.sections.find((section) => !(CUSTOM_SECTIONS as readonly string[]).includes(section.type));
   if (builtin) throw createError(400, 'INVALID_LAYOUT', `The "${builtin.type}" section is only available on the homepage.`);

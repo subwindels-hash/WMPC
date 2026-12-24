@@ -74,7 +74,7 @@ describeDb('homepage builder on a real database', () => {
     expect(start.data.published).toBe(false);
     expect(start.data.draft.sections.map((s: { type: string }) => s.type)).toEqual(expect.arrayContaining(['hero', 'trust', 'topVendors']));
 
-    const save = (revision: number, sections: object[], who = 'SUPER_ADMIN') => api(who, 'PUT', `${base}/draft`, { revision, layout: { version: 1, sections } });
+    const save = (revision: number, sections: object[], who = 'SUPER_ADMIN') => api(who, 'PUT', `${base}/draft`, { revision, layout: { version: 1, sections, page: { seo: { title: `Home ${tag}` } } } });
     for (const bad of [
       { id: 'x', type: 'text', settings: { buttonUrl: 'javascript:alert(1)' } },
       { id: 'x', type: 'text', settings: { buttonUrl: '//evil.test' } },
@@ -100,6 +100,7 @@ describeDb('homepage builder on a real database', () => {
     const first = await api('SUPER_ADMIN', 'POST', `${base}/publish`, { revision: 1 });
     expect(first.status, first.text).toBe(200);
     expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
+    expect((await publicHome()).layout.page.seo.title).toBe(`Home ${tag}`);
 
     // An Admin can do only what the Super Admin grants.
     expect((await api('ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: true })).status).toBe(403);
@@ -233,14 +234,17 @@ describeDb('homepage builder on a real database', () => {
     expect((await api('SUPER_ADMIN', 'GET', at('', '/shipping'))).data).toMatchObject({ revision: 0, published: false, canReplace: true });
     expect((await save('/checkout', 0, { page: { mode: 'replace' } })).code).toBe('INVALID_LAYOUT');
     expect((await save('/about', 0, { sections: [{ id: 'h', type: 'hero' }] })).code).toBe('INVALID_LAYOUT');
+    // A shared title would replace every product's own; script addresses never save.
+    expect((await save('/products/[id]', 0, { page: { seo: { title: 'One title' } } })).code).toBe('INVALID_LAYOUT');
+    expect((await save('/shop', 0, { page: { seo: { image: 'javascript:alert(1)' } } })).status).toBe(400);
 
     expect((await save('/about', 0, { sections: [{ ...text('a', `About ${tag}`), placement: 'before' }] })).status).toBe(200);
-    expect((await save(landing, 0, { page: { mode: 'replace', background: '#101010', hideFooter: true }, sections: [text('l', `Landing ${tag}`)] })).status).toBe(200);
+    expect((await save(landing, 0, { page: { mode: 'replace', background: '#101010', hideFooter: true, seo: { title: 'Landing title' } }, sections: [text('l', `Landing ${tag}`)] })).status).toBe(200);
     expect(await publicPage('/about')).toBeNull();
     expect((await publish('/about', 1)).status).toBe(200);
     expect((await publish(landing, 1)).status).toBe(200);
     expect((await publicPage('/about')).sections[0]).toMatchObject({ placement: 'before', settings: { title: `About ${tag}` } });
-    expect((await publicPage(landing)).page).toEqual({ mode: 'replace', background: '#101010', hideHeader: false, hideFooter: true });
+    expect((await publicPage(landing)).page).toEqual({ mode: 'replace', background: '#101010', hideHeader: false, hideFooter: true, seo: { title: 'Landing title', description: '', image: '', noindex: false } });
     expect(await publicPage('/terms')).toBeNull();
     const homeAfter = (await api('SUPER_ADMIN', 'GET', base)).data;
     expect([homeAfter.revision, homeAfter.published]).toEqual([homeBefore.revision, homeBefore.published]);

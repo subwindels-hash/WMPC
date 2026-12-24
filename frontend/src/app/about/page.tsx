@@ -2,15 +2,16 @@ import type { Metadata } from 'next';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { aboutPageSchema, breadcrumbSchema, buildMetadata, organizationSchema } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/about', buildMetadata({
   title: 'About WMPC — Global Professional Marketplace',
   description:
     'Learn about WMPC: a global e-commerce marketplace connecting verified vendors, creators, service providers and buyers across supported countries, with secure checkout and destination-dependent delivery.',
   path: '/about',
   type: 'website',
   keywords: ['about WMPC', 'WINDELS marketplace', 'global e-commerce', 'global marketplace'],
-});
+}));
 
 export default function Page() {
   return (

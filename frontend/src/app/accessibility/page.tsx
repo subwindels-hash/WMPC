@@ -3,8 +3,9 @@ import AccessibilityFramework from '@/components/accessibilityFramework/Accessib
 import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/accessibility');
+export const generateMetadata = withPageSeo('/accessibility', pageMetadata('/accessibility'));
 
 export default function Page() {
   return (

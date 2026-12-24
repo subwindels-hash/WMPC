@@ -3,8 +3,9 @@ import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
 import LowCodeBuilder from '@/components/lowCode/LowCodeBuilder';
 import WorkflowBuilder from '@/components/workflow/WorkflowBuilder';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/low-code');
+export const generateMetadata = withPageSeo('/low-code', pageMetadata('/low-code'));
 
 export default function Page() {
   return (

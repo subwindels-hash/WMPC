@@ -4,8 +4,9 @@ import B2BAccountManager from '@/components/b2b/B2BAccountManager';
 import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/b2b');
+export const generateMetadata = withPageSeo('/b2b', pageMetadata('/b2b'));
 
 const BENEFITS = [
   ['🏭', 'Verified suppliers', 'Source from manufacturers, wholesalers and distributors whose business and payout details have been verified.'],

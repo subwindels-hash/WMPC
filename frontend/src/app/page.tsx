@@ -6,8 +6,9 @@ import { categoryIcon } from '@/lib/categoryIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEFAULT_OG_IMAGE, SITE_URL, buildMetadata, organizationSchema, websiteSchema } from '@/lib/seo';
 import type { Homepage } from '@/types/store.types';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/', buildMetadata({
   title: 'WINDELS Marketplace Community — Shop. Sell. Succeed.',
   description:
     'Discover trusted vendors, products, other services, live shopping, digital goods, subscriptions and secure marketplace deals from sellers in supported countries worldwide on WINDELS Marketplace Community.',
@@ -25,7 +26,7 @@ export const metadata: Metadata = buildMetadata({
     'international vendors',
     'global marketplace',
   ],
-});
+}));
 
 /**
  * Multi-homepage system entry point.

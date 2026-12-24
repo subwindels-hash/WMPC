@@ -3,14 +3,15 @@ import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/sell', buildMetadata({
   title: 'Sell on WMPC — Reach Global Buyers',
   description: 'Open your WMPC store: global reach, professional storefront themes, escrow-backed payouts and seller analytics.',
   path: '/sell',
   type: 'website',
   keywords: ['sell online globally', 'start business', 'WMPC vendor', 'become seller', 'open online store'],
-});
+}));
 
 const SELL_FAQS = [
   { question: 'How much does it cost to open a store?', answer: 'Opening a WMPC store is free. Marketplace commission, payment processing and any paid features are transparent and displayed during seller onboarding.' },

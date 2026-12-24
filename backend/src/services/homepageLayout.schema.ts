@@ -133,6 +133,13 @@ export const layoutSchema = z.object({
     background: hex.default(''),
     hideHeader: z.boolean().default(false),
     hideFooter: z.boolean().default(false),
+    // What search engines and link previews show. Empty keeps the built-in text.
+    seo: z.object({
+      title: plain(70).default(''),
+      description: plain(200).default(''),
+      image: image.default(''),
+      noindex: z.boolean().default(false),
+    }).optional(),
   }).optional(),
   sections: z.array(sectionSchema).max(60),
 }).superRefine((layout, ctx) => {

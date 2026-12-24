@@ -34,13 +34,29 @@ around a page, but cannot rewrite the text or controls inside it.
 - Permissions are those of the Homepage Builder: Super Admin, or Admins when granted. The grant
   covers all pages together.
 
+## Search and sharing (SEO)
+
+Each supported page has a search title, search description, sharing image and a "do not list"
+setting, written into the HTML by the server. Empty fields keep the built-in text, which also
+applies when the API is unreachable. Set the homepage's in the builder's "Search and sharing
+(SEO)" tab.
+
+- Supported: the pages listed in `frontend/src/lib/seoPages.json` and custom landing pages.
+- Not supported: product, vendor, article and other item templates, which keep their own
+  titles, and pages that never declared metadata (cart and checkout among them).
+- Changes, including unpublishing, can take about a minute.
+- "Do not list" sets the page's robots tag. It does not remove the page from the sitemap.
+
+To support another page, export `generateMetadata = withPageSeo('/path', metadata)` and add the
+path to `seoPages.json`. A test checks that every listed page does so.
+
 ## Sessions
 
 | Session | Scope | State |
 | ------- | ----- | ----- |
 | 1 | Per-page drafts, publishing, schedules, versions and public read | Done, `726f0e8` |
 | 2 | Page list, editor, preview on the real page, sections on public pages | Done |
-| 3 | SEO title, description and metadata per page | Not started |
+| 3 | SEO title, description, sharing image and listing setting per page | Done |
 | 4 | Shared settings: typography, colour palette, buttons, announcement bar, menus (with Theme Studio) | Not started |
 | 5 | Per-page header overrides; editing one product, vendor or article | Not started |
 | 6 | Editing built-in text and images inside content pages, by converting them to sections | Not started |
@@ -52,10 +68,10 @@ around a page, but cannot rewrite the text or controls inside it.
   miss them, and a replaced page still sends its original content to crawlers. Its original
   content can also appear briefly before the replacement.
 - Public changes can take about a minute to reach visitors because of caching.
-- A custom landing page has no title or description of its own until session 3.
 
 ## Tests
 
 - `backend/tests/homepageBuilderDb.test.ts` (needs `WMPC_RUN_DB_TESTS=1`)
 - `frontend/tests/components/website-builder.test.tsx`
+- `frontend/tests/lib/pageSeo.test.ts`
 - `frontend/scripts/website-builder-live-check.cjs`

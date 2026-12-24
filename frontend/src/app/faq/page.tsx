@@ -3,6 +3,7 @@ import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata, faqSchema } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
 const FAQS = [
   {
@@ -47,12 +48,12 @@ const FAQS = [
   },
 ];
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/faq', buildMetadata({
   title: 'Frequently Asked Questions — WMPC',
   description: 'Answers about ordering, payments, delivery, returns, selling and accounts on WMPC.',
   path: '/faq',
   keywords: ['WMPC FAQ', 'frequently asked questions', 'WMPC help', 'buying on WMPC'],
-});
+}));
 
 export default function Page() {
   return (

@@ -6,8 +6,9 @@ import GiftCardRedemptionGate from '@/components/giftCardPlatform/GiftCardRedemp
 import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = pageMetadata('/gift-cards');
+export const generateMetadata = withPageSeo('/gift-cards', pageMetadata('/gift-cards'));
 
 const OCCASIONS = [
   ['🎂', 'Birthdays', 'A thoughtful gift they can choose themselves.'],

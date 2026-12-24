@@ -5,15 +5,16 @@ import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import JsonLd from '@/components/seo/JsonLd';
 import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { withPageSeo } from '@/lib/pageSeo';
 
-export const metadata: Metadata = buildMetadata({
+export const generateMetadata = withPageSeo('/products', buildMetadata({
   title: 'Shop all products',
   description:
     'Browse verified products from trusted vendors across every WMPC category and supported country, with buyer protection, secure checkout and destination-dependent delivery.',
   path: '/products',
   type: 'website',
   keywords: ['shop online', 'global products', 'WMPC products', 'buy electronics', 'fashion', 'home goods', 'verified vendors'],
-});
+}));
 
 const PRODUCTS_FAQS = [
   {

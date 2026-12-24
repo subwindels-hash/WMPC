@@ -9,7 +9,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 import { isTemplatePage, pageName } from '@/lib/websitePages';
 import { clearPublicDataCache } from '@/lib/publicDataCache';
-import PageSettingsPanel from '@/components/homepage-builder/PageSettingsPanel';
+import PageSettingsPanel, { SeoFields } from '@/components/homepage-builder/PageSettingsPanel';
 import { PREVIEW_MESSAGE } from '@/components/homepage-builder/usePageLayout';
 import SectionInspector, { FooterEditor, fromLocal } from '@/components/homepage-builder/SectionInspector';
 import { Check, ColorField, errorMessage, Field, ImageField, Select, SMALL } from '@/components/homepage-builder/fields';
@@ -184,6 +184,7 @@ function Builder({ page }: { page: string }) {
 
   const header = (patch: Partial<Header>) => change({ ...layout, header: { ...layout.header, ...patch } });
   const footer = (patch: Partial<Footer>) => change({ ...layout, footer: { ...layout.footer, ...patch } });
+  const pageSettings = (patch: Partial<PageSettings>) => change({ ...layout, page: { mode: 'around', background: '', hideHeader: false, hideFooter: false, ...layout.page, ...patch } });
   const scale = boxWidth ? Math.min(1, boxWidth / WIDTHS[device]) : 1;
   const frameHeight = 760;
 
@@ -272,6 +273,7 @@ function Builder({ page }: { page: string }) {
             </div>
           </li>)}
         </ol>
+        {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'seo' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('seo')}>Search and sharing (SEO)</button>}
         {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'footer' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('footer')}>Footer</button>}
         <label className="block text-xs font-bold">Add section
           <select className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" value="" onChange={(e) => { if (e.target.value) addChosen(e.target.value); }}>
@@ -309,7 +311,7 @@ function Builder({ page }: { page: string }) {
             <button type="button" className={SMALL} aria-label={`Remove menu item ${i + 1}`} onClick={() => header({ navLinks: layout.header.navLinks.filter((_, x) => x !== i) })}>✕</button>
           </div>)}
           <button type="button" className={SMALL} disabled={layout.header.navLinks.length >= 14} onClick={() => header({ navLinks: [...layout.header.navLinks, { label: 'New item', url: '/' }] })}>Add menu item</button>
-        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={(patch) => change({ ...layout, page: { mode: 'around', background: '', hideHeader: false, hideFooter: false, ...layout.page, ...patch } })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
+        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={pageSettings} /> : selected === 'seo' ? <SeoFields page={page} seo={layout.page?.seo} onChange={(seo) => pageSettings({ seo })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
           ? <div className="space-y-3">
             {!home && layout.page?.mode !== 'replace' && <Select label="Position on the page" value={current.placement ?? 'after'} options={[['before', 'Above the page content'], ['after', 'Below the page content']]} onChange={(placement) => sections(layout.sections.map((s) => (s.id === current.id ? { ...s, placement: placement as 'before' | 'after' } : s)))} />}
             <SectionInspector key={current.id} section={current} onChange={(next) => sections(layout.sections.map((s) => (s.id === next.id ? next : s)))} />
