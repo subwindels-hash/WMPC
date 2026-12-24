@@ -74,7 +74,7 @@ describeDb('homepage builder on a real database', () => {
     expect(start.data.published).toBe(false);
     expect(start.data.draft.sections.map((s: { type: string }) => s.type)).toEqual(expect.arrayContaining(['hero', 'trust', 'topVendors']));
 
-    const save = (revision: number, sections: object[], who = 'SUPER_ADMIN') => api(who, 'PUT', `${base}/draft`, { revision, layout: { version: 1, sections, page: { seo: { title: `Home ${tag}` } } } });
+    const save = (revision: number, sections: object[], who = 'SUPER_ADMIN') => api(who, 'PUT', `${base}/draft`, { revision, layout: { version: 1, sections, theme: { font: 'serif', brandColor: '#1a4f8b' }, page: { seo: { title: `Home ${tag}` } } } });
     for (const bad of [
       { id: 'x', type: 'text', settings: { buttonUrl: 'javascript:alert(1)' } },
       { id: 'x', type: 'text', settings: { buttonUrl: '//evil.test' } },
@@ -97,10 +97,16 @@ describeDb('homepage builder on a real database', () => {
     // White menu text must stay readable on a custom bar colour.
     const light = await api('SUPER_ADMIN', 'PUT', `${base}/draft`, { revision: 1, layout: { version: 1, header: { navBackground: '#ffffff' }, sections: [] } });
     expect(light.status).toBeGreaterThanOrEqual(400);
+    // The site style takes listed values only, and a colour white text can be read on.
+    for (const theme of [{ brandColor: '#ffee00' }, { brandColor: 'red;}' }, { font: 'comic' }]) {
+      expect((await api('SUPER_ADMIN', 'PUT', `${base}/draft`, { revision: 1, layout: { version: 1, theme, sections: [] } })).code).toBe('INVALID_LAYOUT');
+    }
     const first = await api('SUPER_ADMIN', 'POST', `${base}/publish`, { revision: 1 });
     expect(first.status, first.text).toBe(200);
     expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
     expect((await publicHome()).layout.page.seo.title).toBe(`Home ${tag}`);
+    // Published for every page along with the header and footer.
+    expect((await publicHome()).chrome.theme).toMatchObject({ font: 'serif', brandColor: '#1a4f8b' });
 
     // An Admin can do only what the Super Admin grants.
     expect((await api('ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: true })).status).toBe(403);

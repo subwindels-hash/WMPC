@@ -1,13 +1,13 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { Footer, Header } from './types';
+import type { Footer, Header, SiteTheme } from './types';
 
 /**
  * The header and footer settings the shared site chrome should show: what is
  * published, or the draft while the editor preview is open.
  */
-export interface Chrome { header: Header; footer: Footer }
+export interface Chrome { header: Header; footer: Footer; theme?: SiteTheme }
 
 let published: Chrome | null = null;
 let preview: Chrome | null = null;

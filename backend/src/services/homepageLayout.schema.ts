@@ -127,6 +127,14 @@ export const layoutSchema = z.object({
     socialLinks: z.array(footerLink).max(10).default([]),
     links: z.array(footerLink).max(12).default([]),
   }).prefault({}),
+  // Site-wide look, kept with the homepage like the header and footer.
+  theme: z.object({
+    font: z.enum(['', 'system', 'serif', 'mono']).default(''),
+    textSize: z.enum(['', 'small', 'large']).default(''),
+    // Button text is white, so the brand colour must keep it readable.
+    brandColor: hex.refine((v) => v === '' || contrastWithWhite(v) >= 4.5, 'Choose a darker colour so white button text stays readable').default(''),
+    corners: z.enum(['', 'square', 'rounded', 'pill']).default(''),
+  }).prefault({}),
   // Settings for pages other than the homepage.
   page: z.object({
     mode: z.enum(['around', 'replace']).default('around'),

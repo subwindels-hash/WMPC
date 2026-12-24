@@ -38,6 +38,7 @@ import { sectionClasses, sectionInline } from './sectionStyle';
 
 export { inkFor, sectionClasses } from './sectionStyle';
 import { setPreviewChrome } from './chromeStore';
+import SiteStyle from './SiteStyle';
 import { BUILTIN_LABELS, type PublishedLayout } from './types';
 
 export default function BuilderHomepage({ layout, initialCategories = [], preview = false }: { layout: PublishedLayout; initialCategories?: HomeCategory[]; preview?: boolean }) {
@@ -47,9 +48,9 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
   // The public page takes these from the published settings in SiteChrome.
   useEffect(() => {
     if (!preview || !layout.footer) return;
-    setPreviewChrome({ header: layout.header, footer: layout.footer });
+    setPreviewChrome({ header: layout.header, footer: layout.footer, theme: layout.theme });
     return () => setPreviewChrome(null);
-  }, [preview, layout.header, layout.footer]);
+  }, [preview, layout.header, layout.footer, layout.theme]);
 
   const builtin = (type: string): React.ReactNode => {
     switch (type) {
@@ -78,7 +79,9 @@ export default function BuilderHomepage({ layout, initialCategories = [], previe
     }
   };
 
-  return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
+  return <div data-wmpc-site={preview ? '' : undefined} className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
+    {/* The public page is styled by the site chrome. */}
+    {preview && <SiteStyle theme={layout.theme} />}
     <style>{'@keyframes wmpc-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'}</style>
     <AnnouncementBar />
     {preview && <GlobalMenu />}

@@ -91,6 +91,10 @@ const step = (m) => console.log('✓', m);
   await page.screenshot({ path: path.join(OUT, 'builder.png') });
   await page.getByRole('button', { name: 'desktop', exact: true }).click();
 
+  await nav.getByRole('button', { name: 'Site style' }).click();
+  await settings.getByLabel('Font').selectOption('serif');
+  await settings.getByLabel('Brand colour').fill('#1a4f8b');
+  await frame.getByTestId('site-style').waitFor({ state: 'attached' });
   await nav.getByRole('button', { name: 'Footer', exact: true }).click();
   await settings.getByLabel('Brand line').fill(tag + ' brandline');
   await nav.getByRole('button', { name: 'Header and navigation' }).click();
@@ -123,7 +127,13 @@ const step = (m) => console.log('✓', m);
     await p.getByText(tag + ' brandline').waitFor({ timeout: 60000 });
     await p.getByRole('button', { name: /menu|categories/i }).locator('visible=true').first().click();
     await p.getByRole('link', { name: 'Shopping cart' }).first().waitFor();
-    step(`public ${name}: horizontal overflow ${over}px`);
+    const style = await p.evaluate(() => {
+      const site = document.querySelector('[data-wmpc-site]');
+      return { font: getComputedStyle(site).fontFamily, action: getComputedStyle(site).getPropertyValue('--market-action').trim() };
+    });
+    if (!style.font.includes('Georgia') || style.action !== '#1a4f8b') throw new Error('site style missing on /about: ' + JSON.stringify(style));
+    await p.screenshot({ path: path.join(OUT, `about-styled-${name}.png`) });
+    step(`public ${name}: horizontal overflow ${over}px, site style applied on /about`);
     await ctx.close();
   }
 
@@ -143,6 +153,10 @@ const step = (m) => console.log('✓', m);
   await page.getByRole('button', { name: 'Unpublish' }).click();
   await page.getByTestId('status').getByText('The built-in layout is live').waitFor();
   if (!(await publicHas(tag + ' slide', false))) throw new Error('unpublish failed');
+  const after = await (await browser.newContext()).newPage();
+  await after.goto(BASE + '/about', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {});
+  await after.waitForTimeout(3000);
+  if (await after.getByTestId('site-style').count()) throw new Error('site style still applied after unpublish');
   step('built-in homepage restored');
   console.log('page errors:', errors.length ? errors : 'none');
   console.log('screenshots:', OUT);

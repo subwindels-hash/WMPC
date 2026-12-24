@@ -28,7 +28,7 @@ function Preview() {
         .then((res) => {
           const { layout: draft, data } = res.data.data;
           const now = Date.now();
-          setLayout({ header: draft.header, footer: draft.footer, data, sections: draft.sections.filter((s: any) => (!s.startsAt || Date.parse(s.startsAt) <= now) && (!s.endsAt || Date.parse(s.endsAt) > now)) });
+          setLayout({ header: draft.header, footer: draft.footer, theme: draft.theme, data, sections: draft.sections.filter((s: any) => (!s.startsAt || Date.parse(s.startsAt) <= now) && (!s.endsAt || Date.parse(s.endsAt) > now)) });
         })
         .catch(() => setError('The draft could not be loaded.'));
     }

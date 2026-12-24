@@ -34,8 +34,10 @@ export interface FooterLink { label: string; url: string }
 export interface Footer { tagline: string; contactEmail: string; contactPhone: string; contactAddress: string; socialLinks: FooterLink[]; links: FooterLink[] }
 export interface PageSettings { mode: 'around' | 'replace'; background: string; hideHeader: boolean; hideFooter: boolean; seo?: PageSeo }
 export interface PageSeo { title: string; description: string; image: string; noindex: boolean }
-export interface Layout { version: 1; header: Header; footer: Footer; page?: PageSettings; sections: Section[] }
-export interface PublishedLayout { header: Header; footer?: Footer; page?: PageSettings; sections: Section[]; data: Record<string, any[]> }
+/** Empty values keep the built-in look. */
+export interface SiteTheme { font: '' | 'system' | 'serif' | 'mono'; textSize: '' | 'small' | 'large'; brandColor: string; corners: '' | 'square' | 'rounded' | 'pill' }
+export interface Layout { version: 1; theme?: SiteTheme; header: Header; footer: Footer; page?: PageSettings; sections: Section[] }
+export interface PublishedLayout { theme?: SiteTheme; header: Header; footer?: Footer; page?: PageSettings; sections: Section[]; data: Record<string, any[]> }
 
 /** Existing marketplace widgets. Their content is managed where it always was. */
 export const BUILTIN_LABELS: Record<string, string> = {

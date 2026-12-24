@@ -56,7 +56,7 @@ export async function getActiveHomepage(req: Request, res: Response, next: NextF
     if (publicHomepage && layout) {
       publicHomepage = {
         ...publicHomepage,
-        chrome: { header: layout.header, footer: layout.footer },
+        chrome: { header: layout.header, footer: layout.footer, theme: layout.theme },
         ...(publicHomepage.template === 'MARKETPLACE' ? { layout } : {}),
       } as typeof publicHomepage;
     }

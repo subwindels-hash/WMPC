@@ -331,7 +331,7 @@ async function runPageSchedule(page: string, peek: State, due: (value?: string |
 
 const PUBLIC_TTL_MS = 30_000;
 const publicCache = new Map<string, { at: number; value: PublicLayout | null }>();
-export interface PublicLayout { header: HomepageLayout['header']; footer: HomepageLayout['footer']; page?: HomepageLayout['page']; sections: HomepageLayout['sections']; data: Record<string, unknown[]> }
+export interface PublicLayout { header: HomepageLayout['header']; footer: HomepageLayout['footer']; theme?: HomepageLayout['theme']; page?: HomepageLayout['page']; sections: HomepageLayout['sections']; data: Record<string, unknown[]> }
 
 export function clearPublicLayoutCache() { publicCache.clear(); }
 
@@ -351,7 +351,7 @@ export async function publicLayout(page: string = HOME_PAGE): Promise<PublicLayo
   let value: PublicLayout | null = null;
   if (layout) {
     const sections = visibleSections(layout);
-    value = { header: layout.header, footer: layout.footer, page: layout.page, sections, data: await resolveSectionData({ ...layout, sections }) };
+    value = { header: layout.header, footer: layout.footer, theme: layout.theme, page: layout.page, sections, data: await resolveSectionData({ ...layout, sections }) };
   }
   // Only pages with a layout are kept, so made-up addresses cannot fill the cache.
   if (value || page === HOME_PAGE) publicCache.set(page, { at: Date.now(), value });

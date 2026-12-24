@@ -9,6 +9,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 import { isTemplatePage, pageName } from '@/lib/websitePages';
 import { clearPublicDataCache } from '@/lib/publicDataCache';
+import SiteStylePanel from '@/components/homepage-builder/SiteStylePanel';
 import PageSettingsPanel, { SeoFields } from '@/components/homepage-builder/PageSettingsPanel';
 import { PREVIEW_MESSAGE } from '@/components/homepage-builder/usePageLayout';
 import SectionInspector, { FooterEditor, fromLocal } from '@/components/homepage-builder/SectionInspector';
@@ -108,7 +109,7 @@ function Builder({ page }: { page: string }) {
           if (stale) return;
           setPreviewError('');
           const { layout: checked, data } = res.data.data;
-          frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, layout: { header: checked.header, footer: checked.footer, page: checked.page, sections: checked.sections, data } }, window.location.origin);
+          frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, layout: { header: checked.header, footer: checked.footer, theme: checked.theme, page: checked.page, sections: checked.sections, data } }, window.location.origin);
         })
         .catch((e) => { if (!stale) setPreviewError(errorMessage(e)); });
     }, 500);
@@ -273,6 +274,7 @@ function Builder({ page }: { page: string }) {
             </div>
           </li>)}
         </ol>
+        {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'theme' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('theme')}>Site style</button>}
         {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'seo' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('seo')}>Search and sharing (SEO)</button>}
         {home && <button type="button" className={`w-full rounded-lg px-2 py-2 text-left text-sm font-semibold ${selected === 'footer' ? 'bg-[#fbf3d6]' : 'hover:bg-slate-50'}`} onClick={() => setSelected('footer')}>Footer</button>}
         <label className="block text-xs font-bold">Add section
@@ -311,7 +313,7 @@ function Builder({ page }: { page: string }) {
             <button type="button" className={SMALL} aria-label={`Remove menu item ${i + 1}`} onClick={() => header({ navLinks: layout.header.navLinks.filter((_, x) => x !== i) })}>✕</button>
           </div>)}
           <button type="button" className={SMALL} disabled={layout.header.navLinks.length >= 14} onClick={() => header({ navLinks: [...layout.header.navLinks, { label: 'New item', url: '/' }] })}>Add menu item</button>
-        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={pageSettings} /> : selected === 'seo' ? <SeoFields page={page} seo={layout.page?.seo} onChange={(seo) => pageSettings({ seo })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
+        </div> : selected === 'page' && !home ? <PageSettingsPanel page={page} settings={layout.page} canReplace={!!state.canReplace} onChange={pageSettings} /> : selected === 'theme' ? <SiteStylePanel theme={layout.theme} onChange={(theme) => change({ ...layout, theme })} /> : selected === 'seo' ? <SeoFields page={page} seo={layout.page?.seo} onChange={(seo) => pageSettings({ seo })} /> : selected === 'footer' ? <FooterEditor footer={layout.footer} onChange={footer} /> : current
           ? <div className="space-y-3">
             {!home && layout.page?.mode !== 'replace' && <Select label="Position on the page" value={current.placement ?? 'after'} options={[['before', 'Above the page content'], ['after', 'Below the page content']]} onChange={(placement) => sections(layout.sections.map((s) => (s.id === current.id ? { ...s, placement: placement as 'before' | 'after' } : s)))} />}
             <SectionInspector key={current.id} section={current} onChange={(next) => sections(layout.sections.map((s) => (s.id === next.id ? next : s)))} />

@@ -13,7 +13,8 @@ import AnswersAccordion from '@/components/seo/AnswersAccordion';
 import { showAnnouncementBar, showMobileBottomNavigation, showSiteChrome } from '@/lib/navigation';
 import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
-import { setPublishedChrome } from '@/components/homepage-builder/chromeStore';
+import SiteStyle from '@/components/homepage-builder/SiteStyle';
+import { setPublishedChrome, useChrome } from '@/components/homepage-builder/chromeStore';
 import { usePageLayout } from '@/components/homepage-builder/usePageLayout';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
@@ -76,6 +77,9 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const mobileNavigation = showMobileBottomNavigation(pathname);
   const announcements = showAnnouncementBar(pathname);
   const chrome = active && publicChrome;
+  // The published site style. Vendor storefronts keep their vendor's own look.
+  const theme = useChrome()?.theme;
+  const styled = publicChrome && !/^\/(s|stores)\//.test(pathname ?? '');
 
   // Website builder additions for this page. The wrapper is always present so
   // the page is not remounted when they arrive.
@@ -88,7 +92,8 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   </div>;
 
   return <MarketplaceContext.Provider value={{ active, chrome }}>
-    <div ref={rootRef} className={active ? styles.marketplace : undefined} data-marketplace-theme={active ? 'B2B' : undefined}>
+    <div ref={rootRef} className={active ? styles.marketplace : undefined} data-marketplace-theme={active ? 'B2B' : undefined} data-wmpc-site={styled ? '' : undefined}>
+      {styled && <SiteStyle theme={theme} />}
       {announcements && <AnnouncementBar />}
       {active && <AdminAnnouncementBar />}
       {publicChrome ? <>

@@ -13,7 +13,7 @@ One builder for the homepage and the other public pages, extending the
 | `lib/pageRoutes.json` (generated route list) | The page inventory: 373 routes, about 220 outside signed-in workspaces. |
 | `/dashboard/admin/page-builder` | Now also lists every page. No new frontend routes. |
 | `/pages/[slug]` | Address of new landing pages. |
-| Visual builder (`/builder`), Theme Studio, `/pages` block pages | Unchanged. Theme Studio is not yet connected. |
+| Visual builder (`/builder`), Theme Studio, `/pages` block pages | Unchanged. Site style can copy a Theme Studio colour. |
 
 Page content is written in React, not stored as data. The builder can therefore add sections
 around a page, but cannot rewrite the text or controls inside it.
@@ -50,6 +50,20 @@ applies when the API is unreachable. Set the homepage's in the builder's "Search
 To support another page, export `generateMetadata = withPageSeo('/path', metadata)` and add the
 path to `seoPages.json`. A test checks that every listed page does so.
 
+## Site style
+
+"Site style" in the Homepage Builder sets the font, text size, brand colour and button corners for
+public pages. It is saved, published, scheduled and restored with the homepage, like the header and
+footer. Page layouts are stored separately, so changing it does not alter them.
+
+- Values come from fixed lists, plus one colour that must keep white text readable.
+- The brand colour changes the shared buttons and brand-coloured elements. Most other colours are
+  written into individual components and stay as they are.
+- Theme Studio themes can be picked to copy their colour.
+- Dashboards and vendor storefronts are not affected.
+- Menus are edited under "Header and navigation". The announcement bar keeps its existing manager
+  at `/dashboard/admin/announcements`.
+
 ## Sessions
 
 | Session | Scope | State |
@@ -57,7 +71,7 @@ path to `seoPages.json`. A test checks that every listed page does so.
 | 1 | Per-page drafts, publishing, schedules, versions and public read | Done, `726f0e8` |
 | 2 | Page list, editor, preview on the real page, sections on public pages | Done |
 | 3 | SEO title, description, sharing image and listing setting per page | Done |
-| 4 | Shared settings: typography, colour palette, buttons, announcement bar, menus (with Theme Studio) | Not started |
+| 4 | Site-wide font, text size, brand colour and button corners; links to menus and announcements | Done |
 | 5 | Per-page header overrides; editing one product, vendor or article | Not started |
 | 6 | Editing built-in text and images inside content pages, by converting them to sections | Not started |
 | 7 | Staging, ClamAV, real listings, Safari, Firefox and phones | Needs the owner |
@@ -74,4 +88,5 @@ path to `seoPages.json`. A test checks that every listed page does so.
 - `backend/tests/homepageBuilderDb.test.ts` (needs `WMPC_RUN_DB_TESTS=1`)
 - `frontend/tests/components/website-builder.test.tsx`
 - `frontend/tests/lib/pageSeo.test.ts`
+- `frontend/tests/components/site-style.test.tsx`
 - `frontend/scripts/website-builder-live-check.cjs`

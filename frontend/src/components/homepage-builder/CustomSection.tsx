@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { formatPrice } from '@/lib/constants';
 import type { Section, SectionItem } from './types';
 
-const BUTTON = 'inline-flex rounded-lg bg-[#b8860b] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#8c6908]';
+const BUTTON = 'wmpc-button inline-flex rounded-lg bg-[#b8860b] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#8c6908]';
 const CARD = 'group block overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md';
 /** Column counts come from the editor, one per device size. */
 export const GRID = 'grid gap-3 [grid-template-columns:repeat(var(--cm),minmax(0,1fr))] md:[grid-template-columns:repeat(var(--ct),minmax(0,1fr))] xl:[grid-template-columns:repeat(var(--cd),minmax(0,1fr))]';
