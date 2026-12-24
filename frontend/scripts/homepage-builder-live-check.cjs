@@ -135,8 +135,8 @@ const step = (m) => console.log('✓', m);
   ]);
   await page.getByRole('button', { name: 'Versions' }).click();
   const versions = page.getByRole('region', { name: 'Versions' });
-  await versions.getByText('Version 2').waitFor();
-  await versions.locator('li').last().getByRole('button', { name: 'Restore live' }).click();
+  await versions.locator('li').nth(1).waitFor();
+  await versions.locator('li').nth(1).getByRole('button', { name: 'Restore live' }).click(); // the publish before this one
   await nav.getByRole('button', { name: `⠿ ${tag}`, exact: true }).waitFor();
   step('earlier version restored');
 
