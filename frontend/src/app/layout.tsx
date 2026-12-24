@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import Providers from './Providers';
+import { publishedLayout } from '@/lib/pageSeo';
+import { websitePageFor } from '@/lib/websitePages';
 import { fetchServerLocalization } from '@/lib/localization/serverContext';
 import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
@@ -98,6 +101,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // visitor's currency (no Naira flash for a UK shopper, no currency leaking
   // through a cached page).
   const localization = await fetchServerLocalization();
+  // Sections published in the website builder go into the server HTML, so that
+  // search engines read the same page visitors do.
+  const page = websitePageFor((await headers()).get('x-wmpc-path'));
+  const initialPageLayout = page ? { page, layout: await publishedLayout(page) } : null;
 
   return (
     <html lang="en" className={inter.className}>
@@ -105,7 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
       </head>
       <body className={`${inter.className} antialiased bg-gray-50 text-gray-900`}>
-        <Providers initialLocalization={localization}>{children}</Providers>
+        <Providers initialLocalization={localization} initialPageLayout={initialPageLayout}>{children}</Providers>
         <WebVitalsReporter />
       </body>
     </html>

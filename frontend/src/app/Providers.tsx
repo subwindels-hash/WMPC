@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChatLazy';
 import CompareTrayLazy from '@/components/products/CompareTrayLazy';
 import SiteChrome from '@/components/layout/SiteChrome';
+import type { InitialPageLayout } from '@/components/homepage-builder/usePageLayout';
 import DeferredMount from '@/components/layout/DeferredMount';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
@@ -49,10 +50,12 @@ const RealtimeSync = dynamic(() => import('@/components/realtime/RealtimeSync'),
 export default function Providers({
   children,
   initialLocalization = null,
+  initialPageLayout = null,
 }: {
   children: React.ReactNode;
   /** Localization context resolved on the server for this request. */
   initialLocalization?: ServerContextPayload | null;
+  initialPageLayout?: InitialPageLayout | null;
 }) {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
@@ -126,7 +129,7 @@ export default function Providers({
         <AuthSession />
         <CartSession />
         <AppStartup>
-          <SiteChrome>{children}</SiteChrome>
+          <SiteChrome initialPageLayout={initialPageLayout}>{children}</SiteChrome>
         </AppStartup>
         {/* Anonymous visitor intelligence: no-op when tracking/consent says no. */}
         <DeferredMount>

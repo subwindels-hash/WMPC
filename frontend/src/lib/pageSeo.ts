@@ -4,21 +4,26 @@
  */
 import type { Metadata } from 'next';
 import { serverApiBase } from './serverApi';
+import type { PublishedLayout } from '@/components/homepage-builder/types';
 
 interface PageSeo { title?: string; description?: string; image?: string; noindex?: boolean }
 
-async function publishedSeo(page: string): Promise<PageSeo | null> {
+/** A page's published builder layout as the server sees it, or null. */
+export async function publishedLayout(page: string): Promise<PublishedLayout | null> {
   try {
     const res = await fetch(`${serverApiBase()}/storefront/homepage?page=${encodeURIComponent(page)}`, {
       next: { revalidate: 60 },
-      signal: AbortSignal.timeout(3000),
+      // A slow API must not hold up the page; the browser asks again anyway.
+      signal: AbortSignal.timeout(1500),
     });
     if (!res.ok) return null;
-    return (await res.json())?.data?.layout?.page?.seo ?? null;
+    return (await res.json())?.data?.layout ?? null;
   } catch {
     return null;
   }
 }
+
+const publishedSeo = async (page: string): Promise<PageSeo | null> => (await publishedLayout(page))?.page?.seo ?? null;
 
 export function applySeo(base: Metadata, seo: PageSeo | null): Metadata {
   if (!seo) return base;

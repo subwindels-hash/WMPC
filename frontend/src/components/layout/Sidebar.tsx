@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { usePathname } from 'next/navigation';
@@ -9,6 +10,8 @@ interface NavItem {
   label: string;
   href: string;
   icon: string;
+  /** Items sharing a group are listed together under its heading. */
+  group?: string;
 }
 
 const navItemsByRole: Record<string, NavItem[]> = {
@@ -41,8 +44,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Newsletter Builder', href: '/dashboard/admin/newsletters', icon: '✉️' },
     { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
-    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠' },
-    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
+    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
+    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Categories', href: '/dashboard/super-admin/categories', icon: '🗂️' },
     { label: 'AI Knowledge', href: '/dashboard/super-admin/ai-knowledge', icon: '🧠' },
@@ -97,8 +100,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Auctions', href: '/dashboard/admin/auctions', icon: '🔨' },
     { label: 'Cars & Vehicles', href: '/dashboard/admin/automotive', icon: '🚗' },
     { label: 'Suppliers', href: '/dashboard/admin/suppliers', icon: '🏭' },
-    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠' },
-    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
+    { label: 'Homepage Builder', href: '/dashboard/admin/homepage-builder', icon: '🏠', group: 'Website Management' },
+    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱', group: 'Website Management' },
     { label: 'Store Builder', href: '/dashboard/store-builder', icon: '🎨' },
     { label: 'Other services', href: '/dashboard/admin/ng-services', icon: '📲' },
     { label: 'Bulk SMS control', href: '/dashboard/admin/sms', icon: '💬' },
@@ -211,6 +214,14 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   // user there is no sidebar wallet — guests never see a wallet on WMPC.
   const navItems = (navItemsByRole[roleName] || navItemsByRole.CUSTOMER).filter((i) => user || i.href !== '/wallet');
 
+  // Ungrouped items keep their order; a group sits where its first item was.
+  const sections: Array<{ group?: string; items: NavItem[] }> = [];
+  for (const item of navItems) {
+    const into = item.group ? sections.find((s) => s.group === item.group) : sections.at(-1);
+    if (into && into.group === item.group) into.items.push(item);
+    else sections.push({ group: item.group, items: [item] });
+  }
+
   const isActive = (href: string) => {
     if (href.includes('#')) return pathname === href.split('#')[0];
     return pathname === href;
@@ -219,7 +230,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <aside className="w-full border-b border-neutral-200 bg-white lg:min-h-[calc(100vh-4rem)] lg:w-56 lg:border-b-0 lg:border-r">
       <nav className="p-4 space-y-1">
-        {navItems.map((item) => (
+        {sections.map(({ group, items }) => {
+          const links = items.map((item) => (
           <Link
             key={`${item.label}-${item.href}`}
             onClick={onNavigate}
@@ -237,7 +249,14 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <span className="text-lg">{item.icon}</span>
             {item.label}
           </Link>
-        ))}
+          ));
+          return group ? (
+            <div key={group} role="group" aria-label={group} className="my-2 space-y-1 border-y border-neutral-200 py-2">
+              <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-gray-500">{group}</p>
+              {links}
+            </div>
+          ) : <Fragment key={items[0]!.href + items[0]!.label}>{links}</Fragment>;
+        })}
       </nav>
     </aside>
   );

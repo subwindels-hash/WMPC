@@ -21,12 +21,13 @@ function Picture({ src, mobile, alt, className }: { src: string; mobile?: string
   </picture>;
 }
 
-function Heading({ section }: { section: Section }) {
+function Heading({ section, main }: { section: Section; main?: boolean }) {
+  const Title = main ? 'h1' : 'h2';
   const { eyebrow, title, subtitle } = section.settings;
   if (!eyebrow && !title && !subtitle) return null;
   return <div className="mb-4">
     {eyebrow && <p className="text-xs font-black uppercase tracking-widest text-[#8c6908]">{eyebrow}</p>}
-    {title && <h2 className="text-xl font-black tracking-tight md:text-2xl">{title}</h2>}
+    {title && <Title className="text-xl font-black tracking-tight md:text-2xl">{title}</Title>}
     {subtitle && <p className="mt-1 text-sm opacity-75">{subtitle}</p>}
   </div>;
 }
@@ -119,7 +120,7 @@ function Tile({ href, image, title, detail, badge }: { href: string; image?: str
   </Link>;
 }
 
-const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+const dateTime = (value: string) => new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 
 function tiles(section: Section, rows: any[]) {
   if (section.type === 'productList') return rows.map((p) => <ProductCard key={p.id} product={p} />);
@@ -131,7 +132,7 @@ function tiles(section: Section, rows: any[]) {
 
 export const DATA_SECTIONS = ['productList', 'vendorList', 'categoryList', 'liveStreams', 'eventList'];
 
-export default function CustomSection({ section, rows = [], preview = false }: { section: Section; rows?: any[]; preview?: boolean }) {
+export default function CustomSection({ section, rows = [], preview = false, main = false }: { section: Section; rows?: any[]; preview?: boolean; main?: boolean }) {
   const { settings } = section;
   const items = settings.items ?? [];
 
@@ -139,7 +140,7 @@ export default function CustomSection({ section, rows = [], preview = false }: {
     // Nothing real to show: visitors see no section rather than filler.
     if (!rows.length && !preview) return null;
     return <>
-      <Heading section={section} />
+      <Heading section={section} main={main} />
       {rows.length
         ? <div className={settings.layout === 'carousel' ? RAIL : GRID} style={columnsVars(section)}>{tiles(section, rows)}</div>
         : <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm opacity-75">No matching marketplace records yet. Visitors will not see this section until there are some.</p>}
@@ -149,24 +150,24 @@ export default function CustomSection({ section, rows = [], preview = false }: {
 
   switch (section.type) {
     case 'slides':
-      return <><Heading section={section} /><Slides section={section} /></>;
+      return <><Heading section={section} main={main} /><Slides section={section} /></>;
     case 'announcementBar':
       return <p className="text-center text-sm font-semibold">
         {settings.title}{settings.buttonLabel && settings.buttonUrl && <Link href={settings.buttonUrl} className="ml-2 underline">{settings.buttonLabel}</Link>}
       </p>;
     case 'banners':
       return <>
-        <Heading section={section} />
+        <Heading section={section} main={main} />
         <div className={settings.layout === 'carousel' ? RAIL : GRID} style={columnsVars(section)}>{items.map((item, i) => <Banner key={i} item={item} />)}</div>
       </>;
     case 'imageText':
       return <div className="grid items-center gap-5 md:grid-cols-2">
         {settings.imageUrl && <div className={settings.imagePosition === 'right' ? 'md:order-2' : ''}><Picture src={settings.imageUrl} alt={settings.alt ?? ''} className="w-full rounded-xl object-cover" /></div>}
-        <div><Heading section={section} />{settings.body && <p className="whitespace-pre-line text-sm leading-6">{settings.body}</p>}<CallToAction section={section} /></div>
+        <div><Heading section={section} main={main} />{settings.body && <p className="whitespace-pre-line text-sm leading-6">{settings.body}</p>}<CallToAction section={section} /></div>
       </div>;
     case 'benefits':
       return <>
-        <Heading section={section} />
+        <Heading section={section} main={main} />
         <div className={GRID} style={columnsVars(section)}>
           {items.map((item, i) => <div key={i} className="rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
             {item.icon && <p className="text-2xl" aria-hidden="true">{item.icon}</p>}
@@ -177,7 +178,7 @@ export default function CustomSection({ section, rows = [], preview = false }: {
       </>;
     case 'footerLinks':
       return <>
-        <Heading section={section} />
+        <Heading section={section} main={main} />
         <nav aria-label={settings.title || 'More links'} className={`flex flex-wrap gap-x-5 gap-y-2 text-sm ${section.style.align === 'center' ? 'justify-center' : ''}`}>
           {(settings.links ?? []).map((link, i) => <Link key={i} href={link.url || '#'} className="underline-offset-4 hover:underline">{link.label}</Link>)}
         </nav>
@@ -185,7 +186,7 @@ export default function CustomSection({ section, rows = [], preview = false }: {
       </>;
     default:
       return <>
-        <Heading section={section} />
+        <Heading section={section} main={main} />
         {settings.body && <p className="whitespace-pre-line text-sm leading-6">{settings.body}</p>}
         {!!settings.links?.length && <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
           {settings.links.map((link, i) => <Link key={i} href={link.url || '#'} className="underline underline-offset-4">{link.label}</Link>)}

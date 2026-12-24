@@ -15,7 +15,7 @@ import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
 import SiteStyle from '@/components/homepage-builder/SiteStyle';
 import { setPublishedChrome, useChrome } from '@/components/homepage-builder/chromeStore';
-import { usePageLayout } from '@/components/homepage-builder/usePageLayout';
+import { usePageLayout, type InitialPageLayout } from '@/components/homepage-builder/usePageLayout';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
@@ -33,7 +33,7 @@ const PageSections = dynamic(() => import('@/components/homepage-builder/PageSec
  * Auth and dashboard routes retain their existing role-protected app shells.
  * A selected non-B2B theme continues to use the original global chrome.
  */
-export default function SiteChrome({ children }: { children: React.ReactNode }) {
+export default function SiteChrome({ children, initialPageLayout = null }: { children: React.ReactNode; initialPageLayout?: InitialPageLayout | null }) {
   const pathname = usePathname();
   const [active, setActive] = useState(false); // B2B chrome only when B2B is active (MARKETPLACE is default)
   const [categories, setCategories] = useState<HomeCategory[]>([]);
@@ -83,13 +83,16 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
 
   // Website builder additions for this page. The wrapper is always present so
   // the page is not remounted when they arrive.
-  const { layout, preview } = usePageLayout(pathname);
+  const { layout, preview } = usePageLayout(pathname, initialPageLayout);
   const settings = layout?.page;
-  const content = <div data-wmpc-content style={settings?.background ? { backgroundColor: settings.background } : { display: 'contents' }}>
+  const replaced = settings?.mode === 'replace';
+  // A replaced page has no <main> of its own left, so the builder supplies it.
+  const Content = replaced ? 'main' : 'div';
+  const content = <Content data-wmpc-content style={settings?.background ? { backgroundColor: settings.background } : { display: replaced ? 'block' : 'contents' }}>
     {layout && <PageSections layout={layout} placement="before" preview={preview} />}
-    {settings?.mode === 'replace' ? null : children}
+    {replaced ? null : children}
     {layout && <PageSections layout={layout} placement="after" preview={preview} />}
-  </div>;
+  </Content>;
 
   return <MarketplaceContext.Provider value={{ active, chrome }}>
     <div ref={rootRef} className={active ? styles.marketplace : undefined} data-marketplace-theme={active ? 'B2B' : undefined} data-wmpc-site={styled ? '' : undefined}>

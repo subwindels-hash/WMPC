@@ -125,13 +125,28 @@ const must = (ok, m) => { if (!ok) throw new Error(m); };
   must(await p.getByRole('heading', { name: 'Frequently asked questions', exact: true }).count(), '/faq lost its title');
   await p.screenshot({ path: path.join(OUT, 'faq-edited.png'), fullPage: true });
   step('built-in FAQ text copied, edited and published');
+  // What a search engine receives: the HTML without running any script.
+  const markup = async (address) => (await (await fetch(BASE + address)).text()).replace(/<script[\s\S]*?<\/script>/g, '');
+  const settles = async (address, check, message) => {
+    for (let i = 0; i < 36; i += 1) {
+      if (check(await markup(address))) return;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    throw new Error(message);
+  };
+  await settles('/faq', (html) => html.includes(tag + ' questions') && !html.includes('All frequently asked questions'), 'edited text never reached the server HTML');
+  const served_faq = await markup('/faq');
+  must(/<h1[^>]*>Frequently asked questions<\/h1>/.test(served_faq), 'no main heading in the server HTML');
+  must((served_faq.match(/<main[\s>]/g) ?? []).length === 1, 'expected one main landmark');
+  step('edited FAQ is in the server HTML, with one heading and one main landmark');
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('/homepage-builder/unpublish') && r.ok()),
     page.getByRole('button', { name: 'Unpublish' }).click(),
   ]);
   p = await visit('/faq');
   must(!(await p.getByRole('heading', { name: tag + ' questions' }).count()), 'faq unpublish failed');
-  step('/faq back to built-in');
+  await settles('/faq', (html) => html.includes('All frequently asked questions') && !html.includes(tag + ' questions'), 'built-in text never returned to the server HTML');
+  step('/faq back to built-in, in the browser and the server HTML');
 
   // Titles come from the server, so read the HTML a search engine receives.
   const served = async (address, check, message) => {

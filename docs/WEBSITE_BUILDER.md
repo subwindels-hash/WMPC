@@ -15,6 +15,8 @@ One builder for the homepage and the other public pages, extending the
 | `/pages/[slug]` | Address of new landing pages. |
 | Visual builder (`/builder`), Theme Studio, `/pages` block pages | Unchanged. Site style can copy a Theme Studio colour. |
 
+In the dashboard sidebar, Homepage Builder and Page Builder sit together under **Website Management**.
+
 Page content is written in React, not stored as data. The builder adds sections around a page;
 on text-only pages it can also copy the wording into sections and show those instead.
 
@@ -61,7 +63,7 @@ sections. The page is then set to show those sections instead of its own content
 - It copies what the preview shows, including any automatic translation in your browser.
 - It is a snapshot. Later code changes to the page's wording do not reach a replaced page.
 - Unpublish to return to the built-in page.
-- Search engines still receive the built-in text in the server HTML.
+- Search engines receive the edited text: published sections are in the server HTML.
 
 ## Site style
 
@@ -91,9 +93,8 @@ footer. Page layouts are stored separately, so changing it does not alter them.
 
 ## Known limits
 
-- Sections load in the browser. They are not in the server-rendered HTML, so search engines may
-  miss them, and a replaced page still sends its original content to crawlers. Its original
-  content can also appear briefly before the replacement.
+- Published sections are rendered on the server. If the API does not answer within 1.5 seconds,
+  that request is served without them and the browser loads them afterwards.
 - Public changes can take about a minute to reach visitors because of caching.
 
 ## Tests

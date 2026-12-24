@@ -7,13 +7,16 @@ import type { PublishedLayout } from './types';
 
 export const PREVIEW_MESSAGE = 'wmpc:homepage-preview';
 
+/** The layout the server already fetched for the first page shown. */
+export interface InitialPageLayout { page: string; layout: PublishedLayout | null }
+
 /**
  * What the website builder has for the current address: the published layout,
  * or the unsaved draft when the editor is showing this page in its preview.
  */
-export function usePageLayout(pathname: string | null) {
+export function usePageLayout(pathname: string | null, initial: InitialPageLayout | null = null) {
   const page = websitePageFor(pathname);
-  const [loaded, setLoaded] = useState<{ page: string; layout: PublishedLayout | null } | null>(null);
+  const [loaded, setLoaded] = useState<InitialPageLayout | null>(initial);
   const [draft, setDraft] = useState<PublishedLayout | null>(null);
   const [preview, setPreview] = useState(false);
 
