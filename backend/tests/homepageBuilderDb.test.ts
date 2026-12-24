@@ -1,0 +1,167 @@
+/**
+ * Homepage Builder on a real database: drafts stay private, publishing changes
+ * the public homepage, versions restore, schedules run and only permitted
+ * staff can change anything.
+ */
+import { afterAll, expect, it } from 'vitest';
+import type { Server } from 'node:http';
+import express from 'express';
+import { beforeAllDb, describeDb, tenantPrisma } from './dbGate.js';
+import { signAccessToken } from '../src/utils/token.js';
+
+describeDb('homepage builder on a real database', () => {
+  const prisma = tenantPrisma();
+  const tag = `hb${Date.now()}`;
+  const tokens: Record<string, string> = {};
+  const ids: Record<string, number> = {};
+  let server: Server;
+  let url = '';
+  let clearCache: () => void;
+  let runSchedule: (now?: Date) => Promise<{ published: boolean; reverted: boolean }>;
+
+  beforeAllDb(async () => {
+    const tenant = await prisma.tenant.upsert({ where: { slug: 'wmpc' }, update: {}, create: { name: 'WMPC', slug: 'wmpc', domain: 'localhost', status: 'ACTIVE' } });
+    for (const roleName of ['SUPER_ADMIN', 'ADMIN', 'VENDOR', 'CUSTOMER']) {
+      const role = await prisma.role.upsert({ where: { name: roleName }, update: {}, create: { name: roleName } });
+      const user = await prisma.user.create({ data: { email: `${roleName}-${tag}@home.test`, first_name: 'Home', last_name: roleName, password_hash: 'x', role_id: role.id, tenant_id: tenant.id, email_verified: true } });
+      ids[roleName] = user.id;
+      tokens[roleName] = signAccessToken({ userId: user.id, email: user.email, roleId: role.id, roleName, tokenVersion: 0 });
+    }
+    await prisma.permission.deleteMany({ where: { resource: 'homepage' } });
+    await prisma.builderDocument.deleteMany({ where: { kind: 'HOME', slug: 'wmpc-homepage' } });
+    await prisma.builderComponent.deleteMany({ where: { category: 'homepage-section' } });
+    if (!(await prisma.homepage.findFirst({ where: { template: 'MARKETPLACE' } }))) {
+      await prisma.homepage.create({ data: { name: `Marketplace ${tag}`, template: 'MARKETPLACE', is_default: true } });
+    }
+    await prisma.product.create({ data: { vendor_id: ids.VENDOR!, tenant_id: tenant.id, name: `Real lamp ${tag}`, slug: `real-lamp-${tag}`, price: 5000, stock: 3, status: 'ACTIVE', is_featured: true } });
+    await prisma.product.create({ data: { vendor_id: ids.VENDOR!, tenant_id: tenant.id, name: `Draft lamp ${tag}`, slug: `draft-lamp-${tag}`, price: 5000, stock: 3, status: 'DRAFT', is_featured: true } });
+
+    const service = await import('../src/services/homepageBuilder.service.js');
+    clearCache = service.clearPublicLayoutCache;
+    runSchedule = service.runHomepageSchedule;
+    const app = express();
+    app.use(express.json());
+    app.use((await import('../src/middleware/tenant.middleware.js')).tenantMiddleware);
+    app.use((await import('../src/middleware/databaseContext.middleware.js')).databaseContextMiddleware);
+    app.use('/api/v1', (await import('../src/routes/index.js')).router);
+    app.use((await import('../src/middleware/errorHandler.js')).globalErrorHandler);
+    server = app.listen(0);
+    url = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+  }, 120_000);
+  afterAll(() => { server?.close(); });
+
+  const api = async (who: string | null, method: string, path: string, body?: unknown) => {
+    const res = await fetch(url + path, {
+      method, headers: { 'content-type': 'application/json', 'x-tenant-id': 'wmpc', ...(who ? { authorization: `Bearer ${tokens[who]}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    const json = JSON.parse(text) as { data?: any; error?: { code?: string }; code?: string };
+    return { status: res.status, data: json.data, code: json.error?.code ?? json.code, text };
+  };
+  const base = '/admin/homepage-builder';
+  const publicHome = async () => { clearCache(); return (await api(null, 'GET', '/storefront/homepage')).data; };
+  const titles = async () => ((await publicHome()).layout?.sections ?? []).map((s: { settings: { title?: string } }) => s.settings.title).filter(Boolean);
+  const text = (id: string, title: string, extra: object = {}) => ({ id, type: 'text', settings: { title }, ...extra });
+
+  it('keeps drafts private, publishes, restores, schedules and enforces permissions', async () => {
+    for (const who of ['VENDOR', 'CUSTOMER', 'ADMIN']) expect((await api(who, 'GET', base)).status).toBe(403);
+    expect((await api(null, 'GET', base)).status).toBe(401);
+
+    // The first draft mirrors the current homepage.
+    const start = await api('SUPER_ADMIN', 'GET', base);
+    expect(start.status, start.text).toBe(200);
+    expect(start.data.published).toBe(false);
+    expect(start.data.draft.sections.map((s: { type: string }) => s.type)).toEqual(expect.arrayContaining(['hero', 'trust', 'topVendors']));
+
+    const save = (revision: number, sections: object[], who = 'SUPER_ADMIN') => api(who, 'PUT', `${base}/draft`, { revision, layout: { version: 1, sections } });
+    for (const bad of [
+      { id: 'x', type: 'text', settings: { buttonUrl: 'javascript:alert(1)' } },
+      { id: 'x', type: 'text', settings: { buttonUrl: '//evil.test' } },
+      { id: 'x', type: 'banners', settings: { items: [{ imageUrl: 'data:image/svg+xml,x' }] } },
+      { id: 'x', type: 'text', style: { background: 'red;}body{' } },
+      { id: 'x', type: 'html' },
+    ]) expect((await save(0, [bad])).code).toBe('INVALID_LAYOUT');
+
+    const products = { id: 'picks', type: 'productList', settings: { title: 'Picks', source: 'featured', limit: 24 } };
+    expect((await save(0, [text('a', `First ${tag}`), products, text('h', 'Hidden', { hidden: true }), text('later', 'Later', { startsAt: '2099-01-01T00:00:00.000Z' })])).status).toBe(200);
+    expect((await save(0, [])).code).toBe('DRAFT_CHANGED');
+    expect((await publicHome()).layout).toBeUndefined();
+    // Saved drafts are read back from the database.
+    expect((await api('SUPER_ADMIN', 'GET', base)).data.draft.sections[0].settings.title).toBe(`First ${tag}`);
+    const preview = await api('SUPER_ADMIN', 'POST', `${base}/preview`, { layout: (await api('SUPER_ADMIN', 'GET', base)).data.draft });
+    const names = preview.data.data.picks.map((p: { name: string }) => p.name);
+    expect(names).toContain(`Real lamp ${tag}`);
+    expect(names).not.toContain(`Draft lamp ${tag}`);
+
+    const first = await api('SUPER_ADMIN', 'POST', `${base}/publish`, { revision: 1 });
+    expect(first.status, first.text).toBe(200);
+    expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
+
+    // An Admin can do only what the Super Admin grants.
+    expect((await api('ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: true })).status).toBe(403);
+    expect((await api('SUPER_ADMIN', 'PUT', `${base}/admin-access`, { edit: true, publish: false })).status).toBe(200);
+    expect((await save(1, [text('a', `Second ${tag}`)], 'ADMIN')).status).toBe(200);
+    expect((await api('ADMIN', 'POST', `${base}/publish`, { revision: 2 })).status).toBe(403);
+    const marketplace = await prisma.homepage.findFirstOrThrow({ where: { template: 'MARKETPLACE' } });
+    expect((await api('ADMIN', 'PUT', `/storefront/homepages/${marketplace.id}/activate`)).status).toBe(403);
+    expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
+    // The general document routes cannot reach the homepage layout.
+    const doc = await prisma.builderDocument.findFirstOrThrow({ where: { kind: 'HOME', slug: 'wmpc-homepage' } });
+    expect((await api('ADMIN', 'GET', `/builder/documents/${doc.id}`)).status).toBe(404);
+    expect((await api('ADMIN', 'POST', `/builder/documents/${doc.id}/publish`)).status).toBe(404);
+
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/publish`, { revision: 2 })).status).toBe(200);
+    expect(await titles()).toEqual([`Second ${tag}`]);
+    const versions = (await api('SUPER_ADMIN', 'GET', `${base}/versions`)).data;
+    expect(versions.map((v: { version: number }) => v.version)).toEqual([2, 1]);
+    expect((await api('ADMIN', 'POST', `${base}/versions/${versions[1].id}/restore`, { publish: true })).status).toBe(403);
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/versions/${versions[1].id}/restore`, { publish: true })).status).toBe(200);
+    expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
+
+    // Schedule: publishes the saved copy on time, then switches back.
+    const revision = (await api('SUPER_ADMIN', 'GET', base)).data.revision;
+    expect((await save(revision, [text('a', `Sale ${tag}`)])).status).toBe(200);
+    const publishAt = new Date(Date.now() + 60_000);
+    const revertAt = new Date(Date.now() + 120_000);
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/schedule`, { revision: revision + 1, publishAt: new Date(Date.now() - 1000).toISOString() })).code).toBe('INVALID_SCHEDULE');
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/schedule`, { revision: revision + 1, publishAt: publishAt.toISOString(), revertAt: revertAt.toISOString() })).status).toBe(200);
+    expect(await runSchedule()).toEqual({ published: false, reverted: false });
+    const [one, two] = await Promise.all([runSchedule(publishAt), runSchedule(publishAt)]);
+    expect([one.published, two.published].filter(Boolean)).toHaveLength(1);
+    expect(await titles()).toEqual([`Sale ${tag}`]);
+    expect((await runSchedule(revertAt)).reverted).toBe(true);
+    expect(await titles()).toEqual([`First ${tag}`, 'Picks']);
+
+    // Every data-backed section type runs against the real schema.
+    const host = await prisma.user.findUniqueOrThrow({ where: { id: ids.VENDOR } });
+    const stream = await prisma.liveStream.create({ data: { vendor_id: host.id, tenant_id: host.tenant_id, title: `Live ${tag}`, status: 'SCHEDULED', scheduled_at: new Date(Date.now() + 3_600_000) } });
+    const event = await prisma.event.create({ data: { vendor_id: host.id, tenant_id: host.tenant_id, title: `Event ${tag}`, slug: `event-${tag}`, status: 'PUBLISHED', start_time: new Date(Date.now() + 3_600_000), end_time: new Date(Date.now() + 7_200_000) } });
+    const sources = ['manual', 'featured', 'newest', 'trending', 'bestSelling', 'flash', 'deals', 'digital', 'automotive', 'services', 'courses', 'communities'];
+    const all = await api('SUPER_ADMIN', 'POST', `${base}/preview`, { layout: { version: 1, sections: [
+      ...sources.map((source) => ({ id: source, type: 'productList', settings: { source, limit: 24 } })),
+      { id: 'vendors', type: 'vendorList' }, { id: 'categories', type: 'categoryList' },
+      { id: 'streams', type: 'liveStreams', settings: { limit: 24 } }, { id: 'events', type: 'eventList', settings: { limit: 24 } },
+    ] } });
+    expect(all.status, all.text).toBe(200);
+    expect(all.data.data.streams.map((s: { id: number }) => s.id)).toContain(stream.id);
+    expect(all.data.data.events.map((e: { id: number }) => e.id)).toContain(event.id);
+
+    // Homepage templates are out of reach of the general component routes.
+    const own = await api('SUPER_ADMIN', 'POST', `${base}/templates`, { name: 'Guarded', section: text('g', 'Guarded') });
+    expect((await api('ADMIN', 'DELETE', `/builder/components/${own.data.id}`)).status).not.toBe(200);
+    expect(await prisma.builderComponent.count({ where: { id: own.data.id } })).toBe(1);
+    expect((await api('ADMIN', 'GET', '/builder/components')).text).not.toContain('Guarded');
+
+    // Reusable section templates.
+    const saved = await api('SUPER_ADMIN', 'POST', `${base}/templates`, { name: 'Promo', section: text('t', 'Promo block', { hidden: true }) });
+    expect(saved.data.section.hidden).toBe(false);
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/templates`, { name: 'Promo', section: text('t', 'x') })).code).toBe('TEMPLATE_EXISTS');
+    expect((await api('SUPER_ADMIN', 'DELETE', `${base}/templates/${saved.data.id}`)).status).toBe(200);
+
+    expect((await api('SUPER_ADMIN', 'POST', `${base}/unpublish`)).status).toBe(200);
+    expect((await publicHome()).layout).toBeUndefined();
+    const audit = (await api('SUPER_ADMIN', 'GET', `${base}/audit`)).data.map((a: { action: string }) => a.action);
+    expect(audit).toEqual(expect.arrayContaining(['homepage_draft_saved', 'homepage_published', 'homepage_version_restored_live', 'homepage_scheduled_publish', 'homepage_scheduled_end', 'homepage_unpublished', 'homepage_admin_access_changed']));
+  }, 180_000);
+});

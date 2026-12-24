@@ -84,6 +84,7 @@ import { smsRoutes, smsDeveloperRoutes } from './sms.routes.js';
 import { flightBookingRoutes } from './flightBooking.routes.js';
 import { smmPanelRoutes } from './smmPanel.routes.js';
 import { visualBuilderRoutes } from './visualBuilder.routes.js';
+import { homepageBuilderRoutes } from './homepageBuilder.routes.js';
 import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { licensingRoutes } from './licensing.routes.js';
@@ -352,6 +353,7 @@ router.use('/mobility', mobilityRoutes);
 router.use('/admin/mobility', mobilityAdminRoutes);
 router.use('/suppliers', supplierRoutes);
 router.use('/admin/suppliers', supplierAdminRoutes);
+router.use('/admin/homepage-builder', homepageBuilderRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
 // Session 7 routes — governance, content, compliance

@@ -142,7 +142,9 @@ describe('batch auditLog stamps', () => {
     // 77 -> 78 (2026-12-23, Government Services Slice 3, issue #225): the
     // shared writeGovAudit helper in paymentLifecycle.service.ts adds one
     // site; it stamps withTenantId() and writes only allowlisted scalars.
-    expect(sites.length).toBe(78);
+    // 78 -> 79 (2026-12-23, Homepage Builder): the platform-wide homepage audit
+    // writer stamps tenant_id: null explicitly; the homepage has no tenant.
+    expect(sites.length).toBe(79);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

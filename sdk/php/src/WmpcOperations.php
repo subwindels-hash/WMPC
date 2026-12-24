@@ -927,6 +927,102 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/admin/google-analytics/test', body: $body);
     }
 
+    /** GET /api/v1/admin/homepage-builder · operationId: homepageBuilder_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_get_(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/homepage-builder');
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/admin-access · operationId: homepageBuilder_put_admin_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_put_admin_access(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/homepage-builder/admin-access', body: $body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/audit · operationId: homepageBuilder_get_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_get_audit(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/homepage-builder/audit');
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/draft · operationId: homepageBuilder_put_draft · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_put_draft(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/homepage-builder/draft', body: $body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/media · operationId: homepageBuilder_post_media · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_media(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/media', body: $body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/options · operationId: homepageBuilder_get_options · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_get_options(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/homepage-builder/options');
+    }
+
+    /** POST /api/v1/admin/homepage-builder/preview · operationId: homepageBuilder_post_preview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_preview(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/preview', body: $body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/publish · operationId: homepageBuilder_post_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_publish(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/publish', body: $body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_post_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_schedule(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/schedule', body: $body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_delete_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_delete_schedule(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/admin/homepage-builder/schedule');
+    }
+
+    /** GET /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_get_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_get_templates(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/homepage-builder/templates');
+    }
+
+    /** POST /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_post_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_templates(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/templates', body: $body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/templates/{id} · operationId: homepageBuilder_delete_templates_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_delete_templates_id(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/admin/homepage-builder/templates/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/unpublish · operationId: homepageBuilder_post_unpublish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_unpublish(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/unpublish', body: $body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/versions · operationId: homepageBuilder_get_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_get_versions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/homepage-builder/versions');
+    }
+
+    /** POST /api/v1/admin/homepage-builder/versions/{id}/restore · operationId: homepageBuilder_post_versions_id_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function homepageBuilder_post_versions_id_restore(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/homepage-builder/versions/{id}/restore', ['id' => $id], body: $body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adminKnowledge_get_history(): mixed
     {

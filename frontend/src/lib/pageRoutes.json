@@ -85,6 +85,8 @@
   "/dashboard/admin/feature-flags",
   "/dashboard/admin/gift-card-network",
   "/dashboard/admin/google-analytics",
+  "/dashboard/admin/homepage-builder",
+  "/dashboard/admin/homepage-builder/preview",
   "/dashboard/admin/launch-readiness",
   "/dashboard/admin/licensing",
   "/dashboard/admin/location",

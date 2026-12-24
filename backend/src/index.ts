@@ -276,6 +276,16 @@ if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'api') {
   setInterval(() => { void apiContentSweep(); }, 2 * 60 * 1000).unref();
 }
 
+// Scheduled homepage publications. Due work is claimed under a database lock,
+// so running this in more than one process publishes once.
+if (env.NODE_ENV !== 'test') {
+  setInterval(() => {
+    void import('./services/homepageBuilder.service.js')
+      .then(({ runHomepageSchedule }) => runHomepageSchedule())
+      .catch((err: Error) => console.error('[homepage-builder] schedule failed:', err.message));
+  }, 30_000).unref();
+}
+
 const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
 // ── Performance: keep-alive tuning for HTTP/1.1 persistent connections.
 // Default Node timeouts (5s) close idle keep-alive sockets before ALB's

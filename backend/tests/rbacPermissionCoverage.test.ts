@@ -31,6 +31,9 @@ const SEED = path.resolve('prisma/seed.ts');
  * — every entry needs a reason.
  */
 const SUPER_ADMIN_ONLY: Record<string, string> = {
+  'homepage:publish':
+    'changing the live homepage is Super Admin by default. An Admin gets it only ' +
+    'when a Super Admin grants it in the Homepage Builder (docs/HOMEPAGE_BUILDER.md).',
   'platform_features:override':
     'restore / scheduler run / registry sync. productionOverrideRequired also ' +
     'demands this permission for ANY production mutation, so withholding it ' +

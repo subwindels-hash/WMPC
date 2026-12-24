@@ -7969,6 +7969,7 @@
         "/dashboard/admin/feature-flags",
         "/dashboard/admin/gift-card-network",
         "/dashboard/admin/google-analytics",
+        "/dashboard/admin/homepage-builder",
         "/dashboard/admin/launch-readiness",
         "/dashboard/admin/licensing",
         "/dashboard/admin/location",
@@ -8450,6 +8451,61 @@
         "analytics",
         "dashboard",
         "admin"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/homepage-builder",
+      "title": "Dashboard — Admin — Homepage Builder",
+      "pageTitle": "Dashboard — Admin — Homepage Builder",
+      "description": "Dashboard — Admin — Homepage Builder workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Homepage Builder workspace and resources on Windels Marketplace Community. Loading Homepage Builder… · $ ` : 'The built-in layout is live'} `} `} The template is currently live. This builder controls the Marketplace template. Publishes a copy of the draft as it is now. Later edits do not change the scheduled copy. Times are your local time. Nothing has been published yet. Version · `} `} Load into draft onClick= >Restore live } · · {a.changes && : $ `).join(' · ')} } What accounts with the Admin role may do with the homepage. This applies to every Admin. /templates/$ `); setTemplates((all) => all.filter((x) => x.id !== t.id)); }, 'Template deleted'); }}>Delete Header and navigation Menu items (leave empty for the standard menu) Select a section to edit it.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [
+        "/dashboard/admin/homepage-builder/preview"
+      ],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "homepage",
+        "builder"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/homepage-builder/preview",
+      "title": "Dashboard — Admin — Homepage Builder — Preview",
+      "pageTitle": "Dashboard — Admin — Homepage Builder — Preview",
+      "description": "Dashboard — Admin — Homepage Builder — Preview workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Homepage Builder — Preview workspace and resources on Windels Marketplace Community. Loading preview…",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin/homepage-builder",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "homepage",
+        "builder",
+        "preview"
       ]
     },
     {
@@ -21468,6 +21524,63 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Admin — Homepage Builder",
+      "url": "/dashboard/admin/homepage-builder",
+      "destinationPath": "/dashboard/admin/homepage-builder",
+      "destinationTitle": "Dashboard — Admin — Homepage Builder",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Open preview",
+      "url": "/dashboard/admin/homepage-builder/preview",
+      "destinationPath": "/dashboard/admin/homepage-builder/preview",
+      "destinationTitle": "Dashboard — Admin — Homepage Builder — Preview",
+      "sourcePage": "/dashboard/admin/homepage-builder",
+      "sourcePages": [
+        "/dashboard/admin/homepage-builder"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Homepage Builder — Preview",
+      "url": "/dashboard/admin/homepage-builder/preview",
+      "destinationPath": "/dashboard/admin/homepage-builder/preview",
+      "destinationTitle": "Dashboard — Admin — Homepage Builder — Preview",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Admin — Launch Readiness",
       "url": "/dashboard/admin/launch-readiness",
       "destinationPath": "/dashboard/admin/launch-readiness",
@@ -26548,6 +26661,8 @@
     "/dashboard/admin/feature-flags",
     "/dashboard/admin/gift-card-network",
     "/dashboard/admin/google-analytics",
+    "/dashboard/admin/homepage-builder",
+    "/dashboard/admin/homepage-builder/preview",
     "/dashboard/admin/launch-readiness",
     "/dashboard/admin/licensing",
     "/dashboard/admin/location",

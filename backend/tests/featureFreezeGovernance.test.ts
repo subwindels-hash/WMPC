@@ -64,7 +64,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // (payments initiate/list/detail/verify/verifications + notifications;
         // same ticket).
         // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-        openApiPaths: 2166,
+        // + Homepage Builder (2026-12-23, owner sign-off pending).
+        openApiPaths: 2180,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
@@ -81,7 +82,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2602 -> 2608 (2026-12-23): the six Slice 3 payment lifecycle
         // operations above (same ticket).
         // + automotive marketplace and parts (2026-12-23, owner sign-off pending).
-        openApiOperations: 2669,
+        // + Homepage Builder (2026-12-23, owner sign-off pending).
+        openApiOperations: 2685,
       }),
     );
   });

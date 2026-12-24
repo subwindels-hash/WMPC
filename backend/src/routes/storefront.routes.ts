@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as storefrontController from '../controllers/storefront.controller.js';
 import * as browsingHistoryController from '../controllers/browsingHistoryRecommendation.controller.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
-import { requireRoles } from '../middleware/rbac.middleware.js';
+import { requirePermission, requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
@@ -29,17 +29,20 @@ router.post('/recommendations/feedback', authenticate, storefrontController.reco
 router.post('/recommendations/browsing-history', optionalAuthenticate, browsingHistoryController.getBrowsingHistoryRail);
 router.delete('/browsing-history', authenticate, browsingHistoryController.clearBrowsingHistory);
 
-// Admin-only template switching (multi-homepage system)
+// Template switching changes the live homepage: Super Admin, or an Admin the
+// Super Admin has granted `homepage:publish`.
 router.put(
   '/homepages/:id/activate',
   authenticate,
   requireRoles('ADMIN', 'SUPER_ADMIN'),
+  requirePermission('homepage', 'publish'),
   storefrontController.activateHomepage
 );
 router.put(
   '/homepages/:id/config',
   authenticate,
   requireRoles('ADMIN', 'SUPER_ADMIN'),
+  requirePermission('homepage', 'publish'),
   storefrontController.updateHomepageConfig
 );
 

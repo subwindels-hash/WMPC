@@ -932,6 +932,102 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/admin/google-analytics/test", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/homepage-builder · operationId: homepageBuilder_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/admin-access · operationId: homepageBuilder_put_admin_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_put_admin_access(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/homepage-builder/admin-access", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/audit · operationId: homepageBuilder_get_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_audit()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/audit", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/homepage-builder/draft · operationId: homepageBuilder_put_draft · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_put_draft(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/homepage-builder/draft", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/media · operationId: homepageBuilder_post_media · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_media(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/media", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/options · operationId: homepageBuilder_get_options · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_options()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/options", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/preview · operationId: homepageBuilder_post_preview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_preview(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/preview", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/publish · operationId: homepageBuilder_post_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_publish(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/publish", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_post_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_schedule(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/schedule", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_delete_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_delete_schedule()
+    {
+        return client.request("DELETE", "/api/v1/admin/homepage-builder/schedule", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_get_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_templates()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/templates", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_post_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_templates(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/templates", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/homepage-builder/templates/{id} · operationId: homepageBuilder_delete_templates_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_delete_templates_id(String id)
+    {
+        return client.request("DELETE", "/api/v1/admin/homepage-builder/templates/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/unpublish · operationId: homepageBuilder_post_unpublish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_unpublish(String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/unpublish", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/homepage-builder/versions · operationId: homepageBuilder_get_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_get_versions()
+    {
+        return client.request("GET", "/api/v1/admin/homepage-builder/versions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/homepage-builder/versions/{id}/restore · operationId: homepageBuilder_post_versions_id_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object homepageBuilder_post_versions_id_restore(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/homepage-builder/versions/{id}/restore", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_history()
     {

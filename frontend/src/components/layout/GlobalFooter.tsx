@@ -28,6 +28,7 @@ import CountryFlag from '@/components/ui/CountryFlag';
 import useDetectedCountry from '@/hooks/useDetectedCountry';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { useHomepageFooter } from '@/components/homepage-builder/footerStore';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 
 interface GlobalFooterProps {
@@ -52,6 +53,7 @@ const LEGAL_LINKS = [
  */
 export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFooterProps) {
   const isAuthenticated = useIsAuthenticated();
+  const custom = useHomepageFooter();
   const country = useDetectedCountry(); // visitor's country drives the flag pill
   // The pill must name the country prices were actually rendered for.
   const localization = useLocalization();
@@ -102,6 +104,22 @@ export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFoo
       >
         Back to top
       </button>
+
+      {custom && (custom.tagline || custom.contactEmail || custom.contactPhone || custom.contactAddress || custom.socialLinks.length > 0 || custom.links.length > 0) && (
+        <div className="border-b border-[#3a4553] px-4 py-6 text-center text-[13px]" data-testid="footer-custom-band">
+          {custom.tagline && <p className="mx-auto max-w-2xl text-[14px] font-semibold text-white">{custom.tagline}</p>}
+          <p className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {custom.contactEmail && <a href={`mailto:${custom.contactEmail}`} className="hover:underline">{custom.contactEmail}</a>}
+            {custom.contactPhone && <a href={`tel:${custom.contactPhone.replace(/\s+/g, '')}`} className="hover:underline">{custom.contactPhone}</a>}
+            {custom.contactAddress && <span>{custom.contactAddress}</span>}
+          </p>
+          {[{ name: 'Social media', links: custom.socialLinks }, { name: 'More links', links: custom.links }].map((group) => group.links.length > 0 && (
+            <nav key={group.name} aria-label={group.name} className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+              {group.links.map((link) => <a key={link.label + link.url} href={link.url} className="text-white hover:underline">{link.label}</a>)}
+            </nav>
+          ))}
+        </div>
+      )}
 
       {/* Band 2A: Amazon #232F3E 4-column category navigation */}
       <div className="bg-[#232F3E]" data-testid="footer-primary-band">

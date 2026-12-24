@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { publicLayout } from '../services/homepageBuilder.service.js';
 import * as storefrontService from '../services/storefront.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
@@ -29,7 +30,16 @@ function queryDepartment(req: Request): string | undefined {
 export async function getActiveHomepage(req: Request, res: Response, next: NextFunction) {
   try {
     const homepage = await storefrontService.getActiveHomepage();
-    const publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
+    let publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
+    // A published Homepage Builder layout renders on the Marketplace template.
+    // If it cannot be read, the built-in layout is served instead of an error.
+    if (publicHomepage?.template === 'MARKETPLACE') {
+      const layout = await publicLayout().catch((error: Error) => {
+        console.error('[homepage-builder] published layout unavailable:', error.message);
+        return null;
+      });
+      if (layout) publicHomepage = { ...publicHomepage, layout } as typeof publicHomepage;
+    }
     // Public homepage config: 60s cached + ETag 304 avoids re-transfer of
     // identical JSON on every client navigation. Revalidation in background.
     if (!req.user) {

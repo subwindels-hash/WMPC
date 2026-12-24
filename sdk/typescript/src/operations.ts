@@ -772,6 +772,86 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/google-analytics/test', { method: 'POST', body });
   }
 
+  /** GET /api/v1/admin/homepage-builder · operationId: homepageBuilder_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_get_(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/homepage-builder/admin-access · operationId: homepageBuilder_put_admin_access · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_put_admin_access(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/admin-access', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/admin/homepage-builder/audit · operationId: homepageBuilder_get_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_get_audit(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/audit', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/homepage-builder/draft · operationId: homepageBuilder_put_draft · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_put_draft(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/draft', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/media · operationId: homepageBuilder_post_media · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_media(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/media', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/homepage-builder/options · operationId: homepageBuilder_get_options · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_get_options(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/options', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/preview · operationId: homepageBuilder_post_preview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_preview(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/preview', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/publish · operationId: homepageBuilder_post_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_publish(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/publish', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_post_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_schedule(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/schedule', { method: 'POST', body });
+  }
+
+  /** DELETE /api/v1/admin/homepage-builder/schedule · operationId: homepageBuilder_delete_schedule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_delete_schedule(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/schedule', { method: 'DELETE' });
+  }
+
+  /** GET /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_get_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_get_templates(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/templates', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/templates · operationId: homepageBuilder_post_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_templates(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/templates', { method: 'POST', body });
+  }
+
+  /** DELETE /api/v1/admin/homepage-builder/templates/{id} · operationId: homepageBuilder_delete_templates_id · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_delete_templates_id(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/templates/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/unpublish · operationId: homepageBuilder_post_unpublish · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_unpublish(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/unpublish', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/homepage-builder/versions · operationId: homepageBuilder_get_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_get_versions(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/versions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/homepage-builder/versions/{id}/restore · operationId: homepageBuilder_post_versions_id_restore · requires bearer JWT (tenant scoping server-side via RLS) */
+  async homepageBuilder_post_versions_id_restore(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/homepage-builder/versions/{id}/restore', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminKnowledge_get_history(): Promise<unknown> {
     return this.client.request('/api/v1/admin/knowledge/history', { method: 'GET' });
