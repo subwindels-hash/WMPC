@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { siteCss } from '@/components/homepage-builder/SiteStyle';
 import SiteStylePanel from '@/components/homepage-builder/SiteStylePanel';
+import api from '@/lib/api';
 
 vi.mock('@/lib/api', () => ({ default: { get: vi.fn().mockResolvedValue({ data: { data: [{ id: 1, name: 'Ocean', config: { primaryColor: '#1a4f8b' } }] } }) } }));
 
@@ -30,5 +31,6 @@ describe('site style', () => {
     render(<SiteStylePanel onChange={onChange} />);
     fireEvent.change(await screen.findByLabelText('Copy colour from a Theme Studio theme'), { target: { value: '#1a4f8b' } });
     expect(onChange).toHaveBeenCalledWith({ ...none, brandColor: '#1a4f8b' });
+    expect(api.get).toHaveBeenCalledWith('/themes/packages');
   });
 });

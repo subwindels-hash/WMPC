@@ -16,7 +16,7 @@ export default function SiteStylePanel({ theme, onChange }: { theme?: SiteTheme;
 
   // Theme Studio keeps the saved themes; choosing one copies its colour here.
   useEffect(() => {
-    api.get('/theme-studio/packages')
+    api.get('/themes/packages')
       .then((res) => setPackages((res.data?.data ?? []).filter((p: Package) => /^#[0-9a-fA-F]{6}$/.test(p.config?.primaryColor ?? ''))))
       .catch(() => undefined);
   }, []);
