@@ -98,15 +98,21 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Resolved before the first byte so SSR HTML is already priced in the
-  // visitor's currency (no Naira flash for a UK shopper, no currency leaking
-  // through a cached page).
-  const localization = await fetchServerLocalization();
   // Sections published in the website builder go into the server HTML, so that
   // search engines read the same page visitors do.
   const address = (await headers()).get('x-wmpc-path') ?? '';
   const page = websitePageFor(address.split('?')[0] ?? '');
-  const [layout, sliders] = await Promise.all([page ? publishedLayout(page) : null, address ? publishedSliders(address) : []]);
+  // Localization, the published layout and the sliders are independent
+  // round trips (localization is resolved before the first byte so SSR HTML
+  // is already priced in the visitor's currency — no Naira flash for a UK
+  // shopper, no currency leaking through a cached page). Run them
+  // concurrently instead of gating the layout/sliders on the localization
+  // answer, so a cold 30 s cache costs one round trip, not two in series.
+  const [localization, layout, sliders] = await Promise.all([
+    fetchServerLocalization(),
+    page ? publishedLayout(page) : null,
+    address ? publishedSliders(address) : [],
+  ]);
   const initialPageLayout = page ? { page, layout } : null;
   const initialSliders = address ? { address, sliders } : null;
 
