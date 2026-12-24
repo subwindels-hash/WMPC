@@ -111,7 +111,7 @@ async function vendorList(tx: Tx, section: HomepageSection) {
   const ordered = manual
     ? ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is (typeof rows)[number] => !!r)
     : [...rows].sort((a, b) => b.user._count.products - a.user._count.products);
-  return ordered.slice(0, limit).map((r) => ({ id: r.id, name: r.business_name, logoUrl: r.logo_url, url: `/stores/${r.id}`, productCount: r.user._count.products }));
+  return ordered.slice(0, limit).map((r) => ({ id: r.id, name: r.business_name, logoUrl: r.logo_url, url: `/stores/${r.user_id}`, productCount: r.user._count.products }));
 }
 
 async function categoryList(tx: Tx, section: HomepageSection) {

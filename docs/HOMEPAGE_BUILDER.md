@@ -38,6 +38,7 @@ It edits the existing marketplace homepage; it is not a second homepage.
 
 Custom product and vendor sections read live records and exclude rows marked as demo.
 A section with no matching records is not shown to visitors. The preview explains why.
+The automotive source lists auto parts and bicycles only; vehicles for sale are not included.
 The built-in widgets keep their existing behaviour, including demo category padding.
 
 ## Permissions

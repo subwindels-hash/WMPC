@@ -58,7 +58,7 @@ export const sectionLabel = (s: Pick<Section, 'type' | 'name' | 'settings'>) =>
 export const PRODUCT_SOURCE_LABELS: Record<string, string> = {
   manual: 'Chosen by hand', featured: 'Featured', newest: 'New arrivals', trending: 'Trending (last 7 days)',
   bestSelling: 'Best selling', flash: 'Flash sales', deals: 'Current deals', digital: 'Digital products',
-  automotive: 'Automotive', services: 'Services and bookings', courses: 'Courses', communities: 'Communities and memberships',
+  automotive: 'Auto parts and bicycles', services: 'Services and bookings', courses: 'Courses', communities: 'Communities and memberships',
 };
 
 export const newId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -80,7 +80,7 @@ export const STARTER_TEMPLATES: Array<{ name: string; build: () => Section }> = 
   { name: 'Flash sale', build: () => newSection('productList', { title: 'Flash sale', subtitle: 'Limited-time prices', source: 'flash', limit: 8 }, { theme: 'gold' }) },
   { name: 'Trending now', build: () => newSection('productList', { title: 'Trending now', source: 'trending', limit: 8 }) },
   { name: 'New arrivals', build: () => newSection('productList', { title: 'New arrivals', source: 'newest', limit: 8 }) },
-  { name: 'Automotive marketplace', build: () => newSection('productList', { title: 'Cars, bikes and parts', source: 'automotive', limit: 8, buttonLabel: 'Browse automotive', buttonUrl: '/automotive' }, { theme: 'silver' }) },
+  { name: 'Auto parts and bicycles', build: () => newSection('productList', { title: 'Auto parts and bicycles', source: 'automotive', limit: 8, buttonLabel: 'Browse automotive', buttonUrl: '/automotive' }, { theme: 'silver' }) },
   { name: 'Digital products', build: () => newSection('productList', { title: 'Digital downloads', source: 'digital', limit: 8 }) },
   { name: 'Services and bookings', build: () => newSection('productList', { title: 'Services and bookings', source: 'services', limit: 8 }) },
   { name: 'Courses and masterclasses', build: () => newSection('productList', { title: 'Courses and masterclasses', source: 'courses', limit: 8 }) },

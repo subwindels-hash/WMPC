@@ -168,4 +168,52 @@ describeDb('homepage builder on a real database', () => {
     const audit = (await api('SUPER_ADMIN', 'GET', `${base}/audit`)).data.map((a: { action: string }) => a.action);
     expect(audit).toEqual(expect.arrayContaining(['homepage_draft_saved', 'homepage_published', 'homepage_version_restored_live', 'homepage_scheduled_publish', 'homepage_scheduled_end', 'homepage_unpublished', 'homepage_admin_access_changed']));
   }, 180_000);
+
+  it('fills every product section from non-demo listings and links to real pages', async () => {
+    const seller = await prisma.user.findUniqueOrThrow({ where: { id: ids.VENDOR } });
+    const profile = await prisma.vendorProfile.create({ data: { user_id: seller.id, tenant_id: seller.tenant_id, business_name: `Shop ${tag}`, what_are_you_selling: 'Lamps', is_verified: true } });
+    const made: Record<string, number> = {};
+    const listing = async (key: string, extra: object = {}) => {
+      made[key] = (await prisma.product.create({ data: { vendor_id: seller.id, tenant_id: seller.tenant_id, name: `${key} ${tag}`, slug: `${key}-${tag}`, price: 9000, stock: 4, status: 'ACTIVE', published_at: new Date(), ...extra } })).id;
+    };
+    await listing('featured', { is_featured: true });
+    await listing('demo', { is_featured: true, is_demo: true });
+    await listing('trending');
+    await listing('bestSelling');
+    await listing('flash');
+    await listing('deals', { sale_price: 7000 });
+    await listing('endedDeal', { sale_price: 7000, promotion_ends_at: new Date(Date.now() - 1000) });
+    await listing('digital', { product_type: 'DIGITAL' });
+    await listing('services', { product_type: 'SERVICE' });
+    await listing('courses', { product_type: 'COURSE' });
+    await listing('communities', { product_type: 'COMMUNITY' });
+    await listing('automotive');
+    await listing('newest');
+    await prisma.productView.createMany({ data: Array.from({ length: 40 }, () => ({ product_id: made.trending!, tenant_id: seller.tenant_id })) });
+    await prisma.flashSale.create({ data: { product_id: made.flash!, tenant_id: seller.tenant_id, sale_price: 6000, original_price: 9000, starts_at: new Date(Date.now() - 60_000), ends_at: new Date(Date.now() + 3_600_000) } });
+    await prisma.order.create({ data: {
+      order_number: `T-${tag}`, customer_id: ids.CUSTOMER!, vendor_id: seller.id, tenant_id: seller.tenant_id, subtotal: 900_000, total_amount: 900_000, payment_method: 'WALLET', status: 'PAID',
+      items: { create: [{ product_id: made.bestSelling!, tenant_id: seller.tenant_id, product_name: 'sold', quantity: 100, unit_price: 9000, total_price: 900_000 }] },
+    } });
+    await prisma.mobilityListing.create({ data: { product_id: made.automotive!, tenant_id: seller.tenant_id, listing_type: 'AUTOMOTIVE_PART', delivery_location: 'Lagos' } });
+
+    const sources = ['featured', 'newest', 'trending', 'bestSelling', 'flash', 'deals', 'digital', 'services', 'courses', 'communities', 'automotive'];
+    const res = await api('SUPER_ADMIN', 'POST', `${base}/preview`, { layout: { version: 1, sections: [
+      ...sources.map((source) => ({ id: source, type: 'productList', settings: { source, limit: 24 } })),
+      { id: 'manual', type: 'productList', settings: { source: 'manual', ids: [made.digital, made.demo, made.featured] } },
+      { id: 'vendors', type: 'vendorList', settings: { source: 'manual', ids: [profile.id] } },
+    ] } });
+    expect(res.status, res.text).toBe(200);
+    const data = res.data.data as Record<string, Array<{ id: number; url: string; price: number; wasPrice: number | null }>>;
+    const has = (section: string, key: string) => data[section]!.some((card) => card.id === made[key]);
+    for (const source of sources) {
+      expect(has(source, source), source).toBe(true);
+      expect(has(source, 'demo'), source).toBe(false);
+    }
+    expect(has('deals', 'endedDeal')).toBe(false);
+    expect(data.manual!.map((card) => card.id)).toEqual([made.digital, made.featured]);
+    expect(data.flash!.find((card) => card.id === made.flash)).toMatchObject({ price: 6000, wasPrice: 9000, url: `/products/${made.flash}` });
+    // The store page is addressed by the seller's user id, not the profile id.
+    expect(data.vendors![0]!.url).toBe(`/stores/${seller.id}`);
+  }, 120_000);
 });
